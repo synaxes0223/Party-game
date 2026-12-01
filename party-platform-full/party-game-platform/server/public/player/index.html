@@ -10,7 +10,7 @@
 <body>
   <div id="app">
 
-    <p id="botc-info-toast" class="toast"></p>
+    <p id="botc-info-toast" class="toast" role="status" aria-live="polite"></p>
 
     <section id="screen-join" class="screen active">
       <h1>🎉 Join the Party</h1>
@@ -112,7 +112,7 @@
 
     <section id="screen-slipup-play" class="screen">
       <h2>Slip-Up</h2>
-      <p id="slipup-caught-toast" class="toast">😬 You got caught! New word/action assigned.</p>
+      <p id="slipup-caught-toast" class="toast" role="status" aria-live="polite">😬 You got caught! New word/action assigned.</p>
       <p class="subtitle">You can't see your own word or action — everyone else can.</p>
       <div id="slipup-others-list" class="slipup-others-list"></div>
 
@@ -171,11 +171,11 @@
         <button id="btn-xp-yes" class="yesno-btn">YES</button>
         <button id="btn-xp-no" class="yesno-btn">NO</button>
       </div>
-      <label class="field-label">How many players (out of <span id="xp-player-count"></span>) do you think said yes?</label>
-      <div class="stepper-row">
-        <button id="btn-xp-dec" class="btn-secondary stepper-btn">−</button>
-        <span id="xp-prediction-value" class="stepper-value">0</span>
-        <button id="btn-xp-inc" class="btn-secondary stepper-btn">+</button>
+      <label id="xp-prediction-label" class="field-label">How many players (out of <span id="xp-player-count"></span>) do you think said yes?</label>
+      <div class="stepper-row" role="group" aria-labelledby="xp-prediction-label">
+        <button id="btn-xp-dec" aria-label="Decrease" class="btn-secondary stepper-btn">−</button>
+        <span id="xp-prediction-value" aria-live="polite" class="stepper-value">0</span>
+        <button id="btn-xp-inc" aria-label="Increase" class="btn-secondary stepper-btn">+</button>
       </div>
       <button id="btn-xp-submit" class="btn-primary" disabled>Submit</button>
       <p id="xp-answer-status" class="hint"></p>
@@ -221,7 +221,9 @@
       <div id="sm-my-missions" class="sm-my-missions"></div>
 
       <h2>Accuse Someone</h2>
+      <label for="sm-accuse-player" class="visually-hidden">Player to accuse</label>
       <select id="sm-accuse-player" class="input-field"></select>
+      <label for="sm-accuse-mission" class="visually-hidden">Mission they completed</label>
       <select id="sm-accuse-mission" class="input-field"></select>
       <button id="btn-sm-accuse" class="btn-secondary">Accuse</button>
       <p class="hint"><span id="sm-accusations-left">3</span> accusations left</p>
@@ -277,6 +279,7 @@
   <div id="wwt-submit-widget" class="wwt-submit-widget" style="display:none;">
     <button id="btn-toggle-submit-prompt" class="btn-secondary">✍️ Submit a prompt</button>
     <div id="wwt-submit-panel" class="wwt-submit-panel" style="display:none;">
+      <label for="wwt-submit-input" class="visually-hidden">Prompt idea</label>
       <input id="wwt-submit-input" class="input-field" placeholder="Your secret prompt idea…" maxlength="200" />
       <button id="btn-submit-prompt" class="btn-primary">Send</button>
       <p id="wwt-submit-status" class="hint"></p>
@@ -287,9 +290,10 @@
   <div id="wheel-submit-panel" class="wheel-panel hidden">
     <div class="wheel-panel-header">
       <h2>Suggest a Punishment</h2>
-      <button id="btn-wheel-submit-close" class="wheel-close-btn">×</button>
+      <button id="btn-wheel-submit-close" aria-label="Close" class="wheel-close-btn">×</button>
     </div>
     <div class="wheel-add-row">
+      <label for="wheel-submit-input" class="visually-hidden">Punishment idea</label>
       <input id="wheel-submit-input" type="text" placeholder="Your punishment idea..." />
       <button id="btn-wheel-submit" class="btn-primary">Submit</button>
     </div>
