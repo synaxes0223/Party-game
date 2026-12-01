@@ -208,6 +208,7 @@ h2 { font-size: 1.3rem; margin: 24px 0 12px; }
   color: var(--text);
   cursor: pointer;
 }
+.btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .wwt-submit-widget {
   position: fixed;
