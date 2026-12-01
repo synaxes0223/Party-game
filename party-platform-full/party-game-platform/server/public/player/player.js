@@ -113,6 +113,7 @@ socket.on("player:joined", ({ room }) => {
     "partyGameSession",
     JSON.stringify({ code: room.code, nickname: nicknameInput || savedNickname || "" })
   );
+  document.getElementById("btn-wheel-submit-toggle").style.display = "";
   showScreen("waiting");
 });
 
@@ -122,6 +123,7 @@ socket.on("player:joined", ({ room }) => {
 socket.on("player:rejoined", ({ room }) => {
   roomCode = room.code;
   renderPlayerList(room.players);
+  document.getElementById("btn-wheel-submit-toggle").style.display = "";
   showScreen("waiting");
 });
 
@@ -994,6 +996,8 @@ socket.on("room:reset", ({ room }) => {
 
 socket.on("room:host-disconnected", () => {
   document.getElementById("join-error").textContent = "Host disconnected. The room has closed.";
+  document.getElementById("btn-wheel-submit-toggle").style.display = "none";
+  document.getElementById("wheel-submit-panel").classList.add("hidden");
   showScreen("join");
 });
 
@@ -1063,17 +1067,30 @@ document.getElementById("wheel-submit-input").addEventListener("keydown", (e) =>
   if (e.key === "Enter") submitPunishment();
 });
 
+// True while this player's submission awaits the server's confirmation
+// (wheel:list-updated) or rejection (wheel:add-error).
+let wheelAddPending = false;
+
 function submitPunishment() {
+  if (!roomCode) return;
   const input = document.getElementById("wheel-submit-input");
   const text = input.value.trim();
   if (!text) return;
   socket.emit("wheel:add-punishment", { code: roomCode, text });
   input.value = "";
+  document.getElementById("wheel-submit-status").textContent = "Sending…";
+  wheelAddPending = true;
+}
+
+socket.on("wheel:list-updated", () => {
+  if (!wheelAddPending) return;
+  wheelAddPending = false;
   const status = document.getElementById("wheel-submit-status");
   status.textContent = "Added!";
   setTimeout(() => { status.textContent = ""; }, 2000);
-}
+});
 
 socket.on("wheel:add-error", ({ error }) => {
+  wheelAddPending = false;
   document.getElementById("wheel-submit-status").textContent = error;
 });
