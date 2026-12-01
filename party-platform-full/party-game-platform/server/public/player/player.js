@@ -621,6 +621,9 @@ socket.on("game:your-missions", ({ missions }) => {
 
 function renderSmAccuseOptions() {
   const playerSelect = document.getElementById("sm-accuse-player");
+  const missionSelect = document.getElementById("sm-accuse-mission");
+  const prevPlayer = playerSelect.value;
+  const prevMission = missionSelect.value;
   playerSelect.innerHTML = "";
   currentPlayers
     .filter((p) => p.id !== myId)
@@ -631,7 +634,6 @@ function renderSmAccuseOptions() {
       playerSelect.appendChild(opt);
     });
 
-  const missionSelect = document.getElementById("sm-accuse-mission");
   missionSelect.innerHTML = "";
   smLatestBoard
     .filter((m) => m.status !== "busted")
@@ -641,6 +643,9 @@ function renderSmAccuseOptions() {
       opt.textContent = m.text;
       missionSelect.appendChild(opt);
     });
+
+  if ([...playerSelect.options].some((o) => o.value === prevPlayer)) playerSelect.value = prevPlayer;
+  if ([...missionSelect.options].some((o) => o.value === prevMission)) missionSelect.value = prevMission;
 }
 
 socket.on("game:mission-board", ({ missions, accusationsLeft }) => {
