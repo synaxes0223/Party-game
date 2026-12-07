@@ -134,6 +134,7 @@
     <section id="screen-wwt-answering" class="screen">
       <h1>✍️ Answer this</h1>
       <p id="wwt-prompt-text" class="prompt-text"></p>
+      <label for="wwt-answer-input" class="visually-hidden">Your anonymous answer</label>
       <input id="wwt-answer-input" class="input-field" placeholder="Your anonymous answer…" maxlength="140" />
       <button id="btn-submit-answer" class="btn-primary">Submit Answer</button>
       <p id="wwt-answer-status" class="hint"></p>
@@ -177,9 +178,9 @@
       </div>
       <label id="xp-prediction-label" class="field-label">How many players (out of <span id="xp-player-count"></span>) do you think said yes?</label>
       <div class="stepper-row" role="group" aria-labelledby="xp-prediction-label">
-        <button id="btn-xp-dec" aria-label="Decrease" class="btn-secondary stepper-btn">−</button>
+        <button id="btn-xp-dec" aria-label="Decrease prediction" class="btn-secondary stepper-btn">−</button>
         <span id="xp-prediction-value" aria-live="polite" class="stepper-value">0</span>
-        <button id="btn-xp-inc" aria-label="Increase" class="btn-secondary stepper-btn">+</button>
+        <button id="btn-xp-inc" aria-label="Increase prediction" class="btn-secondary stepper-btn">+</button>
       </div>
       <button id="btn-xp-submit" class="btn-primary" disabled>Submit</button>
       <p id="xp-answer-status" class="hint"></p>
