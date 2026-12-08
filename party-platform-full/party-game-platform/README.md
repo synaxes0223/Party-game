@@ -1,6 +1,7 @@
-# Party Game Platform — Prototype
+# Party Game Platform — LAN Party Games
 
-A working prototype of the platform shell + one game: **Find the Imposter**.
+A LAN party-game platform: one shared room shell hosting several games
+(Find the Imposter, Word Wolf, Avalon, Blood on the Clocktower and more).
 
 Host creates a room from a laptop (or any device on the WiFi), players join
 from their own phones via browser (no app install), and everyone hears audio
@@ -12,11 +13,41 @@ through their own earphones — one player secretly gets a different track.
   (Kahoot-style, no accounts)
 - **Game registry**: plug-in style — new games register themselves without
   touching platform code (see `server/games/registry.js`)
-- **Find the Imposter**: the first game — assigns one random player a
-  different audio track, synced playback across all devices, voting, reveal
 - **Audio sync engine**: server tells every client "play at timestamp X" so
   playback starts within ~tens of milliseconds across devices, even though
   each device may be playing a *different* file
+- **Punishment wheel** (room-level, not a game): a shared list of punishments
+  that the host or any player can add to and the host can prune, available
+  in every room regardless of which game, if any, is selected
+
+### Games
+
+- **Find the Imposter** — Everyone hears the same song through their own
+  earphones — except one player. Vote them out over multiple rounds before
+  only two of you remain.
+- **Word Wolf** — Everyone gets the same secret word — except one player, the
+  wolf, who gets a related-but-different word. Discuss out loud without
+  saying your word, then vote out who you think the wolf is over multiple
+  rounds.
+- **Who Wrote That?** — Everyone answers a prompt anonymously. Answers appear
+  on the big screen one by one — guess who wrote each. Fool your friends for
+  bonus points.
+- **X People In This Room** — Answer spicy yes/no questions anonymously — the
+  screen shows only HOW MANY said yes, never who. Predict the count to score
+  points. Then interrogate each other.
+- **Pass The Bomb** — A bomb with a hidden fuse circles the group. Say
+  something from the category out loud, tap PASS fast. Holding it when it
+  blows = boom. Fewest booms wins.
+- **Secret Mission Bingo** — Everyone gets 3 secret real-life missions for the
+  night. The big screen shows every mission in play — but not whose. Complete
+  yours sneakily, catch your friends doing theirs.
+- **Slip-Up** — Everyone but you can see your secret word or action to avoid.
+  Slip up and the host will catch you — fewest catches wins.
+- **Avalon** — Hidden roles, secret missions. Merlin and the loyal servants
+  must complete three quests before the minions of Mordred sabotage three of
+  them — and even then, the Assassin gets one shot at unmasking Merlin.
+- **Blood on the Clocktower** — A human Storyteller runs a game of hidden
+  roles, night information, and sequential day voting.
 
 ## Project structure
 
@@ -24,9 +55,25 @@ through their own earphones — one player secretly gets a different track.
 server/
   index.js              — Express + Socket.io entry point, wires events to services
   roomService.js         — room lifecycle (create/join/leave), game-agnostic
+  lanInfo.js             — LAN join addresses + join QR code (/api/join-info)
+  sessionToken.js        — session-token validation for seat reclaim on reconnect
   games/
     registry.js           — list of available games (add new games here)
-    findTheImposter.js    — imposter game logic (song assignment, votes, reveal)
+    findTheImposter.js    — Find the Imposter (song assignment, votes, reveal)
+    wordWolf.js           — Word Wolf
+    whoWroteThat.js       — Who Wrote That?
+    xPeople.js            — X People In This Room
+    passTheBomb.js        — Pass The Bomb
+    secretMissions.js     — Secret Mission Bingo
+    slipUp.js             — Slip-Up
+    avalon.js             — Avalon
+    botc/                 — Blood on the Clocktower (index.js, characters/, steps/,
+                            night order, voting, win conditions)
+    wheelLogic.js         — punishment wheel list logic (room-level)
+    *Logic.js, promptPacks.js, aiPromptService.js, uploadStore.js
+                          — shared helpers used by the game modules
+  test/                   — unit tests (*.test.js, run by `npm test`) and
+                            end-to-end scripts (e2e-*.js, run individually)
   audio/
     normal-song1.mp3      — placeholder track (440Hz tone)
     imposter-song1.mp3    — placeholder "imposter" track (same tone + tremolo effect)
@@ -54,9 +101,8 @@ Network: http://192.168.1.42:3000  <-- use this on phones (same WiFi)
 - **Host**: open `http://localhost:3000/host/` on your laptop
 - **Players**: open the **Network** URL shown (e.g. `http://192.168.1.42:3000/player/`)
   on their phones — they must be on the **same WiFi network** as the host machine
-- Tip: generate a QR code for that network URL (e.g. via any free QR generator)
-  so players can scan instead of typing it — this isn't built into the
-  prototype yet but is a natural next addition
+- The host page shows a join QR code for the network URL, so players can scan
+  it instead of typing the address
 
 ## Swapping in real songs
 
@@ -109,11 +155,12 @@ commercially, using copyrighted songs would need proper licensing.
 
 ## Extending the platform with a new game
 
-1. Create `server/games/yourGame.js` exporting `{ meta, onStart, ... }`
-   following the pattern in `findTheImposter.js`
+1. Create `server/games/yourGame.js` exporting a `meta` object (`id`, `name`,
+   `description`, `minPlayers`, `maxPlayers`, …) plus whatever game logic it
+   needs — there is no shared `onStart`/`onPlayerAction` interface
 2. Register it in `server/games/registry.js`
-3. It automatically appears in the host's game-selection list — no other
-   platform code changes needed
+3. Wire its socket events in `server/index.js` — each game module owns its
+   own event contract (see the header comment in `registry.js`)
 
 This plug-in structure is the main architectural bet of the prototype: the
 room/lobby/player system stays generic, and each game is a self-contained
