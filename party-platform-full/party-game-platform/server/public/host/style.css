@@ -394,3 +394,25 @@ h2 { font-size: 1.3rem; margin: 24px 0 12px; }
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Language switch (injected by /shared/i18n.js) */
+.lang-toggle {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 200;
+  min-width: 48px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(20, 16, 40, 0.85);
+  color: #f1eefc;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lang-toggle:focus-visible {
+  outline: 2px solid #ff5fa2;
+  outline-offset: 2px;
+}
