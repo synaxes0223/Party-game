@@ -114,7 +114,15 @@
     if (!core || !dict.zh) return src;
     if (!reverse) {
       reverse = Object.create(null);
-      for (const k of Object.keys(dict.zh)) reverse[dict.zh[k]] = k;
+      // When two English keys share one Chinese value we can't tell which
+      // was meant, so such values are left as they are.
+      const AMBIGUOUS = {};
+      for (const k of Object.keys(dict.zh)) {
+        const v = dict.zh[k];
+        if (v in reverse && reverse[v] !== k) reverse[v] = AMBIGUOUS;
+        else reverse[v] = k;
+      }
+      for (const v of Object.keys(reverse)) if (reverse[v] === AMBIGUOUS) delete reverse[v];
     }
     const hit = reverse[core];
     return hit === undefined ? src : src.replace(core, hit);

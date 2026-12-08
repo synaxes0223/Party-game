@@ -94,9 +94,9 @@ i18n.add({
   "🎭 The imposter got away with it!": "🎭 卧底成功逃脱！",
   "🕵️ The crew caught the wolf!": "🕵️ 大家抓到卧底了！",
   "🐺 The wolf got away with it!": "🐺 卧底成功逃脱！",
-  "{result} It was {name}.": "{result} 卧底是 {name}。",
+  "{result} It was {name}.": "{result}卧底是 {name}。",
   eliminated: "出局",
-  survived: "存活",
+  survived: "活下来了",
 
   // ---- Slip-Up ----
   "😬 You got caught! New word/action assigned.": "😬 你被抓到了！已换新的词/动作。",

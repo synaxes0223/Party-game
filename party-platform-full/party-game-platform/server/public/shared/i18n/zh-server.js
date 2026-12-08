@@ -143,6 +143,7 @@ i18n.add({
   "Something you're afraid this group will eventually find out about you": "你怕这群朋友迟早会发现的事",
   "The last time you seriously considered ending a friendship in this room": "你最近一次认真考虑和在场某人绝交",
   "A truth about your love life nobody here actually knows": "在场没人真正知道的、关于你感情生活的真相",
+  "Something you did for revenge that you still don't regret": "你为了报复做过、到现在都不后悔的事",
   "The real reason you avoid a certain topic around this group": "你在这群人面前避开某个话题的真正原因",
   "A time you lied to protect yourself, not someone else": "你为了保护自己（不是别人）而撒谎的一次",
 
