@@ -17,9 +17,34 @@
       <p id="xmas-countdown" class="xmas-countdown" aria-live="polite"></p>
     </header>
 
+    <section id="xmas-join" class="xmas-panel" hidden>
+      <h2>🎅 Join the fun</h2>
+      <p class="hint">Enter your name to take part. Your points from every game add up here.</p>
+      <form id="xmas-join-form" class="xmas-join-form">
+        <label for="xmas-name" class="visually-hidden">Your name</label>
+        <input id="xmas-name" class="xmas-input" placeholder="Your name" maxlength="20" autocomplete="nickname" required />
+        <button type="submit" class="xmas-btn">Join</button>
+      </form>
+      <p id="xmas-join-error" class="xmas-error" role="alert"></p>
+    </section>
+
+    <section id="xmas-me" class="xmas-panel xmas-me" hidden>
+      <p class="xmas-greeting">👋 <span>Hi,</span> <strong id="xmas-me-name" data-no-i18n></strong></p>
+      <div class="xmas-me-stats">
+        <div><span class="xmas-stat-label">My points</span><span id="xmas-me-score" class="xmas-stat-value">0</span></div>
+        <div><span class="xmas-stat-label">My rank</span><span id="xmas-me-rank" class="xmas-stat-value">–</span></div>
+      </div>
+    </section>
+
     <section class="xmas-panel">
       <h2>🎁 Games</h2>
       <div id="xmas-game-list" class="xmas-game-list"></div>
+    </section>
+
+    <section class="xmas-panel">
+      <h2>🏆 Leaderboard</h2>
+      <ol id="xmas-leaderboard" class="xmas-leaderboard" data-no-i18n></ol>
+      <p id="xmas-leaderboard-empty" class="hint">No one has joined yet.</p>
     </section>
 
     <footer class="xmas-footer">
@@ -27,6 +52,8 @@
     </footer>
   </main>
 
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/session.js"></script>
   <script src="/shared/i18n.js"></script>
   <script src="/shared/i18n/zh-common.js"></script>
   <script src="/shared/i18n/zh-christmas.js"></script>

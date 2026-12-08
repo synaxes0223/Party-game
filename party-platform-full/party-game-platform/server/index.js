@@ -18,12 +18,23 @@ const aiPromptService = require("./games/aiPromptService");
 const wheelLogic = require("./games/wheelLogic");
 const lanInfo = require("./lanInfo");
 const { isValidToken } = require("./sessionToken");
+const { createStore: createChristmasStore } = require("./christmas/eventStore");
+const { attachChristmas } = require("./christmas/socket");
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
 const PORT = process.env.PORT || 3000;
+
+// Christmas event: joined players and points, saved under data/ so a restart
+// keeps the scores. The admin password comes from CHRISTMAS_ADMIN_PASSWORD,
+// or is generated once and printed at startup.
+const christmasStore = createChristmasStore({
+  filePath: path.join(__dirname, "data", "christmas.json"),
+});
+const christmasAdminPassword = christmasStore.ensureAdminPassword(process.env.CHRISTMAS_ADMIN_PASSWORD);
+attachChristmas(io, christmasStore);
 
 const UPLOADS_DIR = path.join(__dirname, "uploads");
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -568,4 +579,11 @@ setInterval(() => {
   });
 }, ROOM_SWEEP_INTERVAL_MS).unref();
 
-server.listen(PORT, "0.0.0.0", printLanUrl);
+server.listen(PORT, "0.0.0.0", () => {
+  printLanUrl();
+  const { joinUrls } = lanInfo.buildJoinInfo(lanInfo.getLanAddresses(), PORT);
+  const base = joinUrls.length ? joinUrls[0].replace(/\/player\/?$/, "") : `http://localhost:${PORT}`;
+  console.log(`🎄 Christmas (share this): ${base}/christmas/`);
+  console.log(`🎄 Christmas admin:        http://localhost:${PORT}/christmas/admin/  (password: ${christmasAdminPassword})`);
+  console.log("");
+});

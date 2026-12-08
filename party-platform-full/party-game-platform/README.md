@@ -58,6 +58,22 @@ Network: http://192.168.1.42:3000  <-- use this on phones (same WiFi)
   so players can scan instead of typing it — this isn't built into the
   prototype yet but is a natural next addition
 
+## Christmas event (/christmas)
+
+A separate festive page for a Christmas party, with its own points table.
+
+- **Guests** open `http://<server>/christmas/` (the full link is printed when
+  the server starts), enter a name and tap Join. They see their points, their
+  rank, the live leaderboard and the Christmas mini games.
+- **Admin** opens `http://localhost:3000/christmas/admin/` and logs in with the
+  admin password. From there you give or take points (+1 / +5 / +10 / −1 or
+  any amount, with an optional reason), rename or remove players, and reset.
+- **Password**: set `CHRISTMAS_ADMIN_PASSWORD=...` before starting the server,
+  or leave it unset and a 6-digit password is generated once and printed in
+  the server window at every start.
+- Players and points are saved to `server/data/christmas.json`, so restarting
+  the server keeps the scores. Delete that file to start a fresh event.
+
 ## Swapping in real songs
 
 Replace the placeholder files in `server/audio/` with real MP3s, then update

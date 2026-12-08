@@ -1,13 +1,88 @@
 // christmas.js
-// The /christmas hub: a festive landing page listing Christmas mini games.
+// The /christmas hub: join the event, see your points and the leaderboard,
+// and pick a Christmas mini game.
+//
 // To add a game, push an entry to CHRISTMAS_GAMES — { id, emoji, name,
 // description, href } — and add its Chinese name/description to
 // /shared/i18n/zh-christmas.js.
 
 const CHRISTMAS_GAMES = [];
 
+const socket = io("/christmas");
+let me = null; // { id, name } once joined
+let board = [];
+
+const $ = (id) => document.getElementById(id);
+
+socket.on("connect", () => socket.emit("xmas:hello", { token: window.sessionToken }));
+
+socket.on("xmas:me", ({ player }) => {
+  me = player;
+  renderMe();
+});
+
+socket.on("xmas:join-error", ({ error }) => {
+  $("xmas-join-error").textContent = tr(error);
+  $("xmas-join-form").querySelector("button").disabled = false;
+});
+
+socket.on("xmas:leaderboard", ({ players }) => {
+  board = players;
+  renderLeaderboard();
+  renderMe();
+});
+
+$("xmas-join-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = $("xmas-name").value.trim();
+  if (!name) {
+    $("xmas-join-error").textContent = t("Please enter your name.");
+    return;
+  }
+  $("xmas-join-error").textContent = "";
+  e.submitter && (e.submitter.disabled = true);
+  socket.emit("xmas:join", { name });
+});
+
+function myEntry() {
+  return me ? board.find((p) => p.id === me.id) : null;
+}
+
+function renderMe() {
+  const entry = myEntry() || me;
+  const joined = Boolean(me);
+  $("xmas-join").hidden = joined;
+  $("xmas-me").hidden = !joined;
+  $("xmas-join-form").querySelector("button").disabled = false;
+  if (!joined) return;
+  $("xmas-me-name").textContent = entry.name;
+  $("xmas-me-score").textContent = entry.score;
+  $("xmas-me-rank").textContent = entry.rank ? `#${entry.rank}` : "–";
+}
+
+function renderLeaderboard() {
+  const list = $("xmas-leaderboard");
+  list.innerHTML = "";
+  $("xmas-leaderboard-empty").hidden = board.length > 0;
+  for (const p of board) {
+    const li = document.createElement("li");
+    if (me && p.id === me.id) li.classList.add("is-me");
+    const rank = document.createElement("span");
+    rank.className = "rank";
+    rank.textContent = p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : p.rank === 3 ? "🥉" : p.rank;
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = p.name;
+    const score = document.createElement("span");
+    score.className = "score";
+    score.textContent = p.score;
+    li.append(rank, name, score);
+    list.appendChild(li);
+  }
+}
+
 function renderGames() {
-  const list = document.getElementById("xmas-game-list");
+  const list = $("xmas-game-list");
   list.innerHTML = "";
 
   if (CHRISTMAS_GAMES.length === 0) {
@@ -40,7 +115,7 @@ function renderGames() {
 }
 
 function renderCountdown() {
-  const el = document.getElementById("xmas-countdown");
+  const el = $("xmas-countdown");
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   let xmas = new Date(now.getFullYear(), 11, 25);
@@ -53,7 +128,7 @@ function renderCountdown() {
 
 function startSnow() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const box = document.getElementById("snow");
+  const box = $("snow");
   const count = window.innerWidth < 600 ? 25 : 45;
   for (let i = 0; i < count; i++) {
     const f = document.createElement("span");
@@ -71,6 +146,7 @@ function startSnow() {
 function render() {
   renderGames();
   renderCountdown();
+  renderMe();
 }
 
 render();

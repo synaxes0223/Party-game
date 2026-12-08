@@ -130,3 +130,65 @@ body {
   cursor: pointer;
 }
 .lang-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.xmas-panel + .xmas-panel { margin-top: 16px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+[hidden] { display: none !important; }
+.hint { color: var(--text-dim); margin: 0 0 12px; line-height: 1.5; }
+
+/* Join form */
+.xmas-join-form { display: flex; gap: 8px; }
+.xmas-input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  font-size: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--text);
+}
+.xmas-input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.xmas-btn {
+  padding: 12px 18px;
+  font-size: 16px;
+  font-weight: 700;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--red), #b5172a);
+  color: #fff;
+  cursor: pointer;
+}
+.xmas-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.xmas-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.xmas-error { color: #ff9aa2; margin: 8px 0 0; min-height: 1em; }
+
+/* My stats */
+.xmas-greeting { margin: 0 0 12px; font-size: 18px; }
+.xmas-me-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.xmas-me-stats > div {
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+}
+.xmas-stat-label { display: block; color: var(--text-dim); font-size: 13px; }
+.xmas-stat-value { display: block; font-size: 30px; font-weight: 800; color: var(--gold); }
+
+/* Leaderboard */
+.xmas-leaderboard { list-style: none; margin: 0; padding: 0; }
+.xmas-leaderboard li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+.xmas-leaderboard li:nth-child(odd) { background: rgba(255, 255, 255, 0.04); }
+.xmas-leaderboard li.is-me { background: rgba(244, 201, 93, 0.18); outline: 1px solid rgba(244, 201, 93, 0.5); }
+.xmas-leaderboard .rank { width: 2em; text-align: center; font-weight: 700; }
+.xmas-leaderboard .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xmas-leaderboard .score { font-weight: 700; color: var(--gold); }

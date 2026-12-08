@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Christmas Admin</title>
+<link rel="stylesheet" href="/christmas/christmas.css" />
+<link rel="stylesheet" href="/christmas/admin/admin.css" />
+</head>
+<body>
+  <main id="app" class="admin-app">
+    <header class="xmas-header">
+      <p class="xmas-kicker">🎄 Admin</p>
+      <h1>Christmas Scores</h1>
+    </header>
+
+    <section id="admin-login" class="xmas-panel">
+      <h2>🔒 Admin login</h2>
+      <p class="hint">The password is shown in the server window when it starts.</p>
+      <form id="admin-login-form" class="xmas-join-form">
+        <label for="admin-password" class="visually-hidden">Admin password</label>
+        <input id="admin-password" class="xmas-input" type="password" placeholder="Admin password" autocomplete="current-password" required />
+        <button type="submit" class="xmas-btn">Log in</button>
+      </form>
+      <p id="admin-login-error" class="xmas-error" role="alert"></p>
+    </section>
+
+    <div id="admin-main" hidden>
+      <section class="xmas-panel">
+        <div class="admin-toolbar">
+          <h2>👥 Players <span id="admin-count" class="admin-count"></span></h2>
+          <label class="admin-reason">
+            <span>Reason (optional)</span>
+            <input id="admin-reason" class="xmas-input" maxlength="60" placeholder="e.g. Won round 1" />
+          </label>
+        </div>
+        <p id="admin-error" class="xmas-error" role="alert"></p>
+        <p id="admin-empty" class="hint">No one has joined yet. Share the /christmas link with your guests.</p>
+        <table id="admin-table" class="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Name</th>
+              <th scope="col">Points</th>
+              <th scope="col">Add / remove points</th>
+              <th scope="col"><span class="visually-hidden">More</span></th>
+            </tr>
+          </thead>
+          <tbody id="admin-rows"></tbody>
+        </table>
+      </section>
+
+      <section class="xmas-panel">
+        <h2>🧾 Recent changes</h2>
+        <ul id="admin-history" class="admin-history"></ul>
+        <p id="admin-history-empty" class="hint">No points given yet.</p>
+      </section>
+
+      <section class="xmas-panel admin-danger">
+        <h2>⚠️ Reset</h2>
+        <div class="admin-danger-buttons">
+          <button type="button" id="btn-reset-scores" class="admin-btn-danger">Set all points to 0</button>
+          <button type="button" id="btn-remove-all" class="admin-btn-danger">Remove all players</button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="xmas-footer">
+      <a href="/christmas/" class="xmas-link">← Back to the Christmas page</a>
+    </footer>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/i18n.js"></script>
+  <script src="/shared/i18n/zh-common.js"></script>
+  <script src="/shared/i18n/zh-christmas.js"></script>
+  <script src="/christmas/admin/admin.js"></script>
+</body>
+</html>
