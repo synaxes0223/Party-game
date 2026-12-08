@@ -283,7 +283,8 @@ h2 { font-size: 1.3rem; margin: 24px 0 12px; }
 
 .ptb-pass-btn {
   display: block;
-  width: 100%;
+  width: min(100%, 60vh);
+  width: min(100%, 60dvh);
   aspect-ratio: 1 / 1;
   border: none;
   border-radius: 50%;
