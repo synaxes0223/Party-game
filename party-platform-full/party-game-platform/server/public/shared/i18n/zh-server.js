@@ -568,15 +568,7 @@ i18n.add({
   "Punishment text is required.": "请输入惩罚内容。",
 });
 
-// Messages built with template literals on the server.
-i18n.addPatterns([
-  [/^Need at least (\d+) players to start\.$/, "至少需要 $1 名玩家才能开始。"],
-  [/^Avalon needs 5-10 players \(got (\d+)\)\.$/, "阿瓦隆需要 5-10 名玩家（目前 $1 名）。"],
-  [/^Pick exactly (\d+) players\.$/, "请选刚好 $1 名玩家。"],
-  [/^No prompts available at spice level (\d+) or below\.$/, "辣度 $1 或以下已经没有题目了。"],
-  [/^Keep it under (\d+) characters\.$/, "请控制在 $1 个字符以内。"],
-  [/^Need at least (\d+) entries in the pool \(have (\d+)\)\.$/, "词库至少需要 $1 个条目（目前只有 $2 个）。"],
-  // Player-typed / pasted text inside these stays exactly as written.
-  [/^Duplicate entry: "([\s\S]*)"\.$/, (m) => `重复的条目：“${m[1]}”。`],
-  [/^Could not find a video ID in "([\s\S]*)"\.$/, (m) => `在“${m[1]}”里找不到视频 ID。`],
-]);
+// Word Wolf words whose plain key means something else in the glossary.
+i18n.add({
+  "word:Wolf": "狼",
+});

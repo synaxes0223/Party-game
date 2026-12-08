@@ -77,6 +77,15 @@
     return s;
   }
 
+  // Like tr(), but a "context:text" key wins when one exists. Used where a
+  // word means something else elsewhere, e.g. the Word Wolf word "Wolf" (狼)
+  // versus the role name "Wolf" (卧底).
+  function trIn(context, text) {
+    if (text == null) return "";
+    const hit = lookup(context + ":" + String(text));
+    return hit !== undefined ? hit : tr(text);
+  }
+
   function add(table, targetLang) {
     const l = targetLang || "zh";
     dict[l] = dict[l] || Object.create(null);
@@ -213,6 +222,7 @@
   window.i18n = {
     t,
     tr,
+    trIn,
     add,
     addPatterns,
     apply,

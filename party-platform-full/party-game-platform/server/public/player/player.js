@@ -182,7 +182,7 @@ socket.on("room:player-list", ({ players }) => {
 
 // ---- Word Wolf: word reveal ----
 socket.on("game:reveal-word", ({ word }) => {
-  document.getElementById("word-reveal-text").textContent = tr(word);
+  document.getElementById("word-reveal-text").textContent = i18n.trIn("word", word);
   showScreen("wordReveal");
 });
 
