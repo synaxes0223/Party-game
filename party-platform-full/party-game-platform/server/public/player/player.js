@@ -55,15 +55,40 @@ function roleLabel() {
   return currentGameId === "word-wolf" ? "wolf" : "imposter";
 }
 
+// " (you)" / " (you!)" suffix after a nickname, translated.
+// (Chinese uses full-width brackets, so no space before them.)
+function youSuffix(isMe) {
+  return isMe ? (i18n.isZh() ? "" : " ") + t("(you)") : "";
+}
+function youWonSuffix(youWon) {
+  return youWon ? (i18n.isZh() ? "" : " ") + t("(you!)") : "";
+}
+
+// Avalon role ids come from the server in lowercase ("merlin",
+// "loyal-servant"…). English keeps showing the raw id as before; Chinese
+// shows the glossary name.
+const AVALON_ROLE_NAMES = {
+  merlin: "Merlin",
+  percival: "Percival",
+  "loyal-servant": "Loyal Servant of Arthur",
+  assassin: "Assassin",
+  morgana: "Morgana",
+  minion: "Minion of Mordred",
+};
+function avalonRoleName(id) {
+  const name = AVALON_ROLE_NAMES[id];
+  return name && i18n.isZh() ? t(name) : tr(id);
+}
+
 socket.on("room:game-selected", ({ gameId }) => {
   currentGameId = gameId;
   const usesPromptPipeline = gameId === "who-wrote-that" || gameId === "x-people" || gameId === "pass-the-bomb";
   document.getElementById("wwt-submit-widget").style.display = usesPromptPipeline ? "block" : "none";
   const submitLabel =
-    gameId === "x-people" ? "Submit a question" :
-    gameId === "pass-the-bomb" ? "Submit a category" :
-    "Submit a prompt";
-  document.getElementById("btn-toggle-submit-prompt").textContent = "✍️ " + submitLabel;
+    gameId === "x-people" ? t("✍️ Submit a question") :
+    gameId === "pass-the-bomb" ? t("✍️ Submit a category") :
+    t("✍️ Submit a prompt");
+  document.getElementById("btn-toggle-submit-prompt").textContent = submitLabel;
 });
 
 function showScreen(name) {
@@ -90,14 +115,14 @@ function attemptJoin() {
   document.getElementById("join-error").textContent = "";
 
   if (!code || !nickname) {
-    document.getElementById("join-error").textContent = "Enter both room code and your name.";
+    document.getElementById("join-error").textContent = t("Enter both room code and your name.");
     return;
   }
   socket.emit("player:join-room", { code, nickname, token: window.sessionToken });
 }
 
 socket.on("player:join-error", ({ error }) => {
-  document.getElementById("join-error").textContent = error;
+  document.getElementById("join-error").textContent = tr(error);
   // A stale saved session (e.g. the game ended, or this game doesn't support
   // reconnect) shouldn't keep retrying silently -- drop it and let the user
   // join fresh from the visible join screen.
@@ -157,25 +182,25 @@ socket.on("room:player-list", ({ players }) => {
 
 // ---- Word Wolf: word reveal ----
 socket.on("game:reveal-word", ({ word }) => {
-  document.getElementById("word-reveal-text").textContent = word;
+  document.getElementById("word-reveal-text").textContent = tr(word);
   showScreen("wordReveal");
 });
 
 // ---- Avalon: role reveal + phase routing ----
 socket.on("game:avalon-role", (role) => {
   myAvalonRole = role;
-  const teamLabel = role.team === "good" ? "🛡️ Good" : "🗡️ Evil";
-  document.getElementById("avalon-role-team").textContent = `${teamLabel} — ${role.role}`;
+  const teamLabel = role.team === "good" ? t("🛡️ Good") : t("🗡️ Evil");
+  document.getElementById("avalon-role-team").textContent = `${teamLabel} — ${avalonRoleName(role.role)}`;
 
   let detail = "";
   if (role.role === "merlin") {
-    detail = `You see Evil: ${role.evilPlayers.map((p) => p.nickname).join(", ")}`;
+    detail = t("You see Evil: {names}", { names: role.evilPlayers.map((p) => p.nickname).join(", ") });
   } else if (role.role === "percival") {
-    detail = `Merlin and Morgana (in some order): ${role.percivalPair.map((p) => p.nickname).join(", ")}`;
+    detail = t("Merlin and Morgana (in some order): {names}", { names: role.percivalPair.map((p) => p.nickname).join(", ") });
   } else if (role.evilPlayers.length > 0) {
-    detail = `Your fellow Evil players: ${role.evilPlayers.map((p) => p.nickname).join(", ")}`;
+    detail = t("Your fellow Evil players: {names}", { names: role.evilPlayers.map((p) => p.nickname).join(", ") });
   } else {
-    detail = "You have no special knowledge this game.";
+    detail = t("You have no special knowledge this game.");
   }
   document.getElementById("avalon-role-detail").textContent = detail;
 });
@@ -202,7 +227,7 @@ socket.on("game:avalon-state", (state) => {
   // team-proposal phase.
   if (state.phase === "quest-result") {
     document.getElementById("avalon-proposal-status").textContent =
-      "Quest resolved — waiting for the host to start the next quest…";
+      t("Quest resolved — waiting for the host to start the next quest…");
     document.getElementById("avalon-team-picker").innerHTML = "";
     document.getElementById("btn-avalon-submit-team").disabled = true;
     return;
@@ -210,8 +235,8 @@ socket.on("game:avalon-state", (state) => {
   if (state.phase !== "team-proposal") return;
   const amLeader = state.leaderId === myId;
   document.getElementById("avalon-proposal-status").textContent = amLeader
-    ? `You're the leader — pick ${state.teamSize} players for the quest.`
-    : `Waiting for ${state.leaderNickname} to propose a team of ${state.teamSize}.`;
+    ? t("You're the leader — pick {n} players for the quest.", { n: state.teamSize })
+    : t("Waiting for {name} to propose a team of {n}.", { name: state.leaderNickname, n: state.teamSize });
   document.getElementById("avalon-proposal-error").textContent = "";
 
   const picker = document.getElementById("avalon-team-picker");
@@ -244,13 +269,13 @@ document.getElementById("btn-avalon-submit-team").addEventListener("click", () =
 });
 
 socket.on("game:avalon-propose-rejected", ({ reason }) => {
-  document.getElementById("avalon-proposal-error").textContent = reason;
+  document.getElementById("avalon-proposal-error").textContent = tr(reason);
 });
 
 socket.on("game:avalon-state", (state) => {
   if (state.phase !== "team-vote") return;
   document.getElementById("avalon-vote-team-text").textContent =
-    `Proposed team: ${state.currentTeam.map((p) => p.nickname).join(", ")}`;
+    t("Proposed team: {names}", { names: state.currentTeam.map((p) => p.nickname).join(", ") });
   document.getElementById("avalon-team-vote-status").textContent = "";
   document.getElementById("btn-avalon-approve").disabled = false;
   document.getElementById("btn-avalon-reject").disabled = false;
@@ -259,7 +284,7 @@ socket.on("game:avalon-state", (state) => {
 function submitAvalonTeamVote(approve) {
   document.getElementById("btn-avalon-approve").disabled = true;
   document.getElementById("btn-avalon-reject").disabled = true;
-  document.getElementById("avalon-team-vote-status").textContent = "Vote submitted — waiting for others…";
+  document.getElementById("avalon-team-vote-status").textContent = t("Vote submitted — waiting for others…");
   socket.emit("player:avalon-team-vote", { code: roomCode, approve });
 }
 
@@ -269,7 +294,7 @@ document.getElementById("btn-avalon-reject").addEventListener("click", () => sub
 socket.on("game:avalon-team-vote-result", ({ approved, votes }) => {
   const breakdown = votes.map((v) => `${v.nickname}: ${v.approve ? "✅" : "❌"}`).join(" · ");
   document.getElementById("avalon-team-vote-status").textContent =
-    `${approved ? "Approved!" : "Rejected."} (${breakdown})`;
+    approved ? t("Approved! ({breakdown})", { breakdown }) : t("Rejected. ({breakdown})", { breakdown });
 });
 
 function isAvalonEvil() {
@@ -280,8 +305,8 @@ socket.on("game:avalon-state", (state) => {
   if (state.phase !== "quest") return;
   const onTeam = state.currentTeam.some((p) => p.id === myId);
   document.getElementById("avalon-quest-text").textContent = onTeam
-    ? "You're on the quest — submit your vote."
-    : `${state.currentTeam.map((p) => p.nickname).join(", ")} are on a secret mission…`;
+    ? t("You're on the quest — submit your vote.")
+    : t("{names} are on a secret mission…", { names: state.currentTeam.map((p) => p.nickname).join(", ") });
   document.getElementById("avalon-quest-status").textContent = "";
 
   document.getElementById("btn-avalon-success").style.display = onTeam ? "inline-block" : "none";
@@ -293,7 +318,7 @@ socket.on("game:avalon-state", (state) => {
 function submitAvalonQuestVote(success) {
   document.getElementById("btn-avalon-success").disabled = true;
   document.getElementById("btn-avalon-fail").disabled = true;
-  document.getElementById("avalon-quest-status").textContent = "Vote submitted — waiting for the rest of the team…";
+  document.getElementById("avalon-quest-status").textContent = t("Vote submitted — waiting for the rest of the team…");
   socket.emit("player:avalon-quest-vote", { code: roomCode, success });
 }
 
@@ -303,7 +328,7 @@ document.getElementById("btn-avalon-fail").addEventListener("click", () => submi
 socket.on("game:avalon-quest-vote-rejected", ({ reason }) => {
   document.getElementById("btn-avalon-success").disabled = false;
   document.getElementById("btn-avalon-fail").disabled = false;
-  document.getElementById("avalon-quest-status").textContent = reason;
+  document.getElementById("avalon-quest-status").textContent = tr(reason);
 });
 
 let avalonAssassinTarget = null;
@@ -312,8 +337,8 @@ socket.on("game:avalon-state", (state) => {
   if (state.phase !== "assassin") return;
   const amAssassin = state.assassinId === myId;
   document.getElementById("avalon-assassin-status").textContent = amAssassin
-    ? "Pick who you think Merlin is."
-    : "The Assassin is deciding Merlin's fate…";
+    ? t("Pick who you think Merlin is.")
+    : t("The Assassin is deciding Merlin's fate…");
 
   const picker = document.getElementById("avalon-assassin-picker");
   const confirmBtn = document.getElementById("btn-avalon-confirm-assassin");
@@ -350,18 +375,18 @@ document.getElementById("btn-avalon-confirm-assassin").addEventListener("click",
 socket.on("game:avalon-results", ({ winner, roles }) => {
   const winnerText =
     winner === null
-      ? "⚠️ Game interrupted — a player disconnected."
+      ? t("⚠️ Game interrupted — a player disconnected.")
       : winner === "good"
-        ? "🛡️ Good wins! The quests were completed."
-        : "🗡️ Evil wins!";
+        ? t("🛡️ Good wins! The quests were completed.")
+        : t("🗡️ Evil wins!");
   document.getElementById("avalon-results-winner").textContent = winnerText;
 
   const list = document.getElementById("avalon-results-list");
   list.innerHTML = "";
   roles.forEach((r) => {
-    const youTag = r.id === myId ? " (you)" : "";
+    const youTag = youSuffix(r.id === myId);
     const li = document.createElement("li");
-    li.innerHTML = `<span>${r.nickname}${youTag}</span><span>${r.role} (${r.team})</span>`;
+    li.innerHTML = `<span>${r.nickname}${youTag}</span><span>${avalonRoleName(r.role)} (${t(r.team)})</span>`;
     list.appendChild(li);
   });
   showScreen("avalonResults");
@@ -389,11 +414,11 @@ document.getElementById("btn-submit-prompt").addEventListener("click", () => {
 
 socket.on("player:prompt-accepted", () => {
   document.getElementById("wwt-submit-input").value = "";
-  document.getElementById("wwt-submit-status").textContent = "Sent! It'll show up in a future round.";
+  document.getElementById("wwt-submit-status").textContent = t("Sent! It'll show up in a future round.");
 });
 
 socket.on("player:prompt-rejected", ({ error }) => {
-  document.getElementById("wwt-submit-status").textContent = error;
+  document.getElementById("wwt-submit-status").textContent = tr(error);
 });
 
 // ---- Who Wrote That?: answering ----
@@ -402,7 +427,7 @@ let wwtAnswerSubmitted = false;
 socket.on("game:prompt", ({ text }) => {
   if (currentGameId !== "who-wrote-that") return;
   wwtAnswerSubmitted = false;
-  document.getElementById("wwt-prompt-text").textContent = text;
+  document.getElementById("wwt-prompt-text").textContent = tr(text);
   document.getElementById("wwt-answer-input").value = "";
   document.getElementById("wwt-answer-input").disabled = false;
   document.getElementById("btn-submit-answer").disabled = false;
@@ -415,7 +440,7 @@ document.getElementById("btn-submit-answer").addEventListener("click", () => {
   if (!text) return;
   socket.emit("player:submit-answer", { code: roomCode, text });
   wwtAnswerSubmitted = true;
-  document.getElementById("wwt-answer-status").textContent = "Answer submitted — you can still edit it until everyone's in.";
+  document.getElementById("wwt-answer-status").textContent = t("Answer submitted — you can still edit it until everyone's in.");
 });
 
 document.getElementById("wwt-answer-input").addEventListener("keydown", (e) => {
@@ -423,7 +448,7 @@ document.getElementById("wwt-answer-input").addEventListener("keydown", (e) => {
 });
 
 socket.on("player:answer-rejected", ({ error }) => {
-  document.getElementById("wwt-answer-status").textContent = error;
+  document.getElementById("wwt-answer-status").textContent = tr(error);
 });
 
 // ---- Who Wrote That?: guessing ----
@@ -461,18 +486,23 @@ document.getElementById("btn-wwt-confirm-vote").addEventListener("click", () => 
   socket.emit("player:vote-author", { code: roomCode, votedForId: wwtSelectedVote });
   document.querySelectorAll("#wwt-vote-list .vote-btn").forEach((b) => (b.disabled = true));
   document.getElementById("btn-wwt-confirm-vote").disabled = true;
-  document.getElementById("wwt-vote-status").textContent = "Guess submitted — waiting for others…";
+  document.getElementById("wwt-vote-status").textContent = t("Guess submitted — waiting for others…");
 });
 
 // ---- Who Wrote That?: reveal, round results, final results ----
 socket.on("game:answer-reveal", ({ authorNickname, text, correctGuessers, fooledCount, authorBonus, voided }) => {
   document.getElementById("wwt-reveal-text").textContent = text;
   if (voided) {
-    document.getElementById("wwt-reveal-detail").textContent = `${authorNickname} disconnected — voided, no points.`;
+    document.getElementById("wwt-reveal-detail").textContent = t("{name} disconnected — voided, no points.", { name: authorNickname });
   } else {
-    const guesserNames = correctGuessers.map((g) => g.nickname).join(", ") || "nobody";
+    const guesserNames = correctGuessers.map((g) => g.nickname).join(", ") || t("nobody");
     document.getElementById("wwt-reveal-detail").textContent =
-      `Written by ${authorNickname}. Correctly guessed by: ${guesserNames}. Fooled ${fooledCount} — +${authorBonus} bonus.`;
+      t("Written by {author}. Correctly guessed by: {guessers}. Fooled {fooled} — +{bonus} bonus.", {
+        author: authorNickname,
+        guessers: guesserNames,
+        fooled: fooledCount,
+        bonus: authorBonus,
+      });
   }
   showScreen("wwtReveal");
 });
@@ -487,7 +517,7 @@ socket.on("game:prompt", ({ text, playerCount }) => {
   xpAnswer = null;
   xpPrediction = 0;
   xpMaxPrediction = playerCount;
-  document.getElementById("xp-prompt-text").textContent = text;
+  document.getElementById("xp-prompt-text").textContent = tr(text);
   document.getElementById("xp-player-count").textContent = playerCount;
   document.getElementById("xp-prediction-value").textContent = "0";
   document.getElementById("xp-answer-status").textContent = "";
@@ -544,16 +574,16 @@ document.getElementById("btn-xp-submit").addEventListener("click", () => {
   document.getElementById("btn-xp-dec").disabled = true;
   document.getElementById("btn-xp-inc").disabled = true;
   document.getElementById("btn-xp-submit").disabled = true;
-  document.getElementById("xp-answer-status").textContent = "Submitted — waiting for others…";
+  document.getElementById("xp-answer-status").textContent = t("Submitted — waiting for others…");
 });
 
 socket.on("game:count-reveal", ({ yesCount, playerCount, results }) => {
   if (currentGameId !== "x-people") return;
   document.getElementById("xp-count-display").textContent = yesCount;
-  document.getElementById("xp-reveal-subtitle").textContent = `out of ${playerCount} players said yes`;
+  document.getElementById("xp-reveal-subtitle").textContent = t("out of {n} players said yes", { n: playerCount });
   const mine = results.find((r) => r.id === myId);
   document.getElementById("xp-my-result").textContent = mine
-    ? `You guessed ${mine.prediction} — +${mine.points} points`
+    ? t("You guessed {n} — +{points} points", { n: mine.prediction, points: mine.points })
     : "";
   showScreen("xpReveal");
 });
@@ -561,7 +591,7 @@ socket.on("game:count-reveal", ({ yesCount, playerCount, results }) => {
 // ---- Pass The Bomb: holder gets the giant PASS button, everyone else waits ----
 socket.on("game:bomb-started", ({ category, holderId }) => {
   if (currentGameId !== "pass-the-bomb") return;
-  document.getElementById("ptb-category").textContent = category;
+  document.getElementById("ptb-category").textContent = tr(category);
   updatePtbHolderUi(holderId);
   showScreen("ptbTicking");
 });
@@ -575,8 +605,8 @@ function updatePtbHolderUi(holderId) {
   const iAmHolder = holderId === myId;
   document.getElementById("btn-ptb-pass").style.display = iAmHolder ? "block" : "none";
   document.getElementById("ptb-holder-status").textContent = iAmHolder
-    ? "🧨 You have the bomb!"
-    : "🧨 Someone else has the bomb";
+    ? t("🧨 You have the bomb!")
+    : t("🧨 Someone else has the bomb");
 }
 
 document.getElementById("btn-ptb-pass").addEventListener("click", () => {
@@ -585,7 +615,7 @@ document.getElementById("btn-ptb-pass").addEventListener("click", () => {
 
 socket.on("game:bomb-exploded", ({ holderNickname }) => {
   if (currentGameId !== "pass-the-bomb") return;
-  document.getElementById("ptb-boom-text").textContent = `${holderNickname} was holding the bomb!`;
+  document.getElementById("ptb-boom-text").textContent = t("{name} was holding the bomb!", { name: holderNickname });
   showScreen("ptbBoom");
 });
 
@@ -596,7 +626,7 @@ function renderPtbTallyPlayer(listEl, booms) {
     .sort((a, b) => a.count - b.count)
     .forEach((b) => {
       const li = document.createElement("li");
-      const youTag = b.id === myId ? " (you)" : "";
+      const youTag = youSuffix(b.id === myId);
       li.innerHTML = `<span>${b.nickname}${youTag}</span><span>${b.count} 💥</span>`;
       listEl.appendChild(li);
     });
@@ -613,9 +643,9 @@ function renderSmMyMissions(missions) {
     row.className = "sm-mission-card";
     const claimBtn =
       m.status === "open"
-        ? `<button class="btn-secondary" data-mission-id="${m.id}">Claim</button>`
-        : `<span class="hint">${m.status}</span>`;
-    row.innerHTML = `<span class="text">${m.text}</span>${claimBtn}`;
+        ? `<button class="btn-secondary" data-mission-id="${m.id}">${t("Claim")}</button>`
+        : `<span class="hint">${t(m.status)}</span>`;
+    row.innerHTML = `<span class="text">${tr(m.text)}</span>${claimBtn}`;
     container.appendChild(row);
   });
   container.querySelectorAll("button[data-mission-id]").forEach((btn) => {
@@ -655,7 +685,7 @@ function renderSmAccuseOptions() {
     .forEach((m) => {
       const opt = document.createElement("option");
       opt.value = m.id;
-      opt.textContent = m.text;
+      opt.textContent = tr(m.text);
       missionSelect.appendChild(opt);
     });
 
@@ -679,7 +709,7 @@ socket.on("game:mission-board", ({ missions, accusationsLeft }) => {
   missions.forEach((m) => {
     const row = document.createElement("div");
     row.className = `sm-board-row status-${m.status}`;
-    row.innerHTML = `<span>${icons[m.status] || "⬜"} ${m.text}</span><span class="status">${m.status}</span>`;
+    row.innerHTML = `<span>${icons[m.status] || "⬜"} ${tr(m.text)}</span><span class="status">${t(m.status)}</span>`;
     container.appendChild(row);
   });
 
@@ -697,38 +727,40 @@ document.getElementById("btn-sm-accuse").addEventListener("click", () => {
   const missionId = document.getElementById("sm-accuse-mission").value;
   if (!targetPlayerId || !missionId) return;
   socket.emit("player:accuse", { code: roomCode, targetPlayerId, missionId });
-  document.getElementById("sm-accuse-status").textContent = "Accusation submitted…";
+  document.getElementById("sm-accuse-status").textContent = t("Accusation submitted…");
 });
 
 socket.on("game:accusation-result", ({ accuserNickname, targetNickname, hit }) => {
   if (currentGameId !== "secret-missions") return;
   document.getElementById("sm-accuse-status").textContent = hit
-    ? `🎯 ${accuserNickname} correctly busted ${targetNickname}!`
-    : `❌ ${accuserNickname} accused ${targetNickname} and missed.`;
+    ? t("🎯 {accuser} correctly busted {target}!", { accuser: accuserNickname, target: targetNickname })
+    : t("❌ {accuser} accused {target} and missed.", { accuser: accuserNickname, target: targetNickname });
 });
 
 socket.on("player:mission-action-rejected", ({ error }) => {
   if (currentGameId !== "secret-missions") return;
-  document.getElementById("sm-accuse-status").textContent = error;
+  document.getElementById("sm-accuse-status").textContent = tr(error);
 });
 
 function renderWwtScoreboardPlayer(listEl, scores) {
   listEl.innerHTML = "";
   scores.forEach((s) => {
     const li = document.createElement("li");
-    const youTag = s.id === myId ? " (you)" : "";
+    const youTag = youSuffix(s.id === myId);
     li.innerHTML = `<span>${s.nickname}${youTag}</span><span>${s.score}</span>`;
     listEl.appendChild(li);
   });
 }
 
+let lastRenderedPlayers = [];
 function renderPlayerList(players) {
   const list = document.getElementById("player-list");
   if (!list) return;
+  lastRenderedPlayers = players;
   list.innerHTML = "";
   players.forEach((p) => {
     const li = document.createElement("li");
-    li.textContent = p.nickname + (p.id === myId ? " (you)" : "");
+    li.textContent = p.nickname + youSuffix(p.id === myId);
     list.appendChild(li);
   });
 }
@@ -764,7 +796,7 @@ function ensureYtPlayer() {
           onReady: () => resolve(ytPlayer),
           onError: () => {
             document.getElementById("ready-status").textContent =
-              "This video couldn't be loaded — ask the host to pick a different link.";
+              t("This video couldn't be loaded — ask the host to pick a different link.");
             document.getElementById("btn-ready").disabled = true;
           },
         },
@@ -795,7 +827,7 @@ document.getElementById("btn-ready").addEventListener("click", () => {
   // pause) so the later synced play() call succeeds without another prompt.
   const markReady = () => {
     socket.emit("player:audio-ready", { code: roomCode });
-    document.getElementById("ready-status").textContent = "Waiting for the host to start playback…";
+    document.getElementById("ready-status").textContent = t("Waiting for the host to start playback…");
     document.getElementById("btn-ready").disabled = true;
   };
 
@@ -867,7 +899,7 @@ function renderVoteOptions(players) {
 
   const skipBtn = document.createElement("button");
   skipBtn.className = "vote-btn";
-  skipBtn.textContent = "Skip — no vote this round";
+  skipBtn.textContent = t("Skip — no vote this round");
   skipBtn.addEventListener("click", () => selectVoteTarget("skip", skipBtn));
   container.appendChild(skipBtn);
 }
@@ -884,7 +916,7 @@ document.getElementById("btn-confirm-vote").addEventListener("click", () => {
   document.querySelectorAll(".vote-btn").forEach((b) => (b.disabled = true));
   document.getElementById("btn-confirm-vote").disabled = true;
   socket.emit("player:vote", { code: roomCode, votedForId: selectedVoteTarget });
-  document.getElementById("vote-status").textContent = "Vote submitted — waiting for others…";
+  document.getElementById("vote-status").textContent = t("Vote submitted — waiting for others…");
 });
 
 socket.on("player:vote-rejected", ({ reason }) => {
@@ -892,12 +924,12 @@ socket.on("player:vote-rejected", ({ reason }) => {
     wwtSelectedVote = null;
     renderWwtVoteOptions();
     document.getElementById("btn-wwt-confirm-vote").disabled = true;
-    document.getElementById("wwt-vote-status").textContent = reason || "That guess couldn't be submitted — pick again.";
+    document.getElementById("wwt-vote-status").textContent = reason ? tr(reason) : t("That guess couldn't be submitted — pick again.");
     return;
   }
   selectedVoteTarget = null;
   renderVoteOptions(currentPlayers);
-  document.getElementById("vote-status").textContent = reason || "That vote couldn't be submitted — pick again.";
+  document.getElementById("vote-status").textContent = reason ? tr(reason) : t("That vote couldn't be submitted — pick again.");
 });
 
 // ---- Round results ----
@@ -910,9 +942,23 @@ socket.on("game:round-results", (payload) => {
 
   const { eliminated, wasImposter, remainingActive } = payload;
   const role = roleLabel();
+  // One full sentence per role/outcome so each translates as a whole.
+  const VOTED_OUT = {
+    imposter: {
+      yes: "{name} was voted out — they were the imposter. {n} players remain.",
+      no: "{name} was voted out — they were NOT the imposter. {n} players remain.",
+    },
+    wolf: {
+      yes: "{name} was voted out — they were the wolf. {n} players remain.",
+      no: "{name} was voted out — they were NOT the wolf. {n} players remain.",
+    },
+  };
   const text = eliminated
-    ? `${eliminated.nickname}${eliminated.id === myId ? " (you)" : ""} was voted out — ${wasImposter ? "they were" : "they were NOT"} the ${role}. ${remainingActive} players remain.`
-    : `No one was eliminated this round. ${remainingActive} players remain.`;
+    ? t(VOTED_OUT[role][wasImposter ? "yes" : "no"], {
+        name: eliminated.nickname + youSuffix(eliminated.id === myId),
+        n: remainingActive,
+      })
+    : t("No one was eliminated this round. {n} players remain.", { n: remainingActive });
 
   if (eliminated) {
     eliminatedPlayerIds.add(eliminated.id);
@@ -937,13 +983,15 @@ socket.on("game:results", (payload) => {
     const winnerNames = winners.map((w) => w.nickname).join(", ");
     const youWon = winners.some((w) => w.id === myId);
     document.getElementById("sm-winner-text").textContent =
-      winners.length > 1 ? `🏆 Tied: ${winnerNames}!${youWon ? " (you!)" : ""}` : `🏆 ${winnerNames} wins the night!${youWon ? " (you!)" : ""}`;
+      (winners.length > 1
+        ? t("🏆 Tied: {names}!", { names: winnerNames })
+        : t("🏆 {names} wins the night!", { names: winnerNames })) + youWonSuffix(youWon);
     const revealList = document.getElementById("sm-reveal-list");
     revealList.innerHTML = "";
     reveal.forEach((m) => {
       const row = document.createElement("div");
       row.className = `sm-board-row status-${m.status}`;
-      row.innerHTML = `<span>${m.text}</span><span class="status">${m.ownerNickname} — ${m.status}</span>`;
+      row.innerHTML = `<span>${tr(m.text)}</span><span class="status">${m.ownerNickname} — ${t(m.status)}</span>`;
       revealList.appendChild(row);
     });
     renderWwtScoreboardPlayer(document.getElementById("sm-final-scoreboard"), scores);
@@ -956,8 +1004,8 @@ socket.on("game:results", (payload) => {
     const youWon = winners.some((w) => w.id === myId);
     document.getElementById("ptb-winner-text").textContent =
       winners.length > 1
-        ? `🏆 Tied fewest booms: ${winnerNames}!${youWon ? " (you!)" : ""}`
-        : `🏆 ${winnerNames} had the fewest booms!${youWon ? " (you!)" : ""}`;
+        ? t("🏆 Tied fewest booms: {names}!", { names: winnerNames }) + youWonSuffix(youWon)
+        : t("🏆 {names} had the fewest booms!", { names: winnerNames }) + youWonSuffix(youWon);
     renderPtbTallyPlayer(document.getElementById("ptb-final-tally"), booms);
     showScreen("ptbResults");
     return;
@@ -967,7 +1015,9 @@ socket.on("game:results", (payload) => {
     const winnerNames = winners.map((w) => w.nickname).join(", ");
     const youWon = winners.some((w) => w.id === myId);
     document.getElementById("xp-winner-text").textContent =
-      winners.length > 1 ? `🏆 It's a tie: ${winnerNames}!${youWon ? " (you!)" : ""}` : `🏆 ${winnerNames} wins!${youWon ? " (you!)" : ""}`;
+      (winners.length > 1
+        ? t("🏆 It's a tie: {names}!", { names: winnerNames })
+        : t("🏆 {names} wins!", { names: winnerNames })) + youWonSuffix(youWon);
     renderWwtScoreboardPlayer(document.getElementById("xp-final-scoreboard"), scores);
     showScreen("xpResults");
     return;
@@ -977,7 +1027,9 @@ socket.on("game:results", (payload) => {
     const winnerNames = winners.map((w) => w.nickname).join(", ");
     const youWon = winners.some((w) => w.id === myId);
     document.getElementById("wwt-winner-text").textContent =
-      winners.length > 1 ? `🏆 It's a tie: ${winnerNames}!${youWon ? " (you!)" : ""}` : `🏆 ${winnerNames} wins!${youWon ? " (you!)" : ""}`;
+      (winners.length > 1
+        ? t("🏆 It's a tie: {names}!", { names: winnerNames })
+        : t("🏆 {names} wins!", { names: winnerNames })) + youWonSuffix(youWon);
     renderWwtScoreboardPlayer(document.getElementById("wwt-final-scoreboard"), scores);
     showScreen("wwtResults");
     return;
@@ -986,11 +1038,13 @@ socket.on("game:results", (payload) => {
   const { imposter, winner, results } = payload;
   const role = roleLabel();
   const emoji = role === "wolf" ? "🐺" : "🎭";
-  const winnerText = winner === "crew"
-    ? `🕵️ The crew caught the ${role}!`
-    : `${emoji} The ${role} got away with it!`;
+  const WINNER_TEXT = {
+    imposter: { crew: "🕵️ The crew caught the imposter!", escaped: "🎭 The imposter got away with it!" },
+    wolf: { crew: "🕵️ The crew caught the wolf!", escaped: "🐺 The wolf got away with it!" },
+  };
+  const winnerText = t(WINNER_TEXT[role][winner === "crew" ? "crew" : "escaped"]);
   document.getElementById("imposter-reveal").textContent = imposter
-    ? `${winnerText} It was ${imposter.nickname}.`
+    ? t("{result} It was {name}.", { result: winnerText, name: imposter.nickname })
     : winnerText;
 
   const list = document.getElementById("results-list");
@@ -998,8 +1052,8 @@ socket.on("game:results", (payload) => {
   results.forEach((r) => {
     const li = document.createElement("li");
     if (r.wasImposter) li.classList.add("was-imposter");
-    const youTag = r.id === myId ? " (you)" : "";
-    const status = r.eliminated ? "eliminated" : "survived";
+    const youTag = youSuffix(r.id === myId);
+    const status = r.eliminated ? t("eliminated") : t("survived");
     li.innerHTML = `<span>${r.nickname}${youTag}${r.wasImposter ? ` ${emoji}` : ""}</span><span>${status}</span>`;
     list.appendChild(li);
   });
@@ -1025,7 +1079,7 @@ socket.on("room:host-disconnected", () => {
   // doesn't silently re-emit player:join-room and overwrite this message.
   roomCode = null;
   localStorage.removeItem("partyGameSession");
-  document.getElementById("join-error").textContent = "Host disconnected. The room has closed.";
+  document.getElementById("join-error").textContent = t("Host disconnected. The room has closed.");
   document.getElementById("btn-wheel-submit-toggle").style.display = "none";
   document.getElementById("wheel-submit-panel").classList.add("hidden");
   showScreen("join");
@@ -1039,7 +1093,7 @@ socket.on("game:your-view", ({ others }) => {
     const row = document.createElement("div");
     row.className = "slipup-entry-row";
     const icon = o.entry.type === "action" ? "🤸" : "🗣️";
-    row.innerHTML = `<span>${o.nickname}</span><span>${icon} ${o.entry.text}</span>`;
+    row.innerHTML = `<span>${o.nickname}</span><span>${icon} ${tr(o.entry.text)}</span>`;
     container.appendChild(row);
   });
   showScreen("slipUpPlay");
@@ -1054,8 +1108,8 @@ socket.on("game:score-update", ({ scores }) => {
     .sort((a, b) => a.catchCount - b.catchCount)
     .forEach((s) => {
       const li = document.createElement("li");
-      const youTag = s.id === myId ? " (you)" : "";
-      li.innerHTML = `<span>${s.nickname}${youTag}</span><span>${s.catchCount} caught</span>`;
+      const youTag = youSuffix(s.id === myId);
+      li.innerHTML = `<span>${s.nickname}${youTag}</span><span>${t("{n} caught", { n: s.catchCount })}</span>`;
       list.appendChild(li);
     });
 });
@@ -1069,14 +1123,14 @@ socket.on("game:you-were-caught", () => {
 socket.on("game:final-results", ({ results }) => {
   document.getElementById("imposter-reveal").textContent =
     results.length > 0
-      ? `🏆 ${results[0].nickname} wins with the fewest catches!`
-      : "No players left to rank.";
+      ? t("🏆 {name} wins with the fewest catches!", { name: results[0].nickname })
+      : t("No players left to rank.");
   const list = document.getElementById("results-list");
   list.innerHTML = "";
   results.forEach((r) => {
     const li = document.createElement("li");
-    const youTag = r.id === myId ? " (you)" : "";
-    li.innerHTML = `<span>${r.nickname}${youTag}</span><span>${r.catchCount} caught</span>`;
+    const youTag = youSuffix(r.id === myId);
+    li.innerHTML = `<span>${r.nickname}${youTag}</span><span>${t("{n} caught", { n: r.catchCount })}</span>`;
     list.appendChild(li);
   });
   showScreen("results");
@@ -1108,7 +1162,7 @@ function submitPunishment() {
   if (!text) return;
   socket.emit("wheel:add-punishment", { code: roomCode, text });
   input.value = "";
-  document.getElementById("wheel-submit-status").textContent = "Sending…";
+  document.getElementById("wheel-submit-status").textContent = t("Sending…");
   wheelAddPending = true;
 }
 
@@ -1116,11 +1170,17 @@ socket.on("wheel:list-updated", () => {
   if (!wheelAddPending) return;
   wheelAddPending = false;
   const status = document.getElementById("wheel-submit-status");
-  status.textContent = "Added!";
+  status.textContent = t("Added!");
   setTimeout(() => { status.textContent = ""; }, 2000);
 });
 
 socket.on("wheel:add-error", ({ error }) => {
   wheelAddPending = false;
-  document.getElementById("wheel-submit-status").textContent = error;
+  document.getElementById("wheel-submit-status").textContent = tr(error);
+});
+
+// Language switch: fixed strings set by JS are swapped back by i18n.apply();
+// re-render the waiting-room list so the "(you)" tag follows the language.
+window.addEventListener("i18n:change", () => {
+  renderPlayerList(lastRenderedPlayers);
 });
