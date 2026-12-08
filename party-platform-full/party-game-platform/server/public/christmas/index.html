@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Christmas Mini Games</title>
+<link rel="stylesheet" href="/christmas/christmas.css" />
+</head>
+<body>
+  <div id="snow" aria-hidden="true"></div>
+
+  <main id="app">
+    <header class="xmas-header">
+      <p class="xmas-kicker">🎄 Merry Christmas 🎄</p>
+      <h1>Christmas Mini Games</h1>
+      <p class="subtitle">Festive little games for your Christmas party. Pick one to play!</p>
+      <p id="xmas-countdown" class="xmas-countdown" aria-live="polite"></p>
+    </header>
+
+    <section class="xmas-panel">
+      <h2>🎁 Games</h2>
+      <div id="xmas-game-list" class="xmas-game-list"></div>
+    </section>
+
+    <footer class="xmas-footer">
+      <a href="/host/" class="xmas-link">← Back to all party games</a>
+    </footer>
+  </main>
+
+  <script src="/shared/i18n.js"></script>
+  <script src="/shared/i18n/zh-common.js"></script>
+  <script src="/shared/i18n/zh-christmas.js"></script>
+  <script src="/christmas/christmas.js"></script>
+</body>
+</html>

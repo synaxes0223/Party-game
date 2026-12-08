@@ -1,0 +1,132 @@
+:root {
+  --bg: #0f1a14;
+  --panel: rgba(20, 40, 30, 0.85);
+  --red: #e63946;
+  --green: #2a9d5c;
+  --gold: #f4c95d;
+  --text: #fdf8ef;
+  --text-dim: #c9d6cc;
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: radial-gradient(circle at top, #1d3b2a, var(--bg) 70%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+  overflow-x: hidden;
+}
+
+#app {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 720px;
+}
+
+.xmas-header { text-align: center; margin: 24px 0 20px; }
+.xmas-kicker { color: var(--gold); font-weight: 600; letter-spacing: 0.05em; margin: 0 0 8px; }
+.xmas-header h1 { font-size: clamp(28px, 7vw, 44px); margin: 0 0 8px; }
+.subtitle { color: var(--text-dim); margin: 0; line-height: 1.5; }
+.xmas-countdown {
+  display: inline-block;
+  margin: 16px 0 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(230, 57, 70, 0.2);
+  border: 1px solid rgba(230, 57, 70, 0.5);
+  color: var(--text);
+  font-weight: 600;
+}
+.xmas-countdown:empty { display: none; }
+
+.xmas-panel {
+  background: var(--panel);
+  border: 1px solid rgba(244, 201, 93, 0.25);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.xmas-panel h2 { margin: 0 0 16px; font-size: 20px; }
+
+.xmas-game-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.xmas-game-card {
+  display: block;
+  text-decoration: none;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 4px solid var(--red);
+  border-radius: 12px;
+  padding: 16px;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.xmas-game-card:nth-child(even) { border-top-color: var(--green); }
+.xmas-game-card:hover,
+.xmas-game-card:focus-visible { transform: translateY(-2px); border-color: var(--gold); outline: none; }
+.xmas-game-card .emoji { font-size: 32px; }
+.xmas-game-card h3 { margin: 8px 0 4px; font-size: 17px; }
+.xmas-game-card p { margin: 0; color: var(--text-dim); font-size: 14px; line-height: 1.45; }
+
+.xmas-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--text-dim);
+  padding: 28px 12px;
+  border: 2px dashed rgba(244, 201, 93, 0.35);
+  border-radius: 12px;
+  line-height: 1.6;
+}
+.xmas-empty .emoji { font-size: 36px; display: block; margin-bottom: 8px; }
+
+.xmas-footer { text-align: center; margin: 24px 0; }
+.xmas-link { color: var(--gold); text-decoration: none; }
+.xmas-link:hover, .xmas-link:focus-visible { text-decoration: underline; }
+
+/* Snow */
+#snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.flake {
+  position: absolute;
+  top: -20px;
+  color: #fff;
+  opacity: 0.8;
+  user-select: none;
+  animation: fall linear infinite;
+}
+@keyframes fall {
+  to { transform: translate(var(--drift, 0px), 110vh) rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flake { display: none; }
+  .xmas-game-card { transition: none; }
+}
+
+/* Language switch (injected by /shared/i18n.js) */
+.lang-toggle {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 200;
+  min-width: 48px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(15, 26, 20, 0.85);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lang-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
