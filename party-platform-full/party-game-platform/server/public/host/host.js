@@ -98,7 +98,7 @@ async function renderJoinInfo() {
   // More than one interface (e.g. WiFi client + hotspot) means the primary
   // guess can be the wrong one; list the rest so the host can try another.
   const others = ((info && info.joinUrls) || []).filter((u) => u !== primary);
-  if (others.length) altEl.textContent = `If that does not work, try: ${others.join("  |  ")}`;
+  if (others.length) altEl.textContent = t("If that does not work, try: {urls}", { urls: others.join("  |  ") });
 }
 
 // A party can run on a hotspot with no internet at all, and YouTube playback
@@ -128,7 +128,7 @@ async function applyYoutubeAvailability() {
 
   const online = await isInternetReachable();
   tabBtn.disabled = !online;
-  tabBtn.title = online ? "" : "No internet on this network";
+  tabBtn.title = online ? "" : t("No internet on this network");
   if (notice) notice.hidden = online;
   if (useBtn) useBtn.disabled = !online;
 }
@@ -180,30 +180,47 @@ function renderPlayers(players) {
   updateStartButton();
 }
 
+let lastGameList = [];
+
+function setStartButtonLabel() {
+  document.getElementById("btn-start-game").textContent =
+    selectedGameId === "slip-up" || selectedGameId === "avalon" ? t("Continue to Setup") : t("Continue to Round 1");
+}
+
 function renderGameList(games) {
+  lastGameList = games;
   const container = document.getElementById("game-list");
   container.innerHTML = "";
   games.forEach((g) => {
     const card = document.createElement("div");
-    card.className = "game-card";
+    card.className = "game-card" + (g.id === selectedGameId ? " selected" : "");
     card.dataset.gameId = g.id;
     card.innerHTML = `
-      <div class="name">${g.name}</div>
-      <div class="desc">${g.description}</div>
-      <div class="players-req">${g.minPlayers}-${g.maxPlayers} players</div>
+      <div class="name">${tr(g.name)}</div>
+      <div class="desc">${tr(g.description)}</div>
+      <div class="players-req">${t("{min}-{max} players", { min: g.minPlayers, max: g.maxPlayers })}</div>
     `;
     card.addEventListener("click", () => {
       selectedGameId = g.id;
       document.querySelectorAll(".game-card").forEach((c) => c.classList.remove("selected"));
       card.classList.add("selected");
       socket.emit("host:select-game", { code: roomCode, gameId: g.id });
-      document.getElementById("btn-start-game").textContent =
-        g.id === "slip-up" || g.id === "avalon" ? "Continue to Setup" : "Continue to Round 1";
+      setStartButtonLabel();
       updateStartButton();
     });
     container.appendChild(card);
   });
 }
+
+// JS-rendered lobby text follows a language switch right away; other screens
+// pick it up at their next render.
+window.addEventListener("i18n:change", () => {
+  if (lastGameList.length) renderGameList(lastGameList);
+  setStartButtonLabel();
+  updateStartButton();
+  renderWheelList();
+  if (!wheelSpinning) drawWheel(0);
+});
 
 function updateStartButton() {
   const btn = document.getElementById("btn-start-game");
@@ -213,7 +230,11 @@ function updateStartButton() {
   const enabled = !!(selectedGame && playerCount >= selectedGame.minPlayers && playerCount <= selectedGame.maxPlayers);
   btn.disabled = !enabled;
   if (!enabled && selectedGame) {
-    hint.textContent = `Needs ${selectedGame.minPlayers}–${selectedGame.maxPlayers} players (${playerCount} joined)`;
+    hint.textContent = t("Needs {min}–{max} players ({count} joined)", {
+      min: selectedGame.minPlayers,
+      max: selectedGame.maxPlayers,
+      count: playerCount,
+    });
   } else {
     hint.textContent = "";
   }
@@ -242,7 +263,8 @@ document.getElementById("btn-start-game").addEventListener("click", () => {
   }
 });
 
-socket.on("host:error", ({ error }) => {
+socket.on("host:error", ({ error: rawError }) => {
+  const error = tr(rawError);
   document.getElementById("lobby-error").textContent = error;
   document.getElementById("track-select-error").textContent = error;
   document.getElementById("slipup-setup-error").textContent = error;
@@ -274,7 +296,7 @@ let selectedUploadIds = { normal: null, imposter: null };
 
 function enterTrackSelect() {
   document.getElementById("active-count").textContent = activePlayerCount;
-  document.getElementById("round-title").textContent = `Round ${lastKnownRound + 1}`;
+  document.getElementById("round-title").textContent = t("Round {n}", { n: lastKnownRound + 1 });
   document.getElementById("track-select-error").textContent = "";
   selectedUploadIds = { normal: null, imposter: null };
   document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -291,7 +313,7 @@ function renderPairList(pairs) {
   pairs.forEach((pair) => {
     const card = document.createElement("div");
     card.className = "game-card";
-    card.innerHTML = `<div class="name">${pair.label}</div>`;
+    card.innerHTML = `<div class="name">${tr(pair.label)}</div>`;
     card.addEventListener("click", () => {
       document.getElementById("track-select-error").textContent = "";
       socket.emit("host:select-track-pair", { code: roomCode, pairId: pair.id });
@@ -303,7 +325,7 @@ function renderPairList(pairs) {
 // ---- Word Wolf: word-source selection ----
 function enterWordSelect() {
   document.getElementById("word-active-count").textContent = activePlayerCount;
-  document.getElementById("word-round-title").textContent = `Round ${lastKnownRound + 1}`;
+  document.getElementById("word-round-title").textContent = t("Round {n}", { n: lastKnownRound + 1 });
   document.getElementById("word-select-error").textContent = "";
   document.getElementById("custom-normal-word").value = "";
   document.getElementById("custom-imposter-word").value = "";
@@ -332,7 +354,7 @@ document.getElementById("btn-select-custom-pair").addEventListener("click", () =
 
 document.getElementById("btn-reveal-words").addEventListener("click", () => {
   socket.emit("host:reveal-words", { code: roomCode });
-  document.getElementById("word-round-status").textContent = "Words revealed — players are discussing and voting.";
+  document.getElementById("word-round-status").textContent = t("Words revealed — players are discussing and voting.");
   document.getElementById("btn-reveal-words").style.display = "none";
 });
 
@@ -341,7 +363,7 @@ let wwtSpice = 2;
 let wwtLastRound = 0;
 
 function enterWwtPromptSelect() {
-  document.getElementById("wwt-round-title").textContent = `Round ${wwtLastRound + 1}`;
+  document.getElementById("wwt-round-title").textContent = t("Round {n}", { n: wwtLastRound + 1 });
   document.getElementById("wwt-prompt-select-error").textContent = "";
   document.getElementById("wwt-custom-prompt").value = "";
   document.getElementById("wwt-ai-topic").value = "";
@@ -401,20 +423,20 @@ document.getElementById("btn-generate-prompts").addEventListener("click", () => 
   document.getElementById("wwt-prompt-select-error").textContent = "";
   const topic = document.getElementById("wwt-ai-topic").value.trim();
   genBtn.disabled = true;
-  genBtn.textContent = "Generating…";
+  genBtn.textContent = t("Generating…");
   socket.emit("host:generate-prompts", { code: roomCode, topic, spice: wwtSpice, count: 10 });
 });
 
 socket.on("game:generated-prompts", ({ prompts }) => {
   const genBtn = document.getElementById("btn-generate-prompts");
   genBtn.disabled = false;
-  genBtn.textContent = "Generate";
+  genBtn.textContent = t("Generate");
   const container = document.getElementById("wwt-ai-batch");
   container.innerHTML = "";
   prompts.forEach((p, i) => {
     const row = document.createElement("div");
     row.className = "ai-batch-row";
-    row.innerHTML = `<input type="checkbox" id="ai-prompt-${i}" checked /><span>${p.text}</span>`;
+    row.innerHTML = `<input type="checkbox" id="ai-prompt-${i}" checked /><span>${tr(p.text)}</span>`;
     container.appendChild(row);
   });
   document.getElementById("btn-approve-prompts").style.display = prompts.length ? "block" : "none";
@@ -439,25 +461,25 @@ socket.on("game:submission-count", ({ count }) => {
 socket.on("game:prompt", ({ round, text }) => {
   if (selectedGameId === "x-people") {
     xpLastRound = round;
-    document.getElementById("xp-answering-title").textContent = `Round ${round} — X People In This Room`;
-    document.getElementById("xp-answering-prompt").textContent = text;
-    document.getElementById("xp-answer-progress-text").textContent = "0 / 0 players answered";
+    document.getElementById("xp-answering-title").textContent = t("Round {n} — X People In This Room", { n: round });
+    document.getElementById("xp-answering-prompt").textContent = tr(text);
+    document.getElementById("xp-answer-progress-text").textContent = t("{answered} / {total} players answered", { answered: 0, total: 0 });
     showScreen("xpAnswering");
     return;
   }
   if (selectedGameId !== "who-wrote-that") return;
   wwtLastRound = round;
-  document.getElementById("wwt-answering-title").textContent = `Round ${round} — Who Wrote That?`;
-  document.getElementById("wwt-answering-prompt").textContent = text;
+  document.getElementById("wwt-answering-title").textContent = t("Round {n} — Who Wrote That?", { n: round });
+  document.getElementById("wwt-answering-prompt").textContent = tr(text);
   showScreen("wwtAnswering");
 });
 
 socket.on("game:answer-progress", ({ answered, total }) => {
   if (selectedGameId === "x-people") {
-    document.getElementById("xp-answer-progress-text").textContent = `${answered} / ${total} players answered`;
+    document.getElementById("xp-answer-progress-text").textContent = t("{answered} / {total} players answered", { answered, total });
     return;
   }
-  document.getElementById("wwt-answer-progress-text").textContent = `${answered} / ${total} players answered`;
+  document.getElementById("wwt-answer-progress-text").textContent = t("{answered} / {total} players answered", { answered, total });
 });
 
 document.getElementById("btn-force-answers").addEventListener("click", () => {
@@ -465,20 +487,25 @@ document.getElementById("btn-force-answers").addEventListener("click", () => {
 });
 
 socket.on("game:show-answer", ({ answerNumber, totalAnswers, text }) => {
-  document.getElementById("wwt-answer-counter").textContent = `Answer ${answerNumber} of ${totalAnswers}`;
+  document.getElementById("wwt-answer-counter").textContent = t("Answer {n} of {total}", { n: answerNumber, total: totalAnswers });
   document.getElementById("wwt-current-answer").textContent = text;
-  document.getElementById("wwt-vote-progress-text").textContent = "0 votes in";
+  document.getElementById("wwt-vote-progress-text").textContent = t("0 votes in");
   showScreen("wwtGuessing");
 });
 
 socket.on("game:answer-reveal", ({ authorNickname, text, correctGuessers, fooledCount, authorBonus, voided }) => {
   document.getElementById("wwt-reveal-text").textContent = text;
   if (voided) {
-    document.getElementById("wwt-reveal-detail").textContent = `${authorNickname} disconnected — this answer is voided, no points awarded.`;
+    document.getElementById("wwt-reveal-detail").textContent = t("{name} disconnected — this answer is voided, no points awarded.", { name: authorNickname });
   } else {
-    const guesserNames = correctGuessers.map((g) => g.nickname).join(", ") || "nobody";
+    const guesserNames = correctGuessers.map((g) => g.nickname).join(", ") || t("nobody");
     document.getElementById("wwt-reveal-detail").textContent =
-      `Written by ${authorNickname}. Correctly guessed by: ${guesserNames}. Fooled ${fooledCount} — +${authorBonus} bonus.`;
+      t("Written by {name}. Correctly guessed by: {guessers}. Fooled {fooled} — +{bonus} bonus.", {
+        name: authorNickname,
+        guessers: guesserNames,
+        fooled: fooledCount,
+        bonus: authorBonus,
+      });
   }
   showScreen("wwtReveal");
 });
@@ -514,7 +541,7 @@ let xpSpice = 2;
 let xpLastRound = 0;
 
 function enterXpPromptSelect() {
-  document.getElementById("xp-round-title").textContent = `Round ${xpLastRound + 1}`;
+  document.getElementById("xp-round-title").textContent = t("Round {n}", { n: xpLastRound + 1 });
   document.getElementById("xp-prompt-select-error").textContent = "";
   document.getElementById("xp-custom-prompt").value = "";
   document.getElementById("xp-ai-topic").value = "";
@@ -551,7 +578,7 @@ socket.on("game:generated-prompts", ({ prompts }) => {
   prompts.forEach((p, i) => {
     const row = document.createElement("div");
     row.className = "ai-batch-row";
-    row.innerHTML = `<input type="checkbox" id="xp-ai-prompt-${i}" checked /><span>${p.text}</span>`;
+    row.innerHTML = `<input type="checkbox" id="xp-ai-prompt-${i}" checked /><span>${tr(p.text)}</span>`;
     container.appendChild(row);
   });
   document.getElementById("btn-xp-approve-prompts").style.display = prompts.length ? "block" : "none";
@@ -581,15 +608,15 @@ function renderXpScoreboard(listEl, scores) {
 }
 
 socket.on("game:count-reveal", ({ round, yesCount, playerCount, results, scores }) => {
-  document.getElementById("xp-reveal-title").textContent = `Round ${round} Reveal`;
+  document.getElementById("xp-reveal-title").textContent = t("Round {n} Reveal", { n: round });
   document.getElementById("xp-count-display").textContent = yesCount;
-  document.getElementById("xp-reveal-subtitle").textContent = `out of ${playerCount} players said yes`;
+  document.getElementById("xp-reveal-subtitle").textContent = t("out of {count} players said yes", { count: playerCount });
 
   const predictionList = document.getElementById("xp-prediction-results");
   predictionList.innerHTML = "";
   results.forEach((r) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span>${r.nickname} guessed ${r.prediction}</span><span>+${r.points}</span>`;
+    li.innerHTML = `<span>${t("{name} guessed {n}", { name: r.nickname, n: r.prediction })}</span><span>+${r.points}</span>`;
     predictionList.appendChild(li);
   });
 
@@ -615,7 +642,7 @@ let ptbSpice = 2;
 let ptbLastRound = 0;
 
 function enterPtbPromptSelect() {
-  document.getElementById("ptb-round-title").textContent = `Round ${ptbLastRound + 1}`;
+  document.getElementById("ptb-round-title").textContent = t("Round {n}", { n: ptbLastRound + 1 });
   document.getElementById("ptb-prompt-select-error").textContent = "";
   document.getElementById("ptb-custom-prompt").value = "";
   document.getElementById("ptb-ai-topic").value = "";
@@ -652,7 +679,7 @@ socket.on("game:generated-prompts", ({ prompts }) => {
   prompts.forEach((p, i) => {
     const row = document.createElement("div");
     row.className = "ai-batch-row";
-    row.innerHTML = `<input type="checkbox" id="ptb-ai-prompt-${i}" checked /><span>${p.text}</span>`;
+    row.innerHTML = `<input type="checkbox" id="ptb-ai-prompt-${i}" checked /><span>${tr(p.text)}</span>`;
     container.appendChild(row);
   });
   document.getElementById("btn-ptb-approve-prompts").style.display = prompts.length ? "block" : "none";
@@ -687,8 +714,8 @@ socket.on("game:bomb-started", ({ round, category, ring, holderId }) => {
   ptbLastRound = round;
   ptbRing = ring;
   ptbHolderId = holderId;
-  document.getElementById("ptb-round-title-active").textContent = `Round ${round} — Pass The Bomb`;
-  document.getElementById("ptb-category").textContent = category;
+  document.getElementById("ptb-round-title-active").textContent = t("Round {n} — Pass The Bomb", { n: round });
+  document.getElementById("ptb-category").textContent = tr(category);
   renderPtbRing();
   showScreen("ptbTicking");
 });
@@ -711,7 +738,7 @@ function renderPtbTally(listEl, booms) {
 }
 
 socket.on("game:bomb-exploded", ({ holderNickname, booms }) => {
-  document.getElementById("ptb-boom-text").textContent = `${holderNickname} was holding the bomb!`;
+  document.getElementById("ptb-boom-text").textContent = t("{name} was holding the bomb!", { name: holderNickname });
   renderPtbTally(document.getElementById("ptb-boom-tally"), booms);
   showScreen("ptbBoom");
 });
@@ -753,7 +780,7 @@ socket.on("game:generated-prompts", ({ prompts }) => {
   prompts.forEach((p, i) => {
     const row = document.createElement("div");
     row.className = "ai-batch-row";
-    row.innerHTML = `<input type="checkbox" id="sm-ai-prompt-${i}" checked /><span>${p.text}</span>`;
+    row.innerHTML = `<input type="checkbox" id="sm-ai-prompt-${i}" checked /><span>${tr(p.text)}</span>`;
     container.appendChild(row);
   });
   document.getElementById("btn-sm-approve-prompts").style.display = prompts.length ? "block" : "none";
@@ -784,7 +811,7 @@ function renderSmBoard(listEl, missions) {
   missions.forEach((m) => {
     const row = document.createElement("div");
     row.className = `sm-board-row status-${m.status}`;
-    row.innerHTML = `<span>${icons[m.status] || "⬜"} ${m.text}</span><span class="status">${m.status}</span>`;
+    row.innerHTML = `<span>${icons[m.status] || "⬜"} ${tr(m.text)}</span><span class="status">${t(m.status)}</span>`;
     listEl.appendChild(row);
   });
 }
@@ -799,8 +826,8 @@ socket.on("game:mission-board", ({ missions, scores }) => {
 socket.on("game:accusation-result", ({ accuserNickname, targetNickname, hit }) => {
   if (selectedGameId !== "secret-missions") return;
   document.getElementById("sm-accusation-toast").textContent = hit
-    ? `🎯 ${accuserNickname} correctly busted ${targetNickname}!`
-    : `❌ ${accuserNickname} accused ${targetNickname} and missed.`;
+    ? t("🎯 {accuser} correctly busted {target}!", { accuser: accuserNickname, target: targetNickname })
+    : t("❌ {accuser} accused {target} and missed.", { accuser: accuserNickname, target: targetNickname });
 });
 
 document.getElementById("btn-sm-end-game").addEventListener("click", () => {
@@ -818,28 +845,28 @@ socket.on("game:started", ({ round, playerCount }) => {
   lastKnownRound = round;
 
   if (selectedGameId === "word-wolf") {
-    document.getElementById("word-round-title-active").textContent = `Round ${round} — Word Wolf`;
-    document.getElementById("word-round-status").textContent = `${playerCount} players in this round. Ready when you are.`;
+    document.getElementById("word-round-title-active").textContent = t("Round {n} — Word Wolf", { n: round });
+    document.getElementById("word-round-status").textContent = t("{count} players in this round. Ready when you are.", { count: playerCount });
     document.getElementById("btn-reveal-words").style.display = "block";
     showScreen("wordRound");
     return;
   }
 
-  document.getElementById("round-title").textContent = `Round ${round}`;
-  document.getElementById("game-title-active").textContent = `Round ${round} — Find the Imposter`;
-  document.getElementById("progress-text").textContent = `Loading audio on ${playerCount} devices…`;
+  document.getElementById("round-title").textContent = t("Round {n}", { n: round });
+  document.getElementById("game-title-active").textContent = t("Round {n} — Find the Imposter", { n: round });
+  document.getElementById("progress-text").textContent = t("Loading audio on {count} devices…", { count: playerCount });
   document.getElementById("progress-fill").style.width = "0%";
   setPlaybackButtons("loading");
   showScreen("game");
 });
 
 socket.on("game:ready-progress", ({ ready, total }) => {
-  document.getElementById("progress-text").textContent = `${ready} / ${total} devices ready`;
+  document.getElementById("progress-text").textContent = t("{ready} / {total} devices ready", { ready, total });
   document.getElementById("progress-fill").style.width = `${(ready / total) * 100}%`;
 });
 
 socket.on("game:all-ready", () => {
-  document.getElementById("progress-text").textContent = "Everyone's ready — hit Play when you are.";
+  document.getElementById("progress-text").textContent = t("Everyone's ready — hit Play when you are.");
   setPlaybackButtons("ready");
 });
 
@@ -881,14 +908,14 @@ function setPlaybackButtons(state) {
 
 socket.on("game:vote-progress", ({ voted, total }) => {
   if (selectedGameId === "who-wrote-that") {
-    document.getElementById("wwt-vote-progress-text").textContent = `${voted} / ${total} players voted`;
+    document.getElementById("wwt-vote-progress-text").textContent = t("{voted} / {total} players voted", { voted, total });
     return;
   }
   if (selectedGameId === "word-wolf") {
-    document.getElementById("word-round-status").textContent = `${voted} / ${total} players voted`;
+    document.getElementById("word-round-status").textContent = t("{voted} / {total} players voted", { voted, total });
     return;
   }
-  document.getElementById("progress-text").textContent = `${voted} / ${total} players voted`;
+  document.getElementById("progress-text").textContent = t("{voted} / {total} players voted", { voted, total });
   document.getElementById("progress-fill").style.width = `${(voted / total) * 100}%`;
 });
 
@@ -901,11 +928,14 @@ socket.on("game:round-results", (payload) => {
   }
   const { round, eliminated, wasImposter, remainingActive } = payload;
   activePlayerCount = remainingActive;
-  document.getElementById("round-results-title").textContent = `Round ${round} Results`;
-  const role = roleLabel();
-  const text = eliminated
-    ? `${eliminated.nickname} was voted out — they were ${wasImposter ? "" : "NOT "}the ${role}. ${remainingActive} players remain.`
-    : `No one was eliminated this round. ${remainingActive} players remain.`;
+  document.getElementById("round-results-title").textContent = t("Round {n} Results", { n: round });
+  const role = t(roleLabel());
+  const vars = { name: eliminated && eliminated.nickname, role, count: remainingActive };
+  const text = !eliminated
+    ? t("No one was eliminated this round. {count} players remain.", vars)
+    : wasImposter
+      ? t("{name} was voted out — they were the {role}. {count} players remain.", vars)
+      : t("{name} was voted out — they were NOT the {role}. {count} players remain.", vars);
   document.getElementById("round-elimination-text").textContent = text;
   showScreen("roundResults");
 });
@@ -920,13 +950,15 @@ socket.on("game:results", (payload) => {
     const { winners, reveal, scores } = payload;
     const winnerNames = winners.map((w) => w.nickname).join(", ");
     document.getElementById("sm-winner-text").textContent =
-      winners.length > 1 ? `🏆 Tied: ${winnerNames}!` : `🏆 ${winnerNames} wins the night!`;
+      winners.length > 1
+        ? t("🏆 Tied: {names}!", { names: winnerNames })
+        : t("🏆 {names} wins the night!", { names: winnerNames });
     const revealList = document.getElementById("sm-reveal-list");
     revealList.innerHTML = "";
     reveal.forEach((m) => {
       const row = document.createElement("div");
       row.className = `sm-board-row status-${m.status}`;
-      row.innerHTML = `<span>${m.text}</span><span class="status">${m.ownerNickname} — ${m.status}</span>`;
+      row.innerHTML = `<span>${tr(m.text)}</span><span class="status">${m.ownerNickname} — ${t(m.status)}</span>`;
       revealList.appendChild(row);
     });
     renderWwtScoreboard(document.getElementById("sm-final-scoreboard"), scores);
@@ -937,7 +969,9 @@ socket.on("game:results", (payload) => {
     const { winners, booms } = payload;
     const winnerNames = winners.map((w) => w.nickname).join(", ");
     document.getElementById("ptb-winner-text").textContent =
-      winners.length > 1 ? `🏆 Tied fewest booms: ${winnerNames}!` : `🏆 ${winnerNames} had the fewest booms!`;
+      winners.length > 1
+        ? t("🏆 Tied fewest booms: {names}!", { names: winnerNames })
+        : t("🏆 {names} had the fewest booms!", { names: winnerNames });
     renderPtbTally(document.getElementById("ptb-final-tally"), booms);
     showScreen("ptbResults");
     return;
@@ -946,7 +980,9 @@ socket.on("game:results", (payload) => {
     const { winners, scores } = payload;
     const winnerNames = winners.map((w) => w.nickname).join(", ");
     document.getElementById("xp-winner-text").textContent =
-      winners.length > 1 ? `🏆 It's a tie: ${winnerNames}!` : `🏆 ${winnerNames} wins!`;
+      winners.length > 1
+        ? t("🏆 It's a tie: {names}!", { names: winnerNames })
+        : t("🏆 {names} wins!", { names: winnerNames });
     renderXpScoreboard(document.getElementById("xp-final-scoreboard"), scores);
     showScreen("xpResults");
     return;
@@ -955,7 +991,9 @@ socket.on("game:results", (payload) => {
     const { winners, scores } = payload;
     const winnerNames = winners.map((w) => w.nickname).join(", ");
     document.getElementById("wwt-winner-text").textContent =
-      winners.length > 1 ? `🏆 It's a tie: ${winnerNames}!` : `🏆 ${winnerNames} wins!`;
+      winners.length > 1
+        ? t("🏆 It's a tie: {names}!", { names: winnerNames })
+        : t("🏆 {names} wins!", { names: winnerNames });
     renderWwtScoreboard(document.getElementById("wwt-final-scoreboard"), scores);
     showScreen("wwtResults");
     return;
@@ -965,10 +1003,10 @@ socket.on("game:results", (payload) => {
   const role = roleLabel();
   const emoji = role === "wolf" ? "🐺" : "🎭";
   const winnerText = winner === "crew"
-    ? `🕵️ The crew caught the ${role}!`
-    : `${emoji} The ${role} got away with it!`;
+    ? t("🕵️ The crew caught the {role}!", { role: t(role) })
+    : t("{emoji} The {role} got away with it!", { emoji, role: t(role) });
   document.getElementById("imposter-reveal").textContent = imposter
-    ? `${winnerText} It was ${imposter.nickname}.`
+    ? t("{result} It was {name}.", { result: winnerText, name: imposter.nickname })
     : winnerText;
 
   const list = document.getElementById("results-list");
@@ -976,7 +1014,7 @@ socket.on("game:results", (payload) => {
   results.forEach((r) => {
     const li = document.createElement("li");
     if (r.wasImposter) li.classList.add("was-imposter");
-    const status = r.eliminated ? "eliminated" : "survived";
+    const status = r.eliminated ? t("eliminated") : t("survived");
     li.innerHTML = `<span>${r.nickname}${r.wasImposter ? ` ${emoji}` : ""}</span><span>${status}</span>`;
     list.appendChild(li);
   });
@@ -1050,24 +1088,24 @@ document.getElementById("btn-upload-file").addEventListener("click", async () =>
   const file = input.files[0];
   const statusEl = document.getElementById("upload-status");
   if (!file) {
-    statusEl.textContent = "Choose a file first.";
+    statusEl.textContent = t("Choose a file first.");
     return;
   }
-  statusEl.textContent = "Uploading…";
+  statusEl.textContent = t("Uploading…");
   const form = new FormData();
   form.append("audio", file);
   try {
     const res = await fetch("/api/upload-audio", { method: "POST", body: form });
     const data = await res.json();
     if (!res.ok) {
-      statusEl.textContent = data.error || "Upload failed.";
+      statusEl.textContent = data.error ? tr(data.error) : t("Upload failed.");
       return;
     }
-    statusEl.textContent = `Uploaded ${data.originalName}.`;
+    statusEl.textContent = t("Uploaded {file}.", { file: data.originalName });
     input.value = "";
     socket.emit("host:list-uploaded-files", { code: roomCode });
   } catch (err) {
-    statusEl.textContent = "Upload failed — check your connection.";
+    statusEl.textContent = t("Upload failed — check your connection.");
   }
 });
 
@@ -1079,7 +1117,7 @@ function renderUploadFileList(files) {
   const container = document.getElementById("upload-file-list");
   container.innerHTML = "";
   if (files.length === 0) {
-    container.innerHTML = '<p class="hint">No files uploaded yet.</p>';
+    container.innerHTML = `<p class="hint">${t("No files uploaded yet.")}</p>`;
     return;
   }
   files.forEach((f) => {
@@ -1087,8 +1125,8 @@ function renderUploadFileList(files) {
     row.className = "upload-file-row";
     row.innerHTML = `
       <span>${f.originalName}</span>
-      <button type="button" class="btn-secondary btn-slot" data-role="normal" data-id="${f.id}">Normal</button>
-      <button type="button" class="btn-secondary btn-slot" data-role="imposter" data-id="${f.id}">Imposter</button>
+      <button type="button" class="btn-secondary btn-slot" data-role="normal" data-id="${f.id}">${t("Normal")}</button>
+      <button type="button" class="btn-secondary btn-slot" data-role="imposter" data-id="${f.id}">${t("Imposter")}</button>
     `;
     container.appendChild(row);
   });
@@ -1175,15 +1213,17 @@ document.getElementById("btn-avalon-next-quest").addEventListener("click", () =>
 });
 
 const AVALON_PHASE_LABEL = {
-  "team-proposal": (s) => `Waiting for ${s.leaderNickname} to propose a team of ${s.teamSize}.`,
-  "team-vote": (s) => `${s.currentTeam.map((p) => p.nickname).join(", ")} — team is being voted on.`,
-  quest: (s) => `${s.currentTeam.map((p) => p.nickname).join(", ")} are on a secret mission…`,
-  "quest-result": () => "Quest resolved.",
-  assassin: () => "The Assassin is deciding Merlin's fate…",
+  "team-proposal": (s) =>
+    t("Waiting for {leader} to propose a team of {size}.", { leader: s.leaderNickname, size: s.teamSize }),
+  "team-vote": (s) =>
+    t("{names} — team is being voted on.", { names: s.currentTeam.map((p) => p.nickname).join(", ") }),
+  quest: (s) => t("{names} are on a secret mission…", { names: s.currentTeam.map((p) => p.nickname).join(", ") }),
+  "quest-result": () => t("Quest resolved."),
+  assassin: () => t("The Assassin is deciding Merlin's fate…"),
 };
 
 function renderQuestTrack(questResults) {
-  return questResults.map((r) => (r === "success" ? "✓" : "✗")).join(" ") || "no quests completed yet";
+  return questResults.map((r) => (r === "success" ? "✓" : "✗")).join(" ") || t("no quests completed yet");
 }
 
 socket.on("game:avalon-state", (state) => {
@@ -1193,7 +1233,7 @@ socket.on("game:avalon-state", (state) => {
   }
   if (state.phase === "game-over") return; // handled by Task 13's game:avalon-results listener
 
-  document.getElementById("avalon-progress-title").textContent = `Avalon — Quest ${state.questIndex + 1}`;
+  document.getElementById("avalon-progress-title").textContent = t("Avalon — Quest {n}", { n: state.questIndex + 1 });
   // Skip updating progress-status during quest-result phase; game:avalon-quest-result
   // listener already set the more informative "Quest succeeded!/failed!" text
   if (state.phase !== "quest-result") {
@@ -1201,7 +1241,7 @@ socket.on("game:avalon-state", (state) => {
     document.getElementById("avalon-progress-status").textContent = label ? label(state) : "";
   }
   document.getElementById("avalon-quest-track").textContent =
-    `Quests so far: ${renderQuestTrack(state.questResults)}`;
+    t("Quests so far: {track}", { track: renderQuestTrack(state.questResults) });
   document.getElementById("btn-avalon-next-quest").style.display =
     state.phase === "quest-result" ? "block" : "none";
   // Clear stale vote breakdown when phase changes away from team-vote
@@ -1216,16 +1256,16 @@ socket.on("game:avalon-team-vote-result", ({ approved, votes }) => {
   list.innerHTML = "";
   votes.forEach((v) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span>${v.nickname}</span><span>${v.approve ? "✅ approve" : "❌ reject"}</span>`;
+    li.innerHTML = `<span>${v.nickname}</span><span>${v.approve ? t("✅ approve") : t("❌ reject")}</span>`;
     list.appendChild(li);
   });
   document.getElementById("avalon-progress-status").textContent =
-    approved ? "Team approved!" : "Team rejected — next leader is up.";
+    approved ? t("Team approved!") : t("Team rejected — next leader is up.");
 });
 
 socket.on("game:avalon-quest-result", ({ outcome }) => {
   document.getElementById("avalon-progress-status").textContent =
-    outcome === "success" ? "Quest succeeded! ✓" : "Quest failed! ✗";
+    outcome === "success" ? t("Quest succeeded! ✓") : t("Quest failed! ✗");
 });
 
 document.getElementById("btn-avalon-play-again").addEventListener("click", () => {
@@ -1235,17 +1275,17 @@ document.getElementById("btn-avalon-play-again").addEventListener("click", () =>
 socket.on("game:avalon-results", ({ winner, roles }) => {
   const winnerText =
     winner === null
-      ? "⚠️ Game interrupted — a player disconnected."
+      ? t("⚠️ Game interrupted — a player disconnected.")
       : winner === "good"
-        ? "🛡️ Good wins! The quests were completed."
-        : "🗡️ Evil wins!";
+        ? t("🛡️ Good wins! The quests were completed.")
+        : t("🗡️ Evil wins!");
   document.getElementById("avalon-winner-text").textContent = winnerText;
 
   const list = document.getElementById("avalon-role-list");
   list.innerHTML = "";
   roles.forEach((r) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span>${r.nickname}</span><span>${r.role} (${r.team})</span>`;
+    li.innerHTML = `<span>${r.nickname}</span><span>${tr(r.role)} (${tr(r.team)})</span>`;
     list.appendChild(li);
   });
   showScreen("avalonResults");
@@ -1260,7 +1300,7 @@ function renderEntryChecklist() {
     const icon = entry.type === "action" ? "🤸" : "🗣️";
     row.innerHTML = `
       <input type="checkbox" checked data-id="${entry.id}" />
-      <span>${icon} ${entry.text}</span>
+      <span>${icon} ${tr(entry.text)}</span>
     `;
     const checkbox = row.querySelector("input");
     checkbox.addEventListener("change", () => {
@@ -1284,7 +1324,7 @@ function renderCustomEntryList() {
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
     removeBtn.className = "btn-secondary";
-    removeBtn.textContent = "Remove";
+    removeBtn.textContent = t("Remove");
     removeBtn.addEventListener("click", () => {
       slipUpCustomEntries.splice(index, 1);
       renderCustomEntryList();
@@ -1323,8 +1363,8 @@ socket.on("game:referee-view", ({ players }) => {
     const icon = p.entry.type === "action" ? "🤸" : "🗣️";
     row.innerHTML = `
       <span>${p.nickname}</span>
-      <span>${icon} ${p.entry.text}</span>
-      <button type="button" class="btn-secondary btn-caught" data-id="${p.id}">Caught!</button>
+      <span>${icon} ${tr(p.entry.text)}</span>
+      <button type="button" class="btn-secondary btn-caught" data-id="${p.id}">${t("Caught!")}</button>
     `;
     row.querySelector(".btn-caught").addEventListener("click", () => {
       socket.emit("host:mark-caught", { code: roomCode, targetPlayerId: p.id });
@@ -1343,7 +1383,7 @@ socket.on("game:score-update", ({ scores }) => {
     .sort((a, b) => a.catchCount - b.catchCount)
     .forEach((s) => {
       const li = document.createElement("li");
-      li.innerHTML = `<span>${s.nickname}</span><span>${s.catchCount} caught</span>`;
+      li.innerHTML = `<span>${s.nickname}</span><span>${t("{count} caught", { count: s.catchCount })}</span>`;
       list.appendChild(li);
     });
 });
@@ -1355,13 +1395,13 @@ document.getElementById("btn-slipup-end").addEventListener("click", () => {
 socket.on("game:final-results", ({ results }) => {
   document.getElementById("imposter-reveal").textContent =
     results.length > 0
-      ? `🏆 ${results[0].nickname} wins with the fewest catches!`
-      : "No players left to rank.";
+      ? t("🏆 {name} wins with the fewest catches!", { name: results[0].nickname })
+      : t("No players left to rank.");
   const list = document.getElementById("results-list");
   list.innerHTML = "";
   results.forEach((r) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span>${r.nickname}</span><span>${r.catchCount} caught</span>`;
+    li.innerHTML = `<span>${r.nickname}</span><span>${t("{count} caught", { count: r.catchCount })}</span>`;
     list.appendChild(li);
   });
   showScreen("results");
@@ -1409,7 +1449,7 @@ socket.on("wheel:list-updated", ({ items }) => {
 });
 
 socket.on("wheel:add-error", ({ error }) => {
-  document.getElementById("wheel-add-error").textContent = error;
+  document.getElementById("wheel-add-error").textContent = tr(error);
 });
 
 function renderWheelList() {
@@ -1418,7 +1458,7 @@ function renderWheelList() {
   wheelItems.forEach((item) => {
     const li = document.createElement("li");
     const label = document.createElement("span");
-    label.textContent = item.nickname ? `${item.text} (${item.nickname})` : item.text;
+    label.textContent = item.nickname ? `${item.text} (${item.nickname})` : wheelItemText(item);
     const removeBtn = document.createElement("button");
     removeBtn.textContent = "×";
     removeBtn.dataset.removeId = item.id;
@@ -1426,6 +1466,12 @@ function renderWheelList() {
     li.appendChild(removeBtn);
     list.appendChild(li);
   });
+}
+
+// Built-in punishments come from the server in English; player-added ones are
+// shown exactly as typed.
+function wheelItemText(item) {
+  return item.addedBy === "default" ? tr(item.text) : item.text;
 }
 
 function drawWheel(rotation) {
@@ -1454,7 +1500,8 @@ function drawWheel(rotation) {
     wheelCtx.textAlign = "right";
     wheelCtx.fillStyle = "#16121f";
     wheelCtx.font = "11px sans-serif";
-    const label = item.text.length > 18 ? item.text.slice(0, 17) + "…" : item.text;
+    const full = wheelItemText(item);
+    const label = full.length > 18 ? full.slice(0, 17) + "…" : full;
     wheelCtx.fillText(label, radius - 6, 4);
     wheelCtx.restore();
   });
@@ -1488,7 +1535,7 @@ function spinWheel() {
     } else {
       wheelSpinning = false;
       document.getElementById("btn-wheel-spin").disabled = false;
-      document.getElementById("wheel-result").textContent = wheelItems[winnerIndex].text;
+      document.getElementById("wheel-result").textContent = wheelItemText(wheelItems[winnerIndex]);
     }
   }
   requestAnimationFrame(animate);

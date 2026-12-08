@@ -19,15 +19,15 @@
     <section id="screen-lobby" class="screen">
       <div class="room-code-box">
         <span class="label">Room Code</span>
-        <span id="room-code" class="room-code">----</span>
-        <span id="join-url" class="join-url"></span>
+        <span id="room-code" class="room-code" data-no-i18n>----</span>
+        <span id="join-url" class="join-url" data-no-i18n></span>
         <div id="join-qr" class="join-qr"></div>
         <p id="join-url-alt" class="join-url-alt"></p>
       </div>
 
       <div class="players-panel">
-        <h2>Players (<span id="player-count">0</span>)</h2>
-        <ul id="player-list" class="player-list"></ul>
+        <h2><span>Players</span> (<span id="player-count">0</span>)</h2>
+        <ul id="player-list" class="player-list" data-no-i18n></ul>
         <p id="player-empty-hint" class="hint">Waiting for players to join…</p>
       </div>
 
@@ -57,8 +57,7 @@
 
       <div id="tab-youtube" class="tab-panel">
         <p id="yt-offline-notice" class="offline-notice" hidden>
-          No internet on this network — YouTube tracks cannot load. Use a
-          built-in pair or an uploaded file instead.
+          No internet on this network — YouTube tracks cannot load. Use a built-in pair or an uploaded file instead.
         </p>
         <label class="field-label">Normal track URL
           <input id="yt-normal-url" class="input-field" placeholder="https://youtube.com/watch?v=..." />
@@ -242,7 +241,7 @@
 
     <section id="screen-wwt-guessing" class="screen">
       <h2 id="wwt-answer-counter"></h2>
-      <p id="wwt-current-answer" class="prompt-text"></p>
+      <p id="wwt-current-answer" class="prompt-text" data-no-i18n></p>
       <div class="progress-box">
         <p id="wwt-vote-progress-text">0 / 0 players voted</p>
       </div>
@@ -250,7 +249,7 @@
 
     <section id="screen-wwt-reveal" class="screen">
       <h2>Answer Reveal</h2>
-      <p id="wwt-reveal-text" class="prompt-text"></p>
+      <p id="wwt-reveal-text" class="prompt-text" data-no-i18n></p>
       <p id="wwt-reveal-detail" class="hint"></p>
       <button type="button" id="btn-next-answer" class="btn-primary">Next Answer</button>
     </section>
@@ -389,7 +388,7 @@
     <section id="screen-ptb-ticking" class="screen">
       <h2 id="ptb-round-title-active"></h2>
       <p id="ptb-category" class="prompt-text"></p>
-      <div id="ptb-ring" class="ptb-ring"></div>
+      <div id="ptb-ring" class="ptb-ring" data-no-i18n></div>
     </section>
 
     <section id="screen-ptb-boom" class="screen">
@@ -584,7 +583,7 @@
       <button id="btn-wheel-add" class="btn-primary">Add</button>
     </div>
     <p id="wheel-add-error" class="error"></p>
-    <ul id="wheel-item-list"></ul>
+    <ul id="wheel-item-list" data-no-i18n></ul>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
