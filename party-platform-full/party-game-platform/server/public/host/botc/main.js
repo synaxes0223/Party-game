@@ -64,7 +64,7 @@ store.socket.on("host:botc-state", ({ state }) => {
 
 store.socket.on("host:botc-error", ({ error }) => {
   const el = document.getElementById("botc-setup-error");
-  if (el) el.textContent = error;
+  if (el) el.textContent = window.tr(error);
 });
 
 initSetup();

@@ -4,6 +4,9 @@
 // game:botc-ended banner once a win condition fires.
 import { store, onStateChange } from "./store.js";
 
+const t = (key, vars) => window.t(key, vars);
+const tr = (text) => window.tr(text);
+
 function renderNominationSelects() {
   const state = store.latestState;
   const nominatorSelect = document.getElementById("botc-nominator-select");
@@ -25,7 +28,7 @@ function renderNominationSelects() {
   // seat to my left" to mean anything to the Storyteller). The option's
   // value is still the real seatId, which is what host:botc-nominate reads.
   const optionsHtml = state.seats
-    .map((s, index) => `<option value="${s.seatId}">${index + 1}. ${s.nickname}${s.alive ? "" : " (dead)"}</option>`)
+    .map((s, index) => `<option value="${s.seatId}">${index + 1}. ${s.nickname}${s.alive ? "" : " " + t("(dead)")}</option>`)
     .join("");
   nominatorSelect.innerHTML = optionsHtml;
   nomineeSelect.innerHTML = optionsHtml;
@@ -44,7 +47,11 @@ function renderVoteTally() {
   const nomineeSeat = state.seats.find((s) => s.seatId === nomination.nomineeSeatId);
   const nominatorSeat = state.seats.find((s) => s.seatId === nomination.nominatorSeatId);
   const header = document.createElement("div");
-  header.textContent = `${nominatorSeat ? nominatorSeat.nickname : "?"} nominated ${nomineeSeat ? nomineeSeat.nickname : "?"} — ${nomination.votes.length} vote(s) so far.`;
+  header.textContent = t("{nominator} nominated {nominee} — {count} vote(s) so far.", {
+    nominator: nominatorSeat ? nominatorSeat.nickname : "?",
+    nominee: nomineeSeat ? nomineeSeat.nickname : "?",
+    count: nomination.votes.length,
+  });
   tally.appendChild(header);
 
   nomination.order.forEach((seatId, index) => {
@@ -52,7 +59,7 @@ function renderVoteTally() {
     const vote = nomination.votes.find((v) => v.seatId === seatId);
     const row = document.createElement("div");
     row.className = "botc-vote-row" + (index === nomination.currentVoterIndex ? " current-voter" : "");
-    const status = vote ? (vote.voted ? "voted yes" : "passed") : index < nomination.currentVoterIndex ? "passed" : "waiting…";
+    const status = vote ? (vote.voted ? t("voted yes") : t("passed")) : index < nomination.currentVoterIndex ? t("passed") : t("waiting…");
     row.innerHTML = `<span>${seat ? seat.nickname : seatId}</span><span>${status}</span>`;
     tally.appendChild(row);
 
@@ -60,14 +67,14 @@ function renderVoteTally() {
       const yesBtn = document.createElement("button");
       yesBtn.type = "button";
       yesBtn.className = "btn-secondary";
-      yesBtn.textContent = "Cast: Yes";
+      yesBtn.textContent = t("Cast: Yes");
       yesBtn.addEventListener("click", () => {
         store.socket.emit("host:botc-vote", { code: store.roomCode, seatId, voted: true });
       });
       const noBtn = document.createElement("button");
       noBtn.type = "button";
       noBtn.className = "btn-secondary";
-      noBtn.textContent = "Cast: No";
+      noBtn.textContent = t("Cast: No");
       noBtn.addEventListener("click", () => {
         store.socket.emit("host:botc-vote", { code: store.roomCode, seatId, voted: false });
       });
@@ -80,7 +87,7 @@ function renderVoteTally() {
     const resolveBtn = document.createElement("button");
     resolveBtn.type = "button";
     resolveBtn.className = "btn-primary";
-    resolveBtn.textContent = "Resolve Nomination";
+    resolveBtn.textContent = t("Resolve Nomination");
     resolveBtn.addEventListener("click", () => {
       store.socket.emit("host:botc-resolve-vote", { code: store.roomCode });
     });
@@ -106,16 +113,24 @@ function renderVirginPrompt() {
   }
   box.hidden = false;
   document.getElementById("botc-virgin-prompt-text").textContent =
-    `${pending.nominatorNickname} nominated the Virgin (${pending.nomineeNickname}). ` +
-    `${pending.nominatorNickname} currently registers as a Townsfolk: ${pending.nominatorRegistersAsTownsfolk ? "YES" : "no"}. ` +
-    `Trigger the Virgin?`;
+    t("{nominator} nominated the Virgin ({nominee}).", {
+      nominator: pending.nominatorNickname,
+      nominee: pending.nomineeNickname,
+    }) +
+    " " +
+    t("{nominator} currently registers as a Townsfolk: {answer}.", {
+      nominator: pending.nominatorNickname,
+      answer: pending.nominatorRegistersAsTownsfolk ? t("YES") : t("no"),
+    }) +
+    " " +
+    t("Trigger the Virgin?");
 }
 
 function renderSlayerRow() {
   const state = store.latestState;
   if (!state) return;
   const opts = state.seats
-    .map((s, i) => `<option value="${s.seatId}">${i + 1}. ${s.nickname}${s.alive ? "" : " (dead)"}</option>`)
+    .map((s, i) => `<option value="${s.seatId}">${i + 1}. ${s.nickname}${s.alive ? "" : " " + t("(dead)")}</option>`)
     .join("");
   const shooter = document.getElementById("botc-slayer-shooter-select");
   const target = document.getElementById("botc-slayer-target-select");
@@ -134,8 +149,11 @@ function renderSlayerRow() {
   }
   box.hidden = false;
   document.getElementById("botc-slayer-prompt-text").textContent =
-    `${pending.shooterNickname} shot ${pending.targetNickname}. ` +
-    `Target registers as the Demon: ${pending.targetRegistersAsDemon ? "YES" : "no"}. Resolve:`;
+    t("{shooter} shot {target}.", { shooter: pending.shooterNickname, target: pending.targetNickname }) +
+    " " +
+    t("Target registers as the Demon: {answer}. Resolve:", {
+      answer: pending.targetRegistersAsDemon ? t("YES") : t("no"),
+    });
 }
 
 function renderOnBlockAndExecute() {
@@ -144,13 +162,16 @@ function renderOnBlockAndExecute() {
   const executeBtn = document.getElementById("btn-botc-execute");
   const onBlock = state && state.day && state.day.onBlock;
   if (!onBlock) {
-    onBlockEl.textContent = "Nobody is currently on the block.";
+    onBlockEl.textContent = t("Nobody is currently on the block.");
     executeBtn.hidden = true;
     executeBtn.onclick = null;
     return;
   }
   const seat = state.seats.find((s) => s.seatId === onBlock.seatId);
-  onBlockEl.textContent = `${seat ? seat.nickname : onBlock.seatId} is on the block with ${onBlock.votes} votes.`;
+  onBlockEl.textContent = t("{name} is on the block with {votes} votes.", {
+    name: seat ? seat.nickname : onBlock.seatId,
+    votes: onBlock.votes,
+  });
   executeBtn.hidden = false;
   executeBtn.onclick = () => {
     store.socket.emit("host:botc-execute", { code: store.roomCode, seatId: onBlock.seatId });
@@ -183,14 +204,14 @@ function renderEndedBanner() {
     return;
   }
   banner.hidden = false;
-  const winnerLabel = state.ended.winner === "good" ? "🛡️ Good wins!" : "🗡️ Evil wins!";
-  banner.textContent = `${winnerLabel} (${state.ended.reason})`;
+  const winnerLabel = state.ended.winner === "good" ? t("🛡️ Good wins!") : t("🗡️ Evil wins!");
+  banner.textContent = `${winnerLabel} (${tr(state.ended.reason)})`;
 }
 
 export function initDayPanel() {
   const g = document.getElementById("botc-verbal-global");
 
-  onStateChange(() => {
+  const renderAll = () => {
     renderDayPanel();
     renderVoteControls();
     renderVirginPrompt();
@@ -199,7 +220,9 @@ export function initDayPanel() {
     if (store.latestState && store.latestState.day && document.activeElement !== g) {
       g.checked = !!store.latestState.day.verbalMode;
     }
-  });
+  };
+  onStateChange(renderAll);
+  window.addEventListener("i18n:change", renderAll);
 
   g.addEventListener("change", () => {
     store.socket.emit("host:botc-set-verbal", { code: store.roomCode, verbal: g.checked });

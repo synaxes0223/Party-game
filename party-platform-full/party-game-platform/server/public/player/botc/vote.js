@@ -6,9 +6,11 @@
 import { store } from "./store.js";
 import { showBotcScreen } from "./main.js";
 
+const t = (key, vars) => window.t(key, vars);
+
 function renderVotePrompt({ nomineeSeatId, nomineeNickname }) {
   document.getElementById("botc-vote-nominee").textContent =
-    `${nomineeNickname || "Someone"} has been nominated. How do you vote?`;
+    t("{name} has been nominated. How do you vote?", { name: nomineeNickname || t("Someone") });
   document.getElementById("botc-vote-status").textContent = "";
 
   const yesBtn = document.getElementById("btn-botc-vote-yes");
@@ -19,7 +21,7 @@ function renderVotePrompt({ nomineeSeatId, nomineeNickname }) {
   function submit(voted) {
     yesBtn.disabled = true;
     noBtn.disabled = true;
-    document.getElementById("botc-vote-status").textContent = "Vote submitted — waiting…";
+    document.getElementById("botc-vote-status").textContent = t("Vote submitted — waiting…");
     store.socket.emit("player:botc-vote", { code: store.roomCode, voted });
   }
 

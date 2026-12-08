@@ -5,6 +5,8 @@
 // manually (the Storyteller assigns every seat's character by hand).
 import { store, onStateChange } from "./store.js";
 
+const t = (key, vars) => window.t(key, vars);
+
 // The registered characters. Team here is display-only (grouping the
 // manual-deal dropdown); the server independently derives the authoritative
 // team/alignment from the character id itself (dealing.js's
@@ -51,7 +53,7 @@ function syncOrderedPlayerIdsFromRoster() {
 
 function nicknameFor(playerId) {
   const p = store.roster.find((r) => r.id === playerId);
-  return p ? p.nickname : "(unknown)";
+  return p ? p.nickname : t("(unknown)");
 }
 
 function renderSeatOrderList() {
@@ -96,8 +98,11 @@ function renderSeatOrderList() {
 function distributionHintFor(playerCount) {
   if (!store.distributionTable) return "";
   const row = store.distributionTable[playerCount];
-  if (!row) return `No distribution entry for ${playerCount} players (need 5-15).`;
-  return `Expected for ${playerCount} players: ${row.townsfolk} Townsfolk, ${row.outsiders} Outsiders, ${row.minions} Minion(s), ${row.demon} Demon. (A Baron in play shifts this by +2 Outsiders/-2 Townsfolk -- this is only a suggestion; dealing never blocks on it.)`;
+  if (!row) return t("No distribution entry for {count} players (need 5-15).", { count: playerCount });
+  return t(
+    "Expected for {count} players: {townsfolk} Townsfolk, {outsiders} Outsiders, {minions} Minion(s), {demon} Demon. (A Baron in play shifts this by +2 Outsiders/-2 Townsfolk -- this is only a suggestion; dealing never blocks on it.)",
+    { count: playerCount, townsfolk: row.townsfolk, outsiders: row.outsiders, minions: row.minions, demon: row.demon }
+  );
 }
 
 function renderManualDealRows() {
@@ -125,7 +130,7 @@ function renderManualDealRows() {
     const select = document.createElement("select");
     select.className = "input-field";
     select.dataset.playerId = playerId;
-    select.innerHTML = `<option value="">-- choose --</option>` + CHARACTERS.map((c) => `<option value="${c.id}">${c.label} (${c.team})</option>`).join("");
+    select.innerHTML = `<option value="">${t("-- choose --")}</option>` + CHARACTERS.map((c) => `<option value="${c.id}">${t(c.label)} (${t(c.team)})</option>`).join("");
     if (previousChoices.has(playerId)) select.value = previousChoices.get(playerId);
     row.innerHTML = `<span>${seatNumber}. ${nicknameFor(playerId)}</span>`;
     row.appendChild(select);
@@ -135,7 +140,7 @@ function renderManualDealRows() {
     const believedSelect = document.createElement("select");
     believedSelect.className = "input-field";
     believedSelect.dataset.believedFor = playerId;
-    believedSelect.innerHTML = `<option value="">-- believes… --</option>` + TOWNSFOLK_IDS.map((c) => `<option value="${c.id}">${c.label}</option>`).join("");
+    believedSelect.innerHTML = `<option value="">${t("-- believes… --")}</option>` + TOWNSFOLK_IDS.map((c) => `<option value="${c.id}">${t(c.label)}</option>`).join("");
     if (previousBelieved.has(playerId)) believedSelect.value = previousBelieved.get(playerId);
     believedSelect.hidden = select.value !== "drunk";
     select.addEventListener("change", () => {
@@ -157,13 +162,15 @@ function renderAll() {
 
 export function initSetup() {
   onStateChange(() => renderAll());
+  window.addEventListener("i18n:change", () => renderAll());
   renderAll();
 
   document.getElementById("btn-botc-random-deal").addEventListener("click", () => {
     document.getElementById("botc-setup-error").textContent = "";
     if (orderedPlayerIds.length > 12) {
-      document.getElementById("botc-setup-error").textContent =
-        "Random deals support 5–12 players. Add a third Minion script to support 13+ players.";
+      document.getElementById("botc-setup-error").textContent = t(
+        "Random deals support 5–12 players. Add a third Minion script to support 13+ players."
+      );
       return;
     }
     store.socket.emit("host:botc-start", { code: store.roomCode, seatOrder: orderedPlayerIds });
@@ -182,14 +189,14 @@ export function initSetup() {
       const seatId = orderedPlayerIds.indexOf(playerId) + 1;
       const characterId = select.value;
       if (!characterId) {
-        document.getElementById("botc-setup-error").textContent = "Assign a character to every seat before dealing manually.";
+        document.getElementById("botc-setup-error").textContent = t("Assign a character to every seat before dealing manually.");
         return;
       }
       if (characterId === "drunk") {
         const believedSelect = document.querySelector(`#botc-manual-deal-rows select[data-believed-for="${playerId}"]`);
         const believedCharacterId = believedSelect && believedSelect.value;
         if (!believedCharacterId) {
-          document.getElementById("botc-setup-error").textContent = "Choose the Townsfolk the Drunk believes they are.";
+          document.getElementById("botc-setup-error").textContent = t("Choose the Townsfolk the Drunk believes they are.");
           return;
         }
         assignments.push({ seatId, characterId, believedCharacterId });

@@ -7,6 +7,9 @@
 // expose.
 import { store, onStateChange } from "./store.js";
 
+const t = (key, vars) => window.t(key, vars);
+const tr = (text) => window.tr(text);
+
 const CHARACTERS = [
   { id: "washerwoman", label: "Washerwoman" },
   { id: "empath", label: "Empath" },
@@ -28,7 +31,7 @@ const CHARACTERS = [
 
 function characterLabel(characterId) {
   const found = CHARACTERS.find((c) => c.id === characterId);
-  return found ? found.label : characterId || "(none)";
+  return found ? t(found.label) : characterId || t("(none)");
 }
 
 // seat.seatId is a stable identifier (spec §4: "independent of player
@@ -49,12 +52,12 @@ function renderSeatRow(seat, displayNumber) {
   main.className = "botc-seat-row-main";
 
   const believedSuffix =
-    seat.characterId !== seat.believedCharacterId ? ` (believes ${characterLabel(seat.believedCharacterId)})` : "";
+    seat.characterId !== seat.believedCharacterId ? ` ${t("(believes {character})", { character: characterLabel(seat.believedCharacterId) })}` : "";
   main.innerHTML = `
     <span class="botc-seat-id">${displayNumber}</span>
     <span class="botc-seat-nickname">${seat.nickname}</span>
     <span class="botc-seat-character ${seat.alignment === "evil" ? "evil" : ""}">${characterLabel(seat.characterId)}${believedSuffix}</span>
-    <span>${seat.alive ? "alive" : "dead" + (seat.usedDeadVote ? ", dead vote used" : ", dead vote unused")}</span>
+    <span>${seat.alive ? t("alive") : seat.usedDeadVote ? t("dead, dead vote used") : t("dead, dead vote unused")}</span>
   `;
   row.appendChild(main);
 
@@ -63,7 +66,7 @@ function renderSeatRow(seat, displayNumber) {
   seat.reminders.forEach((r) => {
     const tag = document.createElement("span");
     tag.className = "botc-reminder-tag";
-    tag.innerHTML = `${r.label} <button type="button" data-remove-reminder="${r.id}">×</button>`;
+    tag.innerHTML = `${tr(r.label)} <button type="button" data-remove-reminder="${r.id}">×</button>`;
     reminders.appendChild(tag);
   });
   row.appendChild(reminders);
@@ -73,40 +76,40 @@ function renderSeatRow(seat, displayNumber) {
 
   const charSelect = document.createElement("select");
   charSelect.className = "input-field";
-  charSelect.innerHTML = CHARACTERS.map((c) => `<option value="${c.id}" ${c.id === seat.characterId ? "selected" : ""}>${c.label}</option>`).join("");
+  charSelect.innerHTML = CHARACTERS.map((c) => `<option value="${c.id}" ${c.id === seat.characterId ? "selected" : ""}>${t(c.label)}</option>`).join("");
   charSelect.dataset.setCharacterFor = seat.seatId;
 
   const aliveBtn = document.createElement("button");
   aliveBtn.type = "button";
   aliveBtn.className = "btn-secondary";
-  aliveBtn.textContent = seat.alive ? "Mark dead" : "Revive";
+  aliveBtn.textContent = seat.alive ? t("Mark dead") : t("Revive");
   aliveBtn.dataset.toggleAliveFor = seat.seatId;
   aliveBtn.dataset.nextAlive = seat.alive ? "false" : "true";
 
   const verbalBtn = document.createElement("button");
   verbalBtn.type = "button";
   verbalBtn.className = "btn-secondary";
-  verbalBtn.textContent = seat.verbal ? "Disable phone" : "Enable phone";
+  verbalBtn.textContent = seat.verbal ? t("Disable phone") : t("Enable phone");
   verbalBtn.dataset.toggleVerbalFor = seat.seatId;
   verbalBtn.dataset.nextVerbal = seat.verbal ? "false" : "true";
 
   const reminderInput = document.createElement("input");
   reminderInput.type = "text";
   reminderInput.className = "input-field";
-  reminderInput.placeholder = "Add reminder…";
+  reminderInput.placeholder = t("Add reminder…");
   reminderInput.dataset.reminderInputFor = seat.seatId;
 
   const reminderKindSelect = document.createElement("select");
   reminderKindSelect.className = "input-field";
   reminderKindSelect.dataset.reminderKindFor = seat.seatId;
   reminderKindSelect.innerHTML = ["custom", "red-herring", "protected", "poisoned"]
-    .map((k) => `<option value="${k}">${k}</option>`)
+    .map((k) => `<option value="${k}">${t(k)}</option>`)
     .join("");
 
   const addReminderBtn = document.createElement("button");
   addReminderBtn.type = "button";
   addReminderBtn.className = "btn-secondary";
-  addReminderBtn.textContent = "Add";
+  addReminderBtn.textContent = t("Add");
   addReminderBtn.dataset.addReminderFor = seat.seatId;
 
   controls.appendChild(charSelect);
@@ -137,7 +140,7 @@ function renderInfoLog() {
   const body = document.getElementById("botc-infolog-body");
   body.innerHTML = "";
   if (!state || !state.infoLog || state.infoLog.length === 0) {
-    body.textContent = "No information sent yet.";
+    body.textContent = t("No information sent yet.");
     return;
   }
   const bySeat = new Map();
@@ -149,11 +152,11 @@ function renderInfoLog() {
     const seat = state.seats.find((s) => s.seatId === seatId);
     const group = document.createElement("div");
     group.className = "botc-infolog-group";
-    group.innerHTML = `<strong>${seat ? seat.nickname : "Seat " + seatId}</strong>`;
+    group.innerHTML = `<strong>${seat ? seat.nickname : t("Seat {n}", { n: seatId })}</strong>`;
     entries.forEach((e) => {
       const row = document.createElement("div");
       row.className = "botc-infolog-row";
-      row.textContent = `N${e.night} ${e.truthful ? "✅" : "❌"} — ${e.text}`;
+      row.textContent = `${t("N{night}", { night: e.night })} ${e.truthful ? "✅" : "❌"} — ${tr(e.text)}`;
       group.appendChild(row);
     });
     body.appendChild(group);
@@ -229,10 +232,12 @@ function wireCoverButton() {
 }
 
 export function initGrimoire() {
-  onStateChange(() => {
+  const renderAll = () => {
     renderSeatList();
     renderInfoLog();
-  });
+  };
+  onStateChange(renderAll);
+  window.addEventListener("i18n:change", renderAll);
   wireSeatListDelegation();
   wireCoverButton();
 }

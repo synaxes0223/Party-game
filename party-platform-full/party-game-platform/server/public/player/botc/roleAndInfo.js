@@ -7,6 +7,9 @@
 import { store } from "./store.js";
 import { showBotcScreen } from "./main.js";
 
+const t = (key, vars) => window.t(key, vars);
+const tr = (text) => window.tr(text);
+
 // Hint text is short, original flavor per spec §1 ("written fresh and kept
 // short") -- not official Almanac prose. A Drunk's phone receives its
 // BELIEVED character via game:botc-role, so the drunk entry here is only a
@@ -78,26 +81,40 @@ const CHARACTERS = {
   },
 };
 
-function renderRole({ characterId, alignment }) {
+// The last payloads, so a language switch can redraw already-shown text.
+let lastRole = null;
+let lastEnded = null;
+
+function fillRole({ characterId, alignment }) {
   const info = CHARACTERS[characterId] || { label: characterId, hint: "" };
-  document.getElementById("botc-role-name").textContent = info.label;
+  document.getElementById("botc-role-name").textContent = CHARACTERS[characterId] ? t(info.label) : tr(info.label);
   const alignmentEl = document.getElementById("botc-role-alignment");
-  alignmentEl.textContent = alignment === "evil" ? "🗡️ Evil" : "🛡️ Good";
+  alignmentEl.textContent = alignment === "evil" ? t("🗡️ Evil") : t("🛡️ Good");
   alignmentEl.className = "botc-role-alignment" + (alignment === "evil" ? " evil" : "");
-  document.getElementById("botc-role-hint").textContent = info.hint;
+  document.getElementById("botc-role-hint").textContent = info.hint ? t(info.hint) : "";
+}
+
+function renderRole(payload) {
+  lastRole = payload;
+  fillRole(payload);
   showBotcScreen("role");
 }
 
 function showInfoToast(text) {
   const toast = document.getElementById("botc-info-toast");
-  toast.textContent = text;
+  toast.textContent = tr(text);
   toast.classList.add("show");
   setTimeout(() => toast.classList.remove("show"), 10000);
 }
 
-function renderEnded({ winner, reason }) {
-  const winnerLabel = winner === "good" ? "🛡️ Good wins!" : "🗡️ Evil wins!";
-  document.getElementById("botc-ended-text").textContent = `${winnerLabel} (${reason})`;
+function fillEnded({ winner, reason }) {
+  const winnerLabel = winner === "good" ? t("🛡️ Good wins!") : t("🗡️ Evil wins!");
+  document.getElementById("botc-ended-text").textContent = `${winnerLabel} (${tr(reason)})`;
+}
+
+function renderEnded(payload) {
+  lastEnded = payload;
+  fillEnded(payload);
   showBotcScreen("ended");
 }
 
@@ -107,9 +124,13 @@ export function initRoleAndInfo() {
   store.socket.on("game:botc-slayer-result", ({ shooterNickname, targetNickname, killed }) => {
     showInfoToast(
       killed
-        ? `${shooterNickname} shot ${targetNickname} — they die.`
-        : `${shooterNickname} shot ${targetNickname} — nothing happens.`
+        ? t("{shooter} shot {target} — they die.", { shooter: shooterNickname, target: targetNickname })
+        : t("{shooter} shot {target} — nothing happens.", { shooter: shooterNickname, target: targetNickname })
     );
   });
   store.socket.on("game:botc-ended", renderEnded);
+  window.addEventListener("i18n:change", () => {
+    if (lastRole) fillRole(lastRole);
+    if (lastEnded) fillEnded(lastEnded);
+  });
 }

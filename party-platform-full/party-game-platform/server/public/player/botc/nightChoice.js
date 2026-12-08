@@ -14,36 +14,38 @@
 import { store } from "./store.js";
 import { showBotcScreen } from "./main.js";
 
+const t = (key, vars) => window.t(key, vars);
+
 function renderNightChoice({ choiceType, targets }) {
   const statusEl = document.getElementById("botc-night-choice-status");
   const container = document.getElementById("botc-night-choice-targets");
   container.innerHTML = "";
 
   if (choiceType === "select-two-players") {
-    statusEl.textContent = "Choose two players.";
+    statusEl.textContent = t("Choose two players.");
     const picked = new Set();
     const confirm = document.createElement("button");
     confirm.type = "button";
     confirm.className = "vote-btn";
     confirm.disabled = true;
-    confirm.textContent = "Confirm 2";
+    confirm.textContent = t("Confirm 2");
     confirm.addEventListener("click", () => {
       container.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      statusEl.textContent = "Choice submitted — waiting…";
+      statusEl.textContent = t("Choice submitted — waiting…");
       store.socket.emit("player:botc-night-choice", {
         code: store.roomCode,
         choice: { targetSeatIds: [...picked] },
       });
     });
-    targets.forEach((t) => {
+    targets.forEach((target) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "vote-btn";
-      btn.textContent = t.nickname + (t.alive ? "" : " (dead)");
+      btn.textContent = target.nickname + (target.alive ? "" : " " + t("(dead)"));
       btn.addEventListener("click", () => {
-        if (picked.has(t.seatId)) picked.delete(t.seatId);
-        else if (picked.size < 2) picked.add(t.seatId);
-        btn.classList.toggle("botc-picked", picked.has(t.seatId));
+        if (picked.has(target.seatId)) picked.delete(target.seatId);
+        else if (picked.size < 2) picked.add(target.seatId);
+        btn.classList.toggle("botc-picked", picked.has(target.seatId));
         confirm.disabled = picked.size !== 2;
       });
       container.appendChild(btn);
@@ -54,16 +56,16 @@ function renderNightChoice({ choiceType, targets }) {
   }
 
   statusEl.textContent =
-    choiceType === "select-one-player-excluding-self" ? "Choose a player (not yourself)." : "Choose a player.";
-  targets.forEach((t) => {
+    choiceType === "select-one-player-excluding-self" ? t("Choose a player (not yourself).") : t("Choose a player.");
+  targets.forEach((target) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "vote-btn";
-    btn.textContent = t.nickname + (t.alive ? "" : " (dead)");
+    btn.textContent = target.nickname + (target.alive ? "" : " " + t("(dead)"));
     btn.addEventListener("click", () => {
       container.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      statusEl.textContent = "Choice submitted — waiting…";
-      store.socket.emit("player:botc-night-choice", { code: store.roomCode, choice: { targetSeatId: t.seatId } });
+      statusEl.textContent = t("Choice submitted — waiting…");
+      store.socket.emit("player:botc-night-choice", { code: store.roomCode, choice: { targetSeatId: target.seatId } });
     });
     container.appendChild(btn);
   });

@@ -7,6 +7,9 @@
 // night-choice screens. "Begin Night" starts night 2+ once the day is over.
 import { store, onStateChange } from "./store.js";
 
+const t = (key, vars) => window.t(key, vars);
+const tr = (text) => window.tr(text);
+
 const STEP_LABEL = {
   "minion-info": "Minion learns the Demon",
   "demon-info": "Demon learns their Minion(s) and bluffs",
@@ -25,7 +28,7 @@ const STEP_LABEL = {
 };
 
 function stepLabel(stepId) {
-  return STEP_LABEL[stepId] || stepId;
+  return STEP_LABEL[stepId] ? t(STEP_LABEL[stepId]) : tr(stepId);
 }
 
 function renderCandidates(step) {
@@ -48,7 +51,7 @@ function renderCandidates(step) {
     const skipBtn = document.createElement("button");
     skipBtn.type = "button";
     skipBtn.className = "btn-secondary";
-    skipBtn.textContent = "No info to send — Advance";
+    skipBtn.textContent = t("No info to send — Advance");
     skipBtn.addEventListener("click", () => {
       store.socket.emit("host:botc-night-candidate", { code: store.roomCode, candidateId: null, verbal: isVerbal() });
     });
@@ -63,7 +66,7 @@ function renderCandidates(step) {
     const randomBtn = document.createElement("button");
     randomBtn.type = "button";
     randomBtn.className = "btn-secondary";
-    randomBtn.textContent = "🎲 Pick a true one at random";
+    randomBtn.textContent = t("🎲 Pick a true one at random");
     randomBtn.addEventListener("click", () => {
       const pick = trueCandidates[Math.floor(Math.random() * trueCandidates.length)];
       store.socket.emit("host:botc-night-candidate", { code: store.roomCode, candidateId: pick.id, verbal: isVerbal() });
@@ -75,11 +78,11 @@ function renderCandidates(step) {
     const row = document.createElement("div");
     row.className = "botc-candidate-row";
     const label = document.createElement("span");
-    label.textContent = `${c.truthful ? "✅ True" : "❌ False"} — ${c.label}`;
+    label.textContent = `${c.truthful ? t("✅ True") : t("❌ False")} — ${tr(c.label)}`;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn-secondary";
-    btn.textContent = "Send";
+    btn.textContent = t("Send");
     btn.addEventListener("click", () => {
       store.socket.emit("host:botc-night-candidate", { code: store.roomCode, candidateId: c.id, verbal: isVerbal() });
     });
@@ -103,7 +106,7 @@ function renderChoiceOverride(step) {
     submit.type = "button";
     submit.className = "btn-secondary";
     submit.disabled = true;
-    submit.textContent = "Submit 2 players";
+    submit.textContent = t("Submit 2 players");
     submit.addEventListener("click", () => {
       store.socket.emit("host:botc-night-choice", {
         code: store.roomCode,
@@ -114,7 +117,7 @@ function renderChoiceOverride(step) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn-secondary";
-      btn.textContent = s.nickname + (s.alive ? "" : " (dead)");
+      btn.textContent = s.nickname + (s.alive ? "" : " " + t("(dead)"));
       btn.addEventListener("click", () => {
         if (picked.has(s.seatId)) picked.delete(s.seatId);
         else if (picked.size < 2) picked.add(s.seatId);
@@ -133,7 +136,7 @@ function renderChoiceOverride(step) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn-secondary";
-    btn.textContent = s.nickname + (s.alive ? "" : " (dead)");
+    btn.textContent = s.nickname + (s.alive ? "" : " " + t("(dead)"));
     btn.addEventListener("click", () => {
       store.socket.emit("host:botc-night-choice", { code: store.roomCode, choice: { targetSeatId: s.seatId } });
     });
@@ -160,7 +163,7 @@ function renderNightPanel() {
     // happens (nightLoop.isNightOver, checked after every submission) --
     // seeing phase still "night" with a null step should not normally
     // persist, but render a neutral message rather than nothing if it does.
-    titleEl.textContent = "Night complete — waiting to move to day.";
+    titleEl.textContent = t("Night complete — waiting to move to day.");
     beginBtn.hidden = true;
     document.getElementById("botc-night-candidate-area").innerHTML = "";
     document.getElementById("botc-night-choice-area").innerHTML = "";
@@ -193,10 +196,12 @@ function renderBeginNightButton() {
 }
 
 export function initNightPanel() {
-  onStateChange(() => {
+  const renderAll = () => {
     renderNightPanel();
     renderBeginNightButton();
-  });
+  };
+  onStateChange(renderAll);
+  window.addEventListener("i18n:change", renderAll);
 
   document.getElementById("btn-botc-begin-night").addEventListener("click", () => {
     store.socket.emit("host:botc-begin-night", { code: store.roomCode });
