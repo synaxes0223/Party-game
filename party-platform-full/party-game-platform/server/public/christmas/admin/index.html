@@ -26,28 +26,56 @@
     </section>
 
     <div id="admin-main" hidden>
-      <section class="xmas-panel">
-        <div class="admin-toolbar">
-          <h2>👥 Players <span id="admin-count" class="admin-count"></span></h2>
-          <label class="admin-reason">
-            <span>Reason (optional)</span>
-            <input id="admin-reason" class="xmas-input" maxlength="60" placeholder="e.g. Won round 1" />
-          </label>
-        </div>
-        <p id="admin-error" class="xmas-error" role="alert"></p>
+      <nav id="admin-tabs" class="admin-tabs" role="tablist" aria-label="Scoreboards"></nav>
+      <p id="admin-error" class="xmas-error" role="alert"></p>
+
+      <!-- Overall: totals across all games -->
+      <section id="tab-overall" class="xmas-panel admin-tab-panel" role="tabpanel">
+        <h2>🏆 Overall <span id="admin-count" class="admin-count"></span></h2>
         <p id="admin-empty" class="hint">No one has joined yet. Share the /christmas link with your guests.</p>
-        <table id="admin-table" class="admin-table">
+        <table id="overall-table" class="admin-table overall-table">
+          <thead><tr id="overall-head"></tr></thead>
+          <tbody id="overall-rows"></tbody>
+        </table>
+      </section>
+
+      <!-- One scoreboard per game (filled by admin.js) -->
+      <section id="tab-game" class="xmas-panel admin-tab-panel" role="tabpanel" hidden>
+        <div class="admin-toolbar">
+          <h2 id="game-title"></h2>
+          <button type="button" id="btn-rename-game" class="link-btn">Rename game</button>
+        </div>
+        <label class="admin-reason">
+          <span>Reason (optional)</span>
+          <input id="admin-reason" class="xmas-input" maxlength="60" placeholder="e.g. Won round 1" />
+        </label>
+        <table class="admin-table game-table">
           <thead>
             <tr>
               <th scope="col">#</th>
               <th scope="col">Name</th>
               <th scope="col">Points</th>
               <th scope="col">Add / remove points</th>
-              <th scope="col"><span class="visually-hidden">More</span></th>
             </tr>
           </thead>
-          <tbody id="admin-rows"></tbody>
+          <tbody id="game-rows"></tbody>
         </table>
+      </section>
+
+      <!-- Find the Imposter group plan -->
+      <section id="plan-panel" class="xmas-panel" hidden>
+        <div class="admin-toolbar">
+          <h2>🎧 Groups</h2>
+          <div class="plan-actions">
+            <a href="/host/" target="_blank" rel="noopener" class="link-btn">Open host screen ↗</a>
+            <button type="button" id="btn-generate-plan" class="xmas-btn">Make groups</button>
+          </div>
+        </div>
+        <p class="hint">Splits everyone into groups of about 4 for 5 rounds, mixing people so everyone plays with as many different people as possible. Each group needs its own host screen; players join with the room code shown there.</p>
+        <p id="plan-empty" class="hint">No groups yet.</p>
+        <div id="plan-rounds" class="plan-round-tabs" role="tablist" aria-label="Rounds"></div>
+        <div id="plan-groups" class="plan-groups"></div>
+        <p id="plan-points-rule" class="hint plan-rule"></p>
       </section>
 
       <section class="xmas-panel">

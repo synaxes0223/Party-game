@@ -62,4 +62,67 @@ i18n.add({
   "Remove {name} and their points?": "确定要移除 {name} 和 TA 的积分吗？",
   "Set everyone's points back to 0? This also clears the history.": "确定把所有人的积分归零吗？记录也会一起清空。",
   "Remove ALL players and their points? They will need to join again.": "确定移除所有玩家和积分吗？大家需要重新参加。",
+
+  // ---- games ----
+  "Game 1": "游戏 1",
+  "Game 3": "游戏 3",
+  "Game not found.": "找不到这个游戏。",
+  "Please enter a game name.": "请输入游戏名字。",
+  "Total points": "总积分",
+  "{n} pts": "{n} 分",
+  "Played in person. The host adds the points here.": "现场进行，主持人会在这里加分。",
+  "Everyone listens to the same song on earphones — except one imposter. Find them!": "大家戴耳机听同一首歌——除了一个卧底。把 TA 找出来！",
+  "Groups will appear here once the host makes them.": "主持人分好组后，你的组别会显示在这里。",
+  "Join above to see your groups.": "先在上面参加，就能看到你的组别。",
+  "Round {n}": "第 {n} 回合",
+  "Round {n} (now)": "第 {n} 回合（现在）",
+  "Group {g} with {names}": "{g} 组：和 {names}",
+  "(removed)": "（已移除）",
+  "Imposter {name} won": "卧底 {name} 赢了",
+  "Imposter {name} was caught": "卧底 {name} 被抓到了",
+  "You joined after the groups were made — ask the host to remake them.": "你是在分组之后才参加的——请主持人重新分组。",
+  "🎧 Join the game": "🎧 进入游戏",
+
+  // ---- admin: tabs & groups ----
+  Scoreboards: "积分板",
+  "🏆 Overall": "🏆 总分",
+  Total: "总分",
+  "Rename game": "改游戏名",
+  "New name for this game:": "这个游戏的新名字：",
+  "🎧 Groups": "🎧 分组",
+  "Open host screen ↗": "打开主持人画面 ↗",
+  "Make groups": "开始分组",
+  "Remake groups": "重新分组",
+  "Splits everyone into groups of about 4 for 5 rounds, mixing people so everyone plays with as many different people as possible. Each group needs its own host screen; players join with the room code shown there.":
+    "把所有人分成大约 4 人一组，共 5 个回合，尽量让每个人跟不同的人一起玩。每一组需要一个自己的主持人画面，玩家用画面上的房间号加入。",
+  "No groups yet.": "还没有分组。",
+  Rounds: "回合",
+  "● This is the current round — players see it highlighted.": "● 这是现在的回合——玩家手机上会高亮显示。",
+  "Make round {n} the current round": "把第 {n} 回合设为现在的回合",
+  "Group {g}": "{g} 组",
+  "Who was the imposter in group {g}?": "{g} 组的卧底是谁？",
+  "Who was the imposter?": "卧底是谁？",
+  "Pick the imposter first.": "请先选出卧底。",
+  "🙌 Group won": "🙌 平民赢",
+  "😈 Imposter won": "😈 卧底赢",
+  "Saved: imposter {name} won (+{n})": "已记录：卧底 {name} 赢了（+{n}）",
+  "Saved: imposter {name} was caught (others +{n})": "已记录：卧底 {name} 被抓到（其他人 +{n}）",
+  Undo: "撤销",
+  "Points: if the group catches the imposter, everyone else in the group gets +{crew}. If the imposter wins, the imposter gets +{imp}.":
+    "计分：如果抓到卧底，组里其他人各 +{crew} 分；如果卧底赢了，卧底 +{imp} 分。",
+  "Make new groups for everyone? Points already given stay, but saved results on the old groups are no longer shown.":
+    "确定要给所有人重新分组吗？已经加的分会保留，但旧分组的记录不会再显示。",
+  "Need at least 3 players to make groups.": "至少需要 3 位玩家才能分组。",
+  "No groups yet.": "还没有分组。",
+  "No such round.": "没有这个回合。",
+  "No such group.": "没有这个组。",
+  "Pick who won.": "请选择谁赢了。",
+  "Pick the imposter from this group.": "请从这一组里选出卧底。",
 });
+
+// Notes the server writes on Find the Imposter results, e.g. "R1 A group won".
+i18n.addPatterns([
+  [/^R(\d+) ([A-Z]) group won$/, "第 $1 回合 $2 组：平民赢"],
+  [/^R(\d+) ([A-Z]) imposter won$/, "第 $1 回合 $2 组：卧底赢"],
+  [/^R(\d+) ([A-Z]) undo$/, "第 $1 回合 $2 组：撤销"],
+]);

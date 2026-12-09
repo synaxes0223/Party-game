@@ -1,16 +1,33 @@
 // admin.js
-// Christmas admin: log in with the event password, then give or take points,
-// rename or remove players, and reset the event.
+// Christmas admin: log in with the event password, then run the scoreboards:
+// an Overall tab with totals, one tab per game with +/- point buttons, and
+// for Find the Imposter the 5-round group plan with result buttons.
 
 const socket = io("/christmas");
 const PASSWORD_KEY = "xmas-admin-password";
+const TAB_KEY = "xmas-admin-tab";
 const QUICK_POINTS = [1, 5, 10];
+// Keep in step with IMPOSTER_WIN_POINTS / CREW_WIN_POINTS in christmas/eventStore.js.
+const IMPOSTER_WIN_POINTS = 3;
+const CREW_WIN_POINTS = 1;
 
 let players = [];
+let games = [];
+let plan = null;
 let history = [];
 let loggedIn = false;
+let activeTab = readTab();
+let viewedRound = null; // round shown in the plan panel; null = follow current
 
 const $ = (id) => document.getElementById(id);
+
+function readTab() {
+  try {
+    return sessionStorage.getItem(TAB_KEY) || "overall";
+  } catch (err) {
+    return "overall";
+  }
+}
 
 function savedPassword() {
   try {
@@ -20,11 +37,34 @@ function savedPassword() {
   }
 }
 
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function button(label, className, onClick) {
+  const b = el("button", className, label);
+  b.type = "button";
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function gameName(g) {
+  return tr(g.name);
+}
+
+function showError(msg) {
+  $("admin-error").textContent = msg || "";
+}
+
+// ---- login ----------------------------------------------------------------
 function login(password) {
   socket.emit("xmas:admin-login", { password });
 }
 
-// Log in again after every reconnect: admin rights belong to the socket.
+// Admin rights belong to the socket, so log in again after every reconnect.
 socket.on("connect", () => {
   const pw = savedPassword();
   if (pw) login(pw);
@@ -46,6 +86,7 @@ socket.on("xmas:admin-ok", () => {
   $("admin-login").hidden = true;
   $("admin-main").hidden = false;
   $("admin-login-error").textContent = "";
+  render();
 });
 
 socket.on("xmas:admin-login-failed", ({ error }) => {
@@ -57,13 +98,13 @@ socket.on("xmas:admin-login-failed", ({ error }) => {
   $("admin-login-error").textContent = tr(error);
 });
 
-socket.on("xmas:admin-error", ({ error }) => {
-  $("admin-error").textContent = tr(error);
-});
+socket.on("xmas:admin-error", ({ error }) => showError(tr(error)));
 
-socket.on("xmas:leaderboard", ({ players: list }) => {
-  players = list;
-  if (loggedIn) renderPlayers();
+socket.on("xmas:state", (state) => {
+  players = state.players;
+  games = state.games;
+  plan = state.plan;
+  if (loggedIn) render();
 });
 
 socket.on("xmas:history", ({ history: list }) => {
@@ -71,136 +112,299 @@ socket.on("xmas:history", ({ history: list }) => {
   renderHistory();
 });
 
-function givePoints(playerId, points) {
-  $("admin-error").textContent = "";
-  socket.emit("xmas:admin-add-points", { playerId, points, reason: $("admin-reason").value });
+function emit(event, payload) {
+  showError("");
+  socket.emit(event, payload);
 }
 
-function makeBtn(label, className, onClick) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = className;
-  b.textContent = label;
-  b.addEventListener("click", onClick);
-  return b;
+// ---- tabs -----------------------------------------------------------------
+function renderTabs() {
+  const nav = $("admin-tabs");
+  nav.innerHTML = "";
+  const tabs = [{ id: "overall", label: t("🏆 Overall") }].concat(
+    games.map((g, i) => ({ id: g.id, label: `${i + 1}. ${gameName(g)}` }))
+  );
+  if (!tabs.some((tab) => tab.id === activeTab)) activeTab = "overall";
+  for (const tab of tabs) {
+    const b = button(tab.label, "admin-tab", () => {
+      activeTab = tab.id;
+      try {
+        sessionStorage.setItem(TAB_KEY, activeTab);
+      } catch (err) {
+        // ignore
+      }
+      render();
+    });
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(tab.id === activeTab));
+    b.setAttribute("data-no-i18n", "");
+    nav.appendChild(b);
+  }
 }
 
-function renderPlayers() {
-  const rows = $("admin-rows");
-  rows.innerHTML = "";
+// ---- overall --------------------------------------------------------------
+function renderOverall() {
   $("admin-count").textContent = players.length ? `(${players.length})` : "";
   $("admin-empty").hidden = players.length > 0;
-  $("admin-table").hidden = players.length === 0;
+  $("overall-table").hidden = players.length === 0;
 
+  const head = $("overall-head");
+  head.innerHTML = "";
+  head.append(el("th", "", "#"), el("th", "", t("Name")));
+  games.forEach((g, i) => {
+    const th = el("th", "num", `${i + 1}. ${gameName(g)}`);
+    th.setAttribute("data-no-i18n", "");
+    head.appendChild(th);
+  });
+  head.append(el("th", "num", t("Total")), el("th", "", ""));
+  for (const th of head.children) th.setAttribute("scope", "col");
+
+  const rows = $("overall-rows");
+  rows.innerHTML = "";
   for (const p of players) {
-    const tr_ = document.createElement("tr");
-
-    const rank = document.createElement("td");
-    rank.className = "col-rank";
-    rank.textContent = p.rank;
-
-    const name = document.createElement("td");
-    name.className = "col-name";
+    const row = el("tr");
+    const name = el("td", "col-name", p.name);
     name.setAttribute("data-no-i18n", "");
-    name.textContent = p.name;
+    row.append(el("td", "col-rank", String(p.rank)), name);
+    for (const g of games) row.appendChild(el("td", "num", String(p.scores[g.id] || 0)));
+    row.appendChild(el("td", "col-total", String(p.total)));
 
-    const score = document.createElement("td");
-    score.className = "col-score";
-    score.textContent = p.score;
+    const menu = el("td", "col-menu");
+    const box = el("div", "row-menu");
+    box.append(
+      button(t("Rename"), "link-btn", () => {
+        const next = prompt(t("New name for {name}:", { name: p.name }), p.name);
+        if (next && next.trim() && next.trim() !== p.name) {
+          emit("xmas:admin-rename", { playerId: p.id, name: next });
+        }
+      }),
+      button(t("Remove"), "link-btn danger", () => {
+        if (confirm(t("Remove {name} and their points?", { name: p.name }))) {
+          emit("xmas:admin-remove", { playerId: p.id });
+        }
+      })
+    );
+    menu.appendChild(box);
+    row.appendChild(menu);
+    rows.appendChild(row);
+  }
+}
 
-    const pts = document.createElement("td");
-    pts.className = "col-points";
-    const controls = document.createElement("div");
-    controls.className = "points-controls";
+// ---- one game's scoreboard -----------------------------------------------
+function givePoints(playerId, gameId, points) {
+  emit("xmas:admin-add-points", { playerId, gameId, points, reason: $("admin-reason").value });
+}
+
+function renderGame(game) {
+  const index = games.indexOf(game);
+  $("game-title").textContent = `${index + 1}. ${gameName(game)}`;
+
+  // Highest in this game first, so the panel reads like that game's scoreboard.
+  const sorted = players.slice().sort((a, b) => (b.scores[game.id] || 0) - (a.scores[game.id] || 0));
+  const rows = $("game-rows");
+  rows.innerHTML = "";
+  let rank = 0;
+  sorted.forEach((p, i) => {
+    const pts = p.scores[game.id] || 0;
+    if (i === 0 || pts !== (sorted[i - 1].scores[game.id] || 0)) rank = i + 1;
+    const row = el("tr");
+    const name = el("td", "col-name", p.name);
+    name.setAttribute("data-no-i18n", "");
+    row.append(el("td", "col-rank", String(rank)), name, el("td", "col-score", String(pts)));
+
+    const cell = el("td", "col-points");
+    const controls = el("div", "points-controls");
     for (const n of QUICK_POINTS) {
-      const b = makeBtn(`+${n}`, "pt-btn", () => givePoints(p.id, n));
+      const b = button(`+${n}`, "pt-btn", () => givePoints(p.id, game.id, n));
       b.setAttribute("aria-label", t("Give {n} points to {name}", { n, name: p.name }));
       controls.appendChild(b);
     }
-    const minus = makeBtn("−1", "pt-btn minus", () => givePoints(p.id, -1));
+    const minus = button("−1", "pt-btn minus", () => givePoints(p.id, game.id, -1));
     minus.setAttribute("aria-label", t("Take 1 point from {name}", { name: p.name }));
     controls.appendChild(minus);
 
-    const custom = document.createElement("input");
+    const custom = el("input", "xmas-input pt-custom");
     custom.type = "number";
     custom.step = "1";
-    custom.className = "xmas-input pt-custom";
     custom.placeholder = t("± pts");
     custom.setAttribute("aria-label", t("Custom points for {name}", { name: p.name }));
-    const apply = makeBtn(t("Give"), "pt-btn", () => {
+    const apply = button(t("Give"), "pt-btn", () => {
       const n = Number(custom.value);
       if (!Number.isInteger(n) || n === 0) {
-        $("admin-error").textContent = t("Points must be a whole number (not 0).");
+        showError(t("Points must be a whole number (not 0)."));
         return;
       }
-      givePoints(p.id, n);
+      givePoints(p.id, game.id, n);
       custom.value = "";
     });
     custom.addEventListener("keydown", (e) => {
       if (e.key === "Enter") apply.click();
     });
     controls.append(custom, apply);
-    pts.appendChild(controls);
-
-    const menu = document.createElement("td");
-    menu.className = "col-menu";
-    const menuBox = document.createElement("div");
-    menuBox.className = "row-menu";
-    menuBox.appendChild(
-      makeBtn(t("Rename"), "link-btn", () => {
-        const next = prompt(t("New name for {name}:", { name: p.name }), p.name);
-        if (next && next.trim() && next.trim() !== p.name) {
-          socket.emit("xmas:admin-rename", { playerId: p.id, name: next });
-        }
-      })
-    );
-    menuBox.appendChild(
-      makeBtn(t("Remove"), "link-btn danger", () => {
-        if (confirm(t("Remove {name} and their points?", { name: p.name }))) {
-          socket.emit("xmas:admin-remove", { playerId: p.id });
-        }
-      })
-    );
-    menu.appendChild(menuBox);
-
-    tr_.append(rank, name, score, pts, menu);
-    rows.appendChild(tr_);
-  }
+    cell.appendChild(controls);
+    row.appendChild(cell);
+    rows.appendChild(row);
+  });
 }
 
+$("btn-rename-game").addEventListener("click", () => {
+  const game = games.find((g) => g.id === activeTab);
+  if (!game) return;
+  const next = prompt(t("New name for this game:"), gameName(game));
+  if (next && next.trim()) emit("xmas:admin-rename-game", { gameId: game.id, name: next });
+});
+
+// ---- Find the Imposter groups --------------------------------------------
+function memberName(m) {
+  return m.name || t("(removed)");
+}
+
+function renderPlan() {
+  $("plan-points-rule").textContent = t(
+    "Points: if the group catches the imposter, everyone else in the group gets +{crew}. If the imposter wins, the imposter gets +{imp}.",
+    { crew: CREW_WIN_POINTS, imp: IMPOSTER_WIN_POINTS }
+  );
+  $("btn-generate-plan").textContent = plan ? t("Remake groups") : t("Make groups");
+  $("plan-empty").hidden = Boolean(plan);
+  const tabs = $("plan-rounds");
+  const box = $("plan-groups");
+  tabs.innerHTML = "";
+  box.innerHTML = "";
+  if (!plan) return;
+
+  const shown = viewedRound === null ? plan.current : Math.min(viewedRound, plan.rounds.length - 1);
+  plan.rounds.forEach((round, r) => {
+    const done = round.groups.filter((g) => g.result).length;
+    const label = `${t("Round {n}", { n: r + 1 })} ${done === round.groups.length ? "✅" : `${done}/${round.groups.length}`}`;
+    const b = button("", "plan-round-tab", () => {
+      viewedRound = r;
+      renderPlan();
+    });
+    b.textContent = label;
+    if (r === plan.current) b.prepend(el("span", "dot", "● "));
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(r === shown));
+    b.setAttribute("data-no-i18n", "");
+    tabs.appendChild(b);
+  });
+
+  const currentRow = el("div", "plan-current-row");
+  if (shown === plan.current) {
+    currentRow.appendChild(el("span", "", t("● This is the current round — players see it highlighted.")));
+  } else {
+    currentRow.appendChild(
+      button(t("Make round {n} the current round", { n: shown + 1 }), "xmas-btn", () => {
+        viewedRound = null;
+        emit("xmas:admin-set-round", { round: shown });
+      })
+    );
+  }
+  box.appendChild(currentRow);
+
+  const grid = el("div", "plan-groups-grid");
+  plan.rounds[shown].groups.forEach((group, gi) => {
+    const card = el("div", "plan-group");
+    card.appendChild(el("h3", "", t("Group {g}", { g: String.fromCharCode(65 + gi) })));
+    const list = el("ul");
+    list.setAttribute("data-no-i18n", "");
+    for (const m of group.members) list.appendChild(el("li", m.name ? "" : "removed", memberName(m)));
+    card.appendChild(list);
+
+    const select = el("select", "xmas-input");
+    select.setAttribute("aria-label", t("Who was the imposter in group {g}?", { g: String.fromCharCode(65 + gi) }));
+    select.appendChild(new Option(t("Who was the imposter?"), ""));
+    for (const m of group.members) {
+      if (m.name) select.appendChild(new Option(m.name, m.id));
+    }
+    if (group.result) select.value = group.result.imposterId;
+    card.appendChild(select);
+
+    const record = (winner) => {
+      if (!select.value) {
+        showError(t("Pick the imposter first."));
+        select.focus();
+        return;
+      }
+      emit("xmas:admin-record-result", { round: shown, group: gi, imposterId: select.value, winner });
+    };
+    const buttons = el("div", "result-buttons");
+    buttons.append(
+      button(t("🙌 Group won"), "pt-btn", () => record("crew")),
+      button(t("😈 Imposter won"), "pt-btn minus", () => record("imposter"))
+    );
+    card.appendChild(buttons);
+
+    if (group.result) {
+      const imp = group.members.find((m) => m.id === group.result.imposterId);
+      const text = group.result.winner === "imposter"
+        ? t("Saved: imposter {name} won (+{n})", { name: imp ? memberName(imp) : "?", n: IMPOSTER_WIN_POINTS })
+        : t("Saved: imposter {name} was caught (others +{n})", { name: imp ? memberName(imp) : "?", n: CREW_WIN_POINTS });
+      const result = el("p", "result", text);
+      result.appendChild(document.createTextNode(" "));
+      result.appendChild(
+        button(t("Undo"), "link-btn", () => {
+          emit("xmas:admin-record-result", { round: shown, group: gi, imposterId: null, winner: null });
+        })
+      );
+      card.appendChild(result);
+    }
+    grid.appendChild(card);
+  });
+  box.appendChild(grid);
+}
+
+$("btn-generate-plan").addEventListener("click", () => {
+  if (plan && !confirm(t("Make new groups for everyone? Points already given stay, but saved results on the old groups are no longer shown."))) {
+    return;
+  }
+  viewedRound = null;
+  emit("xmas:admin-generate-plan", {});
+});
+
+// ---- history --------------------------------------------------------------
 function renderHistory() {
   const list = $("admin-history");
   list.innerHTML = "";
   $("admin-history-empty").hidden = history.length > 0;
   for (const h of history.slice(0, 100)) {
-    const li = document.createElement("li");
-    const time = document.createElement("span");
-    time.className = "h-time";
-    time.textContent = new Date(h.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const pts = document.createElement("span");
-    pts.className = `h-pts ${h.points > 0 ? "plus" : "minus"}`;
-    pts.textContent = h.points > 0 ? `+${h.points}` : String(h.points);
-    const what = document.createElement("span");
-    what.className = "h-what";
+    const li = el("li");
+    li.appendChild(el("span", "h-time", new Date(h.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })));
+    li.appendChild(el("span", `h-pts ${h.points > 0 ? "plus" : "minus"}`, h.points > 0 ? `+${h.points}` : String(h.points)));
+    const index = games.findIndex((g) => g.id === h.gameId);
+    const gameLabel = index >= 0 ? `${index + 1}. ${gameName(games[index])}` : "";
+    const parts = [h.name, gameLabel, tr(h.reason)].filter(Boolean);
+    const what = el("span", "h-what", parts.join(" — "));
     what.setAttribute("data-no-i18n", "");
-    what.textContent = h.reason ? `${h.name} — ${h.reason}` : h.name;
-    li.append(time, pts, what);
+    li.appendChild(what);
     list.appendChild(li);
   }
 }
 
+// ---- reset ----------------------------------------------------------------
 $("btn-reset-scores").addEventListener("click", () => {
   if (confirm(t("Set everyone's points back to 0? This also clears the history."))) {
-    socket.emit("xmas:admin-reset-scores", {});
+    emit("xmas:admin-reset-scores", {});
   }
 });
 
 $("btn-remove-all").addEventListener("click", () => {
   if (confirm(t("Remove ALL players and their points? They will need to join again."))) {
-    socket.emit("xmas:admin-remove-all", {});
+    emit("xmas:admin-remove-all", {});
   }
 });
 
-window.addEventListener("i18n:change", () => {
-  if (loggedIn) renderPlayers();
-});
+// ---- render ---------------------------------------------------------------
+function render() {
+  if (!loggedIn) return;
+  renderTabs();
+  const game = games.find((g) => g.id === activeTab);
+  $("tab-overall").hidden = Boolean(game);
+  $("tab-game").hidden = !game;
+  $("plan-panel").hidden = !(game && game.kind === "imposter");
+  if (game) renderGame(game);
+  else renderOverall();
+  if (game && game.kind === "imposter") renderPlan();
+  renderHistory();
+}
+
+window.addEventListener("i18n:change", render);

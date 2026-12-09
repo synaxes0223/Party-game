@@ -1,16 +1,13 @@
 // christmas.js
-// The /christmas hub: join the event, see your points and the leaderboard,
-// and pick a Christmas mini game.
-//
-// To add a game, push an entry to CHRISTMAS_GAMES — { id, emoji, name,
-// description, href } — and add its Chinese name/description to
-// /shared/i18n/zh-christmas.js.
-
-const CHRISTMAS_GAMES = [];
+// The /christmas hub: join the event, see your points (per game and total),
+// the leaderboard, and — for Find the Imposter — which group you're in each
+// round.
 
 const socket = io("/christmas");
 let me = null; // { id, name } once joined
 let board = [];
+let games = [];
+let plan = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,7 +15,7 @@ socket.on("connect", () => socket.emit("xmas:hello", { token: window.sessionToke
 
 socket.on("xmas:me", ({ player }) => {
   me = player;
-  renderMe();
+  render();
 });
 
 socket.on("xmas:join-error", ({ error }) => {
@@ -26,10 +23,11 @@ socket.on("xmas:join-error", ({ error }) => {
   $("xmas-join-form").querySelector("button").disabled = false;
 });
 
-socket.on("xmas:leaderboard", ({ players }) => {
-  board = players;
-  renderLeaderboard();
-  renderMe();
+socket.on("xmas:state", (state) => {
+  board = state.players;
+  games = state.games;
+  plan = state.plan;
+  render();
 });
 
 $("xmas-join-form").addEventListener("submit", (e) => {
@@ -40,24 +38,44 @@ $("xmas-join-form").addEventListener("submit", (e) => {
     return;
   }
   $("xmas-join-error").textContent = "";
-  e.submitter && (e.submitter.disabled = true);
+  $("xmas-join-form").querySelector("button").disabled = true;
   socket.emit("xmas:join", { name });
 });
 
 function myEntry() {
-  return me ? board.find((p) => p.id === me.id) : null;
+  return me ? board.find((p) => p.id === me.id) || null : null;
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+// Game names are editable by the admin; built-in default names translate,
+// typed ones show as typed.
+function gameName(g) {
+  return tr(g.name);
 }
 
 function renderMe() {
-  const entry = myEntry() || me;
   const joined = Boolean(me);
   $("xmas-join").hidden = joined;
   $("xmas-me").hidden = !joined;
   $("xmas-join-form").querySelector("button").disabled = false;
   if (!joined) return;
+  const entry = myEntry() || me;
   $("xmas-me-name").textContent = entry.name;
-  $("xmas-me-score").textContent = entry.score;
+  $("xmas-me-score").textContent = entry.total ?? 0;
   $("xmas-me-rank").textContent = entry.rank ? `#${entry.rank}` : "–";
+  const list = $("xmas-me-breakdown");
+  list.innerHTML = "";
+  for (const g of games) {
+    const li = el("li");
+    li.append(el("span", "", gameName(g)), el("span", "pts", String((entry.scores && entry.scores[g.id]) || 0)));
+    list.appendChild(li);
+  }
 }
 
 function renderLeaderboard() {
@@ -65,65 +83,97 @@ function renderLeaderboard() {
   list.innerHTML = "";
   $("xmas-leaderboard-empty").hidden = board.length > 0;
   for (const p of board) {
-    const li = document.createElement("li");
+    const li = el("li");
     if (me && p.id === me.id) li.classList.add("is-me");
-    const rank = document.createElement("span");
-    rank.className = "rank";
-    rank.textContent = p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : p.rank === 3 ? "🥉" : p.rank;
-    const name = document.createElement("span");
-    name.className = "name";
-    name.textContent = p.name;
-    const score = document.createElement("span");
-    score.className = "score";
-    score.textContent = p.score;
-    li.append(rank, name, score);
+    const medal = p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : p.rank === 3 ? "🥉" : String(p.rank);
+    const name = el("span", "name", p.name);
+    const detail = el("span", "detail", games.map((g) => p.scores[g.id] || 0).join(" · "));
+    name.appendChild(detail);
+    li.append(el("span", "rank", medal), name, el("span", "score", String(p.total)));
     list.appendChild(li);
   }
+}
+
+// Find the Imposter: one line per round showing who I'm grouped with.
+function renderSchedule(container) {
+  if (!plan) {
+    container.appendChild(el("p", "", t("Groups will appear here once the host makes them.")));
+    return;
+  }
+  if (!me) {
+    container.appendChild(el("p", "", t("Join above to see your groups.")));
+    return;
+  }
+  const list = el("ul", "xmas-schedule");
+  let inPlan = false;
+  plan.rounds.forEach((round, r) => {
+    const gi = round.groups.findIndex((g) => g.members.some((m) => m.id === me.id));
+    if (gi === -1) return;
+    inPlan = true;
+    const group = round.groups[gi];
+    const li = el("li");
+    if (r === plan.current) li.classList.add("is-current");
+    const label = r === plan.current
+      ? t("Round {n} (now)", { n: r + 1 })
+      : t("Round {n}", { n: r + 1 });
+    const others = group.members
+      .filter((m) => m.id !== me.id)
+      .map((m) => m.name || t("(removed)"))
+      .join(", ");
+    li.append(el("span", "round", label), el("span", "who", t("Group {g} with {names}", {
+      g: String.fromCharCode(65 + gi),
+      names: others,
+    })));
+    if (group.result) {
+      const imp = group.members.find((m) => m.id === group.result.imposterId);
+      const impName = imp && imp.name ? imp.name : "?";
+      const text = group.result.winner === "imposter"
+        ? t("Imposter {name} won", { name: impName })
+        : t("Imposter {name} was caught", { name: impName });
+      li.appendChild(el("span", "outcome", text));
+    }
+    list.appendChild(li);
+  });
+  if (!inPlan) {
+    container.appendChild(el("p", "", t("You joined after the groups were made — ask the host to remake them.")));
+    return;
+  }
+  container.appendChild(list);
+  const play = el("a", "xmas-btn xmas-play-btn", t("🎧 Join the game"));
+  play.href = `/player/?name=${encodeURIComponent(me.name)}`;
+  container.appendChild(play);
 }
 
 function renderGames() {
   const list = $("xmas-game-list");
   list.innerHTML = "";
-
-  if (CHRISTMAS_GAMES.length === 0) {
-    const empty = document.createElement("div");
-    empty.className = "xmas-empty";
-    const emoji = document.createElement("span");
-    emoji.className = "emoji";
-    emoji.textContent = "🎅";
-    const text = document.createElement("span");
-    text.textContent = t("Santa's elves are still wrapping the games. Check back soon!");
-    empty.append(emoji, text);
-    list.appendChild(empty);
-    return;
-  }
-
-  for (const game of CHRISTMAS_GAMES) {
-    const card = document.createElement("a");
-    card.className = "xmas-game-card";
-    card.href = game.href;
-    const emoji = document.createElement("div");
-    emoji.className = "emoji";
-    emoji.textContent = game.emoji;
-    const name = document.createElement("h3");
-    name.textContent = t(game.name);
-    const desc = document.createElement("p");
-    desc.textContent = t(game.description);
-    card.append(emoji, name, desc);
-    list.appendChild(card);
-  }
+  const entry = myEntry();
+  games.forEach((g, i) => {
+    const box = el("section", "xmas-game");
+    const head = el("div", "xmas-game-head");
+    head.append(el("span", "num", String(i + 1)), el("h3", "", gameName(g)));
+    if (entry) head.appendChild(el("span", "my-pts", t("{n} pts", { n: entry.scores[g.id] || 0 })));
+    box.appendChild(head);
+    if (g.kind === "imposter") {
+      box.appendChild(el("p", "", t("Everyone listens to the same song on earphones — except one imposter. Find them!")));
+      renderSchedule(box);
+    } else {
+      box.appendChild(el("p", "", t("Played in person. The host adds the points here.")));
+    }
+    list.appendChild(box);
+  });
 }
 
 function renderCountdown() {
-  const el = $("xmas-countdown");
+  const node = $("xmas-countdown");
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   let xmas = new Date(now.getFullYear(), 11, 25);
   if (today > xmas) xmas = new Date(now.getFullYear() + 1, 11, 25);
   const days = Math.round((xmas - today) / 86400000);
-  if (days === 0) el.textContent = t("🎄 It's Christmas Day!");
-  else if (days === 1) el.textContent = t("⏳ 1 day to Christmas");
-  else el.textContent = t("⏳ {days} days to Christmas", { days });
+  if (days === 0) node.textContent = t("🎄 It's Christmas Day!");
+  else if (days === 1) node.textContent = t("⏳ 1 day to Christmas");
+  else node.textContent = t("⏳ {days} days to Christmas", { days });
 }
 
 function startSnow() {
@@ -131,9 +181,7 @@ function startSnow() {
   const box = $("snow");
   const count = window.innerWidth < 600 ? 25 : 45;
   for (let i = 0; i < count; i++) {
-    const f = document.createElement("span");
-    f.className = "flake";
-    f.textContent = Math.random() < 0.7 ? "❄" : "•";
+    const f = el("span", "flake", Math.random() < 0.7 ? "❄" : "•");
     f.style.left = Math.random() * 100 + "vw";
     f.style.fontSize = 8 + Math.random() * 14 + "px";
     f.style.animationDuration = 8 + Math.random() * 10 + "s";
@@ -144,9 +192,10 @@ function startSnow() {
 }
 
 function render() {
-  renderGames();
-  renderCountdown();
   renderMe();
+  renderGames();
+  renderLeaderboard();
+  renderCountdown();
 }
 
 render();

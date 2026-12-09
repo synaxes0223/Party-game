@@ -3,18 +3,29 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { createStore } = require("../christmas/eventStore");
+const { createStore, IMPOSTER_WIN_POINTS, CREW_WIN_POINTS } = require("../christmas/eventStore");
 
 function tmpFile() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "xmas-"));
   return path.join(dir, "christmas.json");
 }
 
-test("join creates a player with 0 points and a public id that is not the token", () => {
+function withPlayers(store, n) {
+  return Array.from({ length: n }, (_, i) => store.join(`token-${String(i).padStart(8, "0")}`, `P${i}`).player);
+}
+
+test("the event has 3 games, the 2nd being Find the Imposter", () => {
+  const games = createStore().games();
+  assert.deepStrictEqual(games.map((g) => g.id), ["g1", "g2", "g3"]);
+  assert.strictEqual(games[1].kind, "imposter");
+});
+
+test("join creates a player with 0 points in every game and a public id that is not the token", () => {
   const store = createStore();
   const { player } = store.join("token-aaaaaaaa", "  Alice ");
   assert.strictEqual(player.name, "Alice");
-  assert.strictEqual(player.score, 0);
+  assert.deepStrictEqual(player.scores, { g1: 0, g2: 0, g3: 0 });
+  assert.strictEqual(player.total, 0);
   assert.notStrictEqual(player.id, "token-aaaaaaaa");
   assert.deepStrictEqual(store.getByToken("token-aaaaaaaa"), player);
 });
@@ -24,53 +35,94 @@ test("join rejects empty and duplicate names (case-insensitive), but the same to
   assert.ok(store.join("token-aaaaaaaa", "   ").error);
   store.join("token-aaaaaaaa", "Alice");
   assert.ok(store.join("token-bbbbbbbb", "alice").error);
-  const again = store.join("token-aaaaaaaa", "ALICE");
-  assert.strictEqual(again.player.name, "ALICE");
+  assert.strictEqual(store.join("token-aaaaaaaa", "ALICE").player.name, "ALICE");
   assert.strictEqual(store.leaderboard().length, 1);
 });
 
-test("addPoints changes the score, logs history and validates input", () => {
+test("addPoints is per game, totals add up, history records the game, input is validated", () => {
   const store = createStore();
   const { player } = store.join("token-aaaaaaaa", "Alice");
-  assert.strictEqual(store.addPoints(player.id, 5, "won round 1").player.score, 5);
-  assert.strictEqual(store.addPoints(player.id, -2).player.score, 3);
-  assert.ok(store.addPoints(player.id, 0).error);
-  assert.ok(store.addPoints(player.id, 1.5).error);
-  assert.ok(store.addPoints(player.id, "abc").error);
-  assert.ok(store.addPoints("nope", 1).error);
+  store.addPoints(player.id, "g1", 5, "won round 1");
+  const after = store.addPoints(player.id, "g3", -2).player;
+  assert.deepStrictEqual(after.scores, { g1: 5, g2: 0, g3: -2 });
+  assert.strictEqual(after.total, 3);
+  assert.ok(store.addPoints(player.id, "g1", 0).error);
+  assert.ok(store.addPoints(player.id, "g1", 1.5).error);
+  assert.ok(store.addPoints(player.id, "nope", 1).error);
+  assert.ok(store.addPoints("nope", "g1", 1).error);
   const h = store.history();
   assert.strictEqual(h.length, 2);
-  assert.strictEqual(h[0].points, -2);
+  assert.strictEqual(h[0].gameId, "g3");
   assert.strictEqual(h[1].reason, "won round 1");
 });
 
-test("leaderboard sorts by score and shares rank on ties", () => {
+test("leaderboard sorts by total and shares rank on ties", () => {
   let clock = 0;
   const store = createStore({ now: () => ++clock });
-  const a = store.join("token-aaaaaaaa", "A").player;
-  const b = store.join("token-bbbbbbbb", "B").player;
-  const c = store.join("token-cccccccc", "C").player;
-  store.addPoints(b.id, 10);
-  store.addPoints(c.id, 10);
-  store.addPoints(a.id, 3);
-  const board = store.leaderboard();
-  assert.deepStrictEqual(board.map((p) => [p.name, p.rank]), [["B", 1], ["C", 1], ["A", 3]]);
+  const [a, b, c] = withPlayers(store, 3);
+  store.addPoints(b.id, "g1", 10);
+  store.addPoints(c.id, "g1", 4);
+  store.addPoints(c.id, "g3", 6);
+  store.addPoints(a.id, "g2", 3);
+  assert.deepStrictEqual(store.leaderboard().map((p) => [p.name, p.rank]), [["P1", 1], ["P2", 1], ["P0", 3]]);
 });
 
-test("rename, remove, resetScores and removeAll", () => {
+test("renameGame, renamePlayer, remove, resetScores and removeAll", () => {
   const store = createStore();
-  const a = store.join("token-aaaaaaaa", "A").player;
-  const b = store.join("token-bbbbbbbb", "B").player;
-  assert.ok(store.rename(a.id, "B").error);
-  assert.strictEqual(store.rename(a.id, "Ann").player.name, "Ann");
-  store.addPoints(a.id, 4);
+  const [a, b] = withPlayers(store, 2);
+  assert.strictEqual(store.renameGame("g1", " Gift Relay ").game.name, "Gift Relay");
+  assert.ok(store.renameGame("g1", " ").error);
+  assert.ok(store.renamePlayer(a.id, "P1").error);
+  assert.strictEqual(store.renamePlayer(a.id, "Ann").player.name, "Ann");
+  store.addPoints(a.id, "g1", 4);
   store.resetScores();
-  assert.ok(store.leaderboard().every((p) => p.score === 0));
+  assert.ok(store.leaderboard().every((p) => p.total === 0));
   assert.strictEqual(store.history().length, 0);
-  assert.strictEqual(store.remove(b.id).removedToken, "token-bbbbbbbb");
-  assert.strictEqual(store.getByToken("token-bbbbbbbb"), null);
-  assert.deepStrictEqual(store.removeAll(), ["token-aaaaaaaa"]);
+  assert.strictEqual(store.remove(b.id).removedToken, "token-00000001");
+  assert.strictEqual(store.removeAll().length, 1);
   assert.strictEqual(store.leaderboard().length, 0);
+});
+
+test("generatePlan makes 5 rounds where everyone plays every round in groups of 3-4", () => {
+  const store = createStore();
+  assert.ok(store.generatePlan().error, "needs at least 3 players");
+  const players = withPlayers(store, 8);
+  const plan = store.generatePlan().plan;
+  assert.strictEqual(plan.rounds.length, 5);
+  assert.strictEqual(plan.current, 0);
+  for (const round of plan.rounds) {
+    const ids = round.groups.flatMap((g) => g.members.map((m) => m.id));
+    assert.deepStrictEqual(ids.slice().sort(), players.map((p) => p.id).sort());
+    assert.deepStrictEqual(round.groups.map((g) => g.members.length), [4, 4]);
+  }
+  assert.ok(store.setCurrentRound(4).error === undefined);
+  assert.strictEqual(store.getPlan().current, 4);
+  assert.ok(store.setCurrentRound(5).error);
+});
+
+test("recordResult gives points, and re-recording or clearing takes the old points back", () => {
+  const store = createStore();
+  withPlayers(store, 4);
+  const plan = store.generatePlan().plan;
+  const members = plan.rounds[0].groups[0].members.map((m) => m.id);
+  const [imp, ...crew] = members;
+  const g2 = (id) => store.leaderboard().find((p) => p.id === id).scores.g2;
+
+  assert.ok(store.recordResult(0, 0, "someone-else", "crew").error);
+  assert.ok(store.recordResult(0, 0, imp, "draw").error);
+
+  store.recordResult(0, 0, imp, "crew");
+  assert.strictEqual(g2(imp), 0);
+  crew.forEach((id) => assert.strictEqual(g2(id), CREW_WIN_POINTS));
+
+  store.recordResult(0, 0, imp, "imposter"); // correct a misclick
+  assert.strictEqual(g2(imp), IMPOSTER_WIN_POINTS);
+  crew.forEach((id) => assert.strictEqual(g2(id), 0));
+  assert.deepStrictEqual(store.getPlan().rounds[0].groups[0].result, { imposterId: imp, winner: "imposter" });
+
+  store.recordResult(0, 0, null, null); // clear
+  members.forEach((id) => assert.strictEqual(g2(id), 0));
+  assert.strictEqual(store.getPlan().rounds[0].groups[0].result, null);
 });
 
 test("state and admin password survive a restart via the JSON file", () => {
@@ -78,15 +130,28 @@ test("state and admin password survive a restart via the JSON file", () => {
   const first = createStore({ filePath: file });
   const pw = first.ensureAdminPassword();
   assert.match(pw, /^\d{6}$/);
-  const a = first.join("token-aaaaaaaa", "Alice").player;
-  first.addPoints(a.id, 7);
+  const [a] = withPlayers(first, 3);
+  first.addPoints(a.id, "g3", 7);
+  first.renameGame("g1", "Gift Relay");
+  first.generatePlan();
 
   const second = createStore({ filePath: file });
   assert.strictEqual(second.ensureAdminPassword(), pw);
   assert.ok(second.checkAdminPassword(pw));
   assert.ok(!second.checkAdminPassword("000000x"));
   assert.ok(!second.checkAdminPassword(undefined));
-  assert.strictEqual(second.getByToken("token-aaaaaaaa").score, 7);
+  assert.strictEqual(second.getByToken("token-00000000").scores.g3, 7);
+  assert.strictEqual(second.games()[0].name, "Gift Relay");
+  assert.strictEqual(second.getPlan().rounds.length, 5);
+});
+
+test("an old single-score save file moves its points into game 1", () => {
+  const file = tmpFile();
+  fs.writeFileSync(file, JSON.stringify({
+    players: { "token-aaaaaaaa": { publicId: "abc", name: "Old", score: 9, joinedAt: 1 } },
+    history: [],
+  }));
+  assert.deepStrictEqual(createStore({ filePath: file }).getByToken("token-aaaaaaaa").scores, { g1: 9, g2: 0, g3: 0 });
 });
 
 test("an environment password overrides the stored one", () => {

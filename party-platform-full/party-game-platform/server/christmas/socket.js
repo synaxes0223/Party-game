@@ -17,9 +17,12 @@ function attachChristmas(io, store) {
   const nsp = io.of("/christmas");
   let failures = [];
 
+  function snapshot() {
+    return { players: store.leaderboard(), games: store.games(), plan: store.getPlan() };
+  }
+
   function broadcast() {
-    const board = store.leaderboard();
-    nsp.emit("xmas:leaderboard", { players: board });
+    nsp.emit("xmas:state", snapshot());
     nsp.to(ADMIN_ROOM).emit("xmas:history", { history: store.history() });
   }
 
@@ -28,7 +31,7 @@ function attachChristmas(io, store) {
   }
 
   nsp.on("connection", (socket) => {
-    socket.emit("xmas:leaderboard", { players: store.leaderboard() });
+    socket.emit("xmas:state", snapshot());
 
     // ---- players ----
     socket.on("xmas:hello", ({ token } = {}) => {
@@ -65,7 +68,7 @@ function attachChristmas(io, store) {
       socket.data.isAdmin = true;
       socket.join(ADMIN_ROOM);
       socket.emit("xmas:admin-ok", {});
-      socket.emit("xmas:leaderboard", { players: store.leaderboard() });
+      socket.emit("xmas:state", snapshot());
       socket.emit("xmas:history", { history: store.history() });
     });
 
@@ -81,13 +84,21 @@ function attachChristmas(io, store) {
       });
     }
 
-    adminAction("xmas:admin-add-points", ({ playerId, points, reason }) =>
-      store.addPoints(playerId, points, reason)
+    adminAction("xmas:admin-add-points", ({ playerId, gameId, points, reason }) =>
+      store.addPoints(playerId, gameId, points, reason)
     );
+    adminAction("xmas:admin-rename-game", ({ gameId, name }) => store.renameGame(gameId, name));
+    adminAction("xmas:admin-generate-plan", () => store.generatePlan());
+    adminAction("xmas:admin-clear-plan", () => store.clearPlan());
+    adminAction("xmas:admin-set-round", ({ round }) => store.setCurrentRound(round));
+    adminAction("xmas:admin-record-result", ({ round, group, imposterId, winner }) =>
+      store.recordResult(Number(round), Number(group), imposterId, winner === undefined ? null : winner)
+    );
+
     // Players find themselves in the leaderboard by id, so renames and
     // score changes reach them through broadcast(); only removal needs a
     // direct message, to send them back to the join form.
-    adminAction("xmas:admin-rename", ({ playerId, name }) => store.rename(playerId, name));
+    adminAction("xmas:admin-rename", ({ playerId, name }) => store.renamePlayer(playerId, name));
     adminAction("xmas:admin-remove", ({ playerId }) => {
       const result = store.remove(playerId);
       if (!result.error) nsp.to(result.removedToken).emit("xmas:me", { player: null });

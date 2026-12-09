@@ -192,3 +192,62 @@ body {
 .xmas-leaderboard .rank { width: 2em; text-align: center; font-weight: 700; }
 .xmas-leaderboard .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xmas-leaderboard .score { font-weight: 700; color: var(--gold); }
+
+/* Per-game breakdown under my total */
+.xmas-breakdown { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.xmas-breakdown li {
+  flex: 1 1 120px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 14px;
+}
+.xmas-breakdown .pts { font-weight: 700; color: var(--gold); }
+
+/* Game sections on the hub */
+.xmas-games { display: flex; flex-direction: column; gap: 12px; }
+.xmas-game {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 4px solid var(--red);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.xmas-game:nth-child(even) { border-left-color: var(--green); }
+.xmas-game-head { display: flex; align-items: center; gap: 10px; }
+.xmas-game-head .num {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  color: #1b1b1b;
+  font-weight: 800;
+  font-size: 14px;
+}
+.xmas-game-head h3 { margin: 0; font-size: 17px; flex: 1; }
+.xmas-game-head .my-pts { color: var(--gold); font-weight: 700; white-space: nowrap; }
+.xmas-game p { margin: 8px 0 0; color: var(--text-dim); font-size: 14px; line-height: 1.5; }
+
+.xmas-schedule { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.xmas-schedule li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  font-size: 14px;
+}
+.xmas-schedule li.is-current { background: rgba(244, 201, 93, 0.18); outline: 1px solid rgba(244, 201, 93, 0.6); }
+.xmas-schedule .round { font-weight: 700; white-space: nowrap; }
+.xmas-schedule .who { color: var(--text); }
+.xmas-schedule .outcome { grid-column: 2; color: var(--text-dim); font-size: 13px; }
+.xmas-play-btn { display: inline-block; margin-top: 12px; text-decoration: none; }
+
+.xmas-leaderboard .detail { color: var(--text-dim); font-size: 12px; margin-left: 4px; }

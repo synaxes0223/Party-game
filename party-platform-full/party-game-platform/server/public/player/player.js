@@ -109,6 +109,17 @@ document.getElementById("input-nickname").addEventListener("keydown", (e) => {
   if (e.key === "Enter") attemptJoin();
 });
 
+// Links from /christmas open this page as /player/?name=Alice so guests only
+// type the room code shown on the host's screen.
+(function prefillFromLink() {
+  const params = new URLSearchParams(window.location.search);
+  const name = params.get("name");
+  const code = params.get("code");
+  if (name) document.getElementById("input-nickname").value = name.slice(0, 20);
+  if (code) document.getElementById("input-code").value = code.slice(0, 4).toUpperCase();
+  if (name && !code) document.getElementById("input-code").focus();
+})();
+
 function attemptJoin() {
   const code = document.getElementById("input-code").value.trim().toUpperCase();
   const nickname = document.getElementById("input-nickname").value.trim();

@@ -93,3 +93,62 @@
   .admin-table td { border: none; padding: 2px 0; }
   .admin-table .col-points, .admin-table .col-menu { grid-column: 1 / -1; }
 }
+
+/* Tabs */
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.admin-tab {
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+.admin-tab[aria-selected="true"] { background: var(--red); border-color: var(--red); }
+.admin-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.admin-tab-panel + .xmas-panel, #plan-panel { margin-top: 16px; }
+.admin-reason { margin-bottom: 12px; max-width: 360px; }
+
+.overall-table td.num, .overall-table th.num { text-align: right; }
+.overall-table .col-total { font-size: 20px; font-weight: 800; color: var(--gold); text-align: right; }
+
+/* Group plan */
+.plan-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.plan-round-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.plan-round-tab {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 600;
+}
+.plan-round-tab[aria-selected="true"] { border-color: var(--gold); background: rgba(244, 201, 93, 0.18); }
+.plan-round-tab .dot { color: var(--gold); }
+.plan-round-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.plan-current-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; color: var(--text-dim); }
+.plan-groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.plan-group {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px;
+}
+.plan-group h3 { margin: 0 0 6px; font-size: 16px; }
+.plan-group ul { margin: 0 0 10px; padding-left: 18px; }
+.plan-group li { margin: 2px 0; }
+.plan-group li.removed { color: var(--text-dim); text-decoration: line-through; }
+.plan-group select { width: 100%; margin-bottom: 8px; padding: 8px; font-size: 15px; }
+.plan-group .result-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+.plan-group .result-buttons .pt-btn { flex: 1; }
+.plan-group .result {
+  margin: 8px 0 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(42, 157, 92, 0.2);
+  font-size: 14px;
+}
+.plan-rule { margin-top: 12px; font-size: 13px; }

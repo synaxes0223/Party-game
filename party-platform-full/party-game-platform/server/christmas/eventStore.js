@@ -1,6 +1,7 @@
 // eventStore.js
-// State for the Christmas event: who has joined and their points. One event
-// per server — everyone who opens /christmas joins the same one.
+// State for the Christmas event: who has joined, their points in each of the
+// event's games, and the Find the Imposter group plan. One event per server —
+// everyone who opens /christmas joins the same one.
 //
 // Players are keyed by their private session token (from /shared/session.js),
 // but the rest of the world only ever sees a separate random publicId: the
@@ -13,23 +14,53 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { planRounds } = require("./groupPlanner");
 
 const MAX_NAME_LENGTH = 20;
+const MAX_GAME_NAME_LENGTH = 40;
 const MAX_REASON_LENGTH = 60;
 const MAX_POINTS_PER_CHANGE = 10000;
 const HISTORY_LIMIT = 500;
 
-function emptyState() {
-  return { players: {}, history: [], adminPassword: null };
+const IMPOSTER_GAME_ID = "g2";
+const PLAN_ROUNDS = 5;
+// Find the Imposter results: the imposter alone gets more for surviving; when
+// the group catches them, everyone else in the group gets a point.
+const IMPOSTER_WIN_POINTS = 3;
+const CREW_WIN_POINTS = 1;
+
+function defaultGames() {
+  return [
+    { id: "g1", name: "Game 1", kind: "scoreboard" },
+    { id: IMPOSTER_GAME_ID, name: "Find the Imposter", kind: "imposter" },
+    { id: "g3", name: "Game 3", kind: "scoreboard" },
+  ];
 }
 
-function createStore({ filePath, now = () => Date.now() } = {}) {
+function emptyState() {
+  return { games: defaultGames(), players: {}, history: [], plan: null, adminPassword: null };
+}
+
+// Files saved before per-game scores had a single `score`; keep it in game 1.
+function migrate(state) {
+  for (const p of Object.values(state.players)) {
+    if (!p.scores) {
+      p.scores = {};
+      if (p.score) p.scores.g1 = p.score;
+    }
+    delete p.score;
+  }
+  if (!Array.isArray(state.games) || state.games.length === 0) state.games = defaultGames();
+  return state;
+}
+
+function createStore({ filePath, now = () => Date.now(), random = Math.random } = {}) {
   let state = emptyState();
 
   if (filePath && fs.existsSync(filePath)) {
     try {
       const loaded = JSON.parse(fs.readFileSync(filePath, "utf8"));
-      state = { ...emptyState(), ...loaded };
+      state = migrate({ ...emptyState(), ...loaded });
     } catch (err) {
       // A corrupt file must not stop the party: keep it aside, start fresh.
       fs.renameSync(filePath, `${filePath}.corrupt-${now()}`);
@@ -44,8 +75,8 @@ function createStore({ filePath, now = () => Date.now() } = {}) {
     fs.renameSync(tmp, filePath);
   }
 
-  function cleanName(name) {
-    return typeof name === "string" ? name.trim().slice(0, MAX_NAME_LENGTH) : "";
+  function cleanText(value, max) {
+    return typeof value === "string" ? value.trim().slice(0, max) : "";
   }
 
   function nameTaken(name, exceptToken) {
@@ -60,37 +91,50 @@ function createStore({ filePath, now = () => Date.now() } = {}) {
     return entry ? { token: entry[0], player: entry[1] } : null;
   }
 
-  function publicView(p) {
-    return { id: p.publicId, name: p.name, score: p.score, joinedAt: p.joinedAt };
+  function findGame(gameId) {
+    return state.games.find((g) => g.id === gameId) || null;
   }
 
-  // Highest score first; ties keep join order. Rank is shared on ties
+  function total(p) {
+    return state.games.reduce((sum, g) => sum + (p.scores[g.id] || 0), 0);
+  }
+
+  function publicView(p) {
+    const scores = {};
+    for (const g of state.games) scores[g.id] = p.scores[g.id] || 0;
+    return { id: p.publicId, name: p.name, scores, total: total(p), joinedAt: p.joinedAt };
+  }
+
+  // Highest total first; ties keep join order. Rank is shared on ties
   // (1, 2, 2, 4).
   function leaderboard() {
     const list = Object.values(state.players)
-      .slice()
-      .sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt)
-      .map(publicView);
+      .map(publicView)
+      .sort((a, b) => b.total - a.total || a.joinedAt - b.joinedAt);
     let rank = 0;
     list.forEach((p, i) => {
-      if (i === 0 || p.score !== list[i - 1].score) rank = i + 1;
+      if (i === 0 || p.total !== list[i - 1].total) rank = i + 1;
       p.rank = rank;
     });
     return list;
   }
 
+  function games() {
+    return state.games.map((g) => ({ ...g }));
+  }
+
   function join(token, name) {
-    const clean = cleanName(name);
+    const clean = cleanText(name, MAX_NAME_LENGTH);
     if (!clean) return { error: "Please enter your name." };
-    const existing = state.players[token];
     if (nameTaken(clean, token)) return { error: "That name is already taken." };
+    const existing = state.players[token];
     if (existing) {
       existing.name = clean;
     } else {
       state.players[token] = {
         publicId: crypto.randomBytes(6).toString("hex"),
         name: clean,
-        score: 0,
+        scores: {},
         joinedAt: now(),
       };
     }
@@ -103,36 +147,56 @@ function createStore({ filePath, now = () => Date.now() } = {}) {
     return p ? publicView(p) : null;
   }
 
-  function addPoints(publicId, points, reason, by = "admin") {
+  function logChange(player, gameId, points, reason, by) {
+    state.history.unshift({
+      at: now(),
+      playerId: player.publicId,
+      name: player.name,
+      gameId,
+      points,
+      reason: cleanText(reason, MAX_REASON_LENGTH),
+      by,
+    });
+    state.history.length = Math.min(state.history.length, HISTORY_LIMIT);
+  }
+
+  function applyPoints(player, gameId, points, reason, by) {
+    player.scores[gameId] = (player.scores[gameId] || 0) + points;
+    logChange(player, gameId, points, reason, by);
+  }
+
+  function addPoints(publicId, gameId, points, reason, by = "admin") {
     const found = findByPublicId(publicId);
     if (!found) return { error: "Player not found." };
+    if (!findGame(gameId)) return { error: "Game not found." };
     const n = Number(points);
     if (!Number.isInteger(n) || n === 0 || Math.abs(n) > MAX_POINTS_PER_CHANGE) {
       return { error: "Points must be a whole number (not 0)." };
     }
-    found.player.score += n;
-    state.history.unshift({
-      at: now(),
-      playerId: publicId,
-      name: found.player.name,
-      points: n,
-      reason: typeof reason === "string" ? reason.trim().slice(0, MAX_REASON_LENGTH) : "",
-      by,
-    });
-    state.history.length = Math.min(state.history.length, HISTORY_LIMIT);
+    applyPoints(found.player, gameId, n, reason, by);
     save();
     return { player: publicView(found.player) };
   }
 
-  function rename(publicId, name) {
+  function renamePlayer(publicId, name) {
     const found = findByPublicId(publicId);
     if (!found) return { error: "Player not found." };
-    const clean = cleanName(name);
+    const clean = cleanText(name, MAX_NAME_LENGTH);
     if (!clean) return { error: "Please enter your name." };
     if (nameTaken(clean, found.token)) return { error: "That name is already taken." };
     found.player.name = clean;
     save();
     return { player: publicView(found.player) };
+  }
+
+  function renameGame(gameId, name) {
+    const game = findGame(gameId);
+    if (!game) return { error: "Game not found." };
+    const clean = cleanText(name, MAX_GAME_NAME_LENGTH);
+    if (!clean) return { error: "Please enter a game name." };
+    game.name = clean;
+    save();
+    return { game: { ...game } };
   }
 
   function remove(publicId) {
@@ -144,8 +208,11 @@ function createStore({ filePath, now = () => Date.now() } = {}) {
   }
 
   function resetScores() {
-    for (const p of Object.values(state.players)) p.score = 0;
+    for (const p of Object.values(state.players)) p.scores = {};
     state.history = [];
+    if (state.plan) {
+      for (const round of state.plan.rounds) for (const g of round.groups) g.result = null;
+    }
     save();
   }
 
@@ -153,12 +220,107 @@ function createStore({ filePath, now = () => Date.now() } = {}) {
     const tokens = Object.keys(state.players);
     state.players = {};
     state.history = [];
+    state.plan = null;
     save();
     return tokens;
   }
 
   function history() {
     return state.history.slice();
+  }
+
+  // ---- Find the Imposter group plan ---------------------------------------
+
+  // Plans every player who has joined so far. Regenerating replaces the old
+  // plan; points already given stay (they're in the scores/history).
+  function generatePlan() {
+    const ids = Object.values(state.players)
+      .sort((a, b) => a.joinedAt - b.joinedAt)
+      .map((p) => p.publicId);
+    if (ids.length < 3) return { error: "Need at least 3 players to make groups." };
+    const rounds = planRounds(ids, PLAN_ROUNDS, { random });
+    state.plan = {
+      createdAt: now(),
+      current: 0,
+      rounds: rounds.map((groups) => ({
+        groups: groups.map((members) => ({ members, result: null })),
+      })),
+    };
+    save();
+    return { plan: getPlan() };
+  }
+
+  function clearPlan() {
+    state.plan = null;
+    save();
+    return {};
+  }
+
+  function setCurrentRound(index) {
+    if (!state.plan) return { error: "No groups yet." };
+    const i = Number(index);
+    if (!Number.isInteger(i) || i < 0 || i >= state.plan.rounds.length) return { error: "No such round." };
+    state.plan.current = i;
+    save();
+    return {};
+  }
+
+  function groupLabel(roundIndex, groupIndex) {
+    return `R${roundIndex + 1} ${String.fromCharCode(65 + groupIndex)}`;
+  }
+
+  function resultAwards(group, result) {
+    if (!result) return [];
+    if (result.winner === "imposter") return [[result.imposterId, IMPOSTER_WIN_POINTS]];
+    return group.members.filter((id) => id !== result.imposterId).map((id) => [id, CREW_WIN_POINTS]);
+  }
+
+  // Records who the imposter was and who won, giving the points. Recording
+  // again (or clearing with winner null) first takes back the earlier points,
+  // so a misclick can be corrected without double counting.
+  function recordResult(roundIndex, groupIndex, imposterId, winner) {
+    if (!state.plan) return { error: "No groups yet." };
+    const round = state.plan.rounds[roundIndex];
+    const group = round && round.groups[groupIndex];
+    if (!group) return { error: "No such group." };
+    if (winner !== null && winner !== "imposter" && winner !== "crew") return { error: "Pick who won." };
+    if (winner !== null && !group.members.includes(imposterId)) {
+      return { error: "Pick the imposter from this group." };
+    }
+
+    const label = groupLabel(roundIndex, groupIndex);
+    for (const [id, pts] of resultAwards(group, group.result)) {
+      const found = findByPublicId(id);
+      if (found) applyPoints(found.player, IMPOSTER_GAME_ID, -pts, `${label} undo`, "result");
+    }
+    group.result = winner === null ? null : { imposterId, winner };
+    const why = winner === "imposter" ? `${label} imposter won` : `${label} group won`;
+    for (const [id, pts] of resultAwards(group, group.result)) {
+      const found = findByPublicId(id);
+      if (found) applyPoints(found.player, IMPOSTER_GAME_ID, pts, why, "result");
+    }
+    save();
+    return {};
+  }
+
+  function nameOf(publicId) {
+    const found = findByPublicId(publicId);
+    return found ? found.player.name : null;
+  }
+
+  // The plan as shown to everyone: ids plus current names (a player removed
+  // after planning shows as name null).
+  function getPlan() {
+    if (!state.plan) return null;
+    return {
+      current: state.plan.current,
+      rounds: state.plan.rounds.map((round) => ({
+        groups: round.groups.map((g) => ({
+          members: g.members.map((id) => ({ id, name: nameOf(id) })),
+          result: g.result ? { ...g.result } : null,
+        })),
+      })),
+    };
   }
 
   // The admin password is set once (from the environment, or generated) and
@@ -184,15 +346,29 @@ function createStore({ filePath, now = () => Date.now() } = {}) {
     join,
     getByToken,
     addPoints,
-    rename,
+    renamePlayer,
+    renameGame,
     remove,
     resetScores,
     removeAll,
     leaderboard,
+    games,
     history,
+    generatePlan,
+    clearPlan,
+    setCurrentRound,
+    recordResult,
+    getPlan,
     ensureAdminPassword,
     checkAdminPassword,
   };
 }
 
-module.exports = { createStore, MAX_NAME_LENGTH };
+module.exports = {
+  createStore,
+  MAX_NAME_LENGTH,
+  IMPOSTER_GAME_ID,
+  IMPOSTER_WIN_POINTS,
+  CREW_WIN_POINTS,
+  PLAN_ROUNDS,
+};
