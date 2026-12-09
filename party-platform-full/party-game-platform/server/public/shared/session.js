@@ -2,7 +2,13 @@
 // The player's identity, persisted so a reload or a dropped connection can
 // reclaim the same seat. Loaded before the page script; exposes one global.
 (function () {
-  const STORAGE_KEY = "party-session-token";
+  // ?seat=<name> gives this page its own identity. The Christmas admin page
+  // opens one host screen per group in the same browser; without separate
+  // seats they would all share one token and fight over the same room.
+  const seat = new URLSearchParams(window.location.search).get("seat");
+  const scope = seat && /^[A-Za-z0-9_-]{1,40}$/.test(seat) ? seat : "";
+  const STORAGE_KEY = scope ? `party-session-token:${scope}` : "party-session-token";
+  window.sessionScope = scope;
 
   function makeToken() {
     if (window.crypto && typeof crypto.randomUUID === "function") {

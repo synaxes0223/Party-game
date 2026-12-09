@@ -303,6 +303,40 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
     return {};
   }
 
+  function planGroup(planId, roundIndex, groupIndex) {
+    if (!state.plan || state.plan.createdAt !== Number(planId)) return null;
+    const round = state.plan.rounds[Number(roundIndex)];
+    return (round && round.groups[Number(groupIndex)]) || null;
+  }
+
+  // A live Find the Imposter room is hosting this group (from the admin
+  // page). Players' "Join the game" button then carries its room code.
+  function setGroupRoom(planId, roundIndex, groupIndex, code) {
+    const group = planGroup(planId, roundIndex, groupIndex);
+    if (!group) return { error: "These groups have changed. Reload the admin page." };
+    group.room = { code, status: "playing" };
+    save();
+    return {};
+  }
+
+  // The hosted game ended: turn session tokens into players and record the
+  // result exactly as the admin's buttons would.
+  function recordGameResult(planId, roundIndex, groupIndex, imposterToken, winner) {
+    const group = planGroup(planId, roundIndex, groupIndex);
+    if (!group) return { error: "These groups have changed. Reload the admin page." };
+    const imposter = state.players[imposterToken];
+    if (!imposter || !group.members.includes(imposter.publicId)) {
+      if (group.room) group.room.status = "unmatched";
+      save();
+      return { error: "The imposter wasn't in this group's list, so no points were given. Record it by hand." };
+    }
+    const result = recordResult(Number(roundIndex), Number(groupIndex), imposter.publicId, winner);
+    if (result.error) return result;
+    if (group.room) group.room.status = "finished";
+    save();
+    return {};
+  }
+
   function nameOf(publicId) {
     const found = findByPublicId(publicId);
     return found ? found.player.name : null;
@@ -313,11 +347,13 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
   function getPlan() {
     if (!state.plan) return null;
     return {
+      id: state.plan.createdAt,
       current: state.plan.current,
       rounds: state.plan.rounds.map((round) => ({
         groups: round.groups.map((g) => ({
           members: g.members.map((id) => ({ id, name: nameOf(id) })),
           result: g.result ? { ...g.result } : null,
+          room: g.room ? { ...g.room } : null,
         })),
       })),
     };
@@ -358,6 +394,8 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
     clearPlan,
     setCurrentRound,
     recordResult,
+    setGroupRoom,
+    recordGameResult,
     getPlan,
     ensureAdminPassword,
     checkAdminPassword,

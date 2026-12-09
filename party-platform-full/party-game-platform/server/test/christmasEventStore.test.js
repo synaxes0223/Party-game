@@ -169,3 +169,26 @@ test("a corrupt save file is set aside instead of crashing", () => {
   assert.strictEqual(store.leaderboard().length, 0);
   assert.ok(fs.readdirSync(path.dirname(file)).some((f) => f.includes(".corrupt-")));
 });
+
+test("a hosted game's result is recorded by session token, once per group link", () => {
+  const store = createStore();
+  const players = withPlayers(store, 4);
+  const plan = store.generatePlan().plan;
+  const tokenOf = (id) => `token-${String(players.findIndex((p) => p.id === id)).padStart(8, "0")}`;
+  const [imp, ...crew] = plan.rounds[0].groups[0].members.map((m) => m.id);
+
+  assert.ok(store.setGroupRoom(plan.id + 1, 0, 0, "ABCD").error, "stale plan id is refused");
+  assert.deepStrictEqual(store.setGroupRoom(plan.id, 0, 0, "ABCD"), {});
+  assert.deepStrictEqual(store.getPlan().rounds[0].groups[0].room, { code: "ABCD", status: "playing" });
+
+  assert.deepStrictEqual(store.recordGameResult(plan.id, 0, 0, tokenOf(imp), "imposter"), {});
+  const g2 = (id) => store.leaderboard().find((p) => p.id === id).scores.g2;
+  assert.strictEqual(g2(imp), IMPOSTER_WIN_POINTS);
+  crew.forEach((id) => assert.strictEqual(g2(id), 0));
+  assert.strictEqual(store.getPlan().rounds[0].groups[0].room.status, "finished");
+
+  // An imposter who isn't a member (e.g. a stranger joined the room) gives no points.
+  assert.ok(store.recordGameResult(plan.id, 0, 0, "token-unknown1", "crew").error);
+  assert.strictEqual(store.getPlan().rounds[0].groups[0].room.status, "unmatched");
+  assert.strictEqual(g2(imp), IMPOSTER_WIN_POINTS);
+});

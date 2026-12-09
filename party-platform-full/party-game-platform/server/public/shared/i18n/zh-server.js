@@ -572,3 +572,9 @@ i18n.add({
 i18n.add({
   "word:Wolf": "狼",
 });
+
+// Christmas-linked host rooms (host:error on the embedded host screen).
+i18n.add({
+  "Wrong password.": "密码错误。",
+  "These groups have changed. Reload the admin page.": "分组已经变了，请重新载入管理页面。",
+});

@@ -152,3 +152,18 @@
   font-size: 14px;
 }
 .plan-rule { margin-top: 12px; font-size: 13px; }
+
+/* Embedded host screens */
+#host-panel { margin-top: 16px; }
+.host-frames iframe {
+  display: block;
+  width: 100%;
+  height: 820px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  background: #16121f;
+}
+.host-tab-close { margin-left: 6px; color: var(--text-dim); }
+.plan-group .room-line { margin: 0 0 8px; font-size: 14px; color: var(--text-dim); }
+.plan-group .room-line strong { color: var(--gold); letter-spacing: 0.1em; }
+.plan-group .host-btn { width: 100%; margin-bottom: 8px; }

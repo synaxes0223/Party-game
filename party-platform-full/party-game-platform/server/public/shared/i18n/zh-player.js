@@ -198,4 +198,5 @@ i18n.add({
   // ---- join / connection ----
   "Enter both room code and your name.": "请输入房间号和你的名字。",
   "Host disconnected. The room has closed.": "主持人断线了，房间已关闭。",
+  "🎄 Christmas page": "🎄 圣诞页面",
 });

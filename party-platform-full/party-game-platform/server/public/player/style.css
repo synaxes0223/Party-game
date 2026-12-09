@@ -386,3 +386,20 @@ h2 { font-size: 1.3rem; margin: 24px 0 12px; }
   outline: 2px solid #ff5fa2;
   outline-offset: 2px;
 }
+
+/* Link back to /christmas when the game was opened from there */
+.back-to-christmas {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 200;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(20, 16, 40, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #f1eefc;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.back-to-christmas:focus-visible { outline: 2px solid #ff5fa2; outline-offset: 2px; }

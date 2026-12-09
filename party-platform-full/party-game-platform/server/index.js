@@ -34,7 +34,7 @@ const christmasStore = createChristmasStore({
   filePath: path.join(__dirname, "data", "christmas.json"),
 });
 const christmasAdminPassword = christmasStore.ensureAdminPassword(process.env.CHRISTMAS_ADMIN_PASSWORD);
-attachChristmas(io, christmasStore);
+const christmas = attachChristmas(io, christmasStore);
 
 const UPLOADS_DIR = path.join(__dirname, "uploads");
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -128,12 +128,16 @@ io.on("connection", (socket) => {
   }
 
   // ---- HOST: create room ----
-  socket.on("host:create-room", ({ token } = {}) => {
+  socket.on("host:create-room", ({ token, christmas: christmasLink } = {}) => {
     if (!bindIdentity(token)) {
       socket.emit("host:error", { error: "Missing or malformed session token" });
       return;
     }
     const room = roomService.createRoom(token);
+    if (christmasLink) {
+      const linked = christmas.linkRoom(room, christmasLink);
+      if (linked.error) socket.emit("host:error", { error: linked.error });
+    }
     socket.join(room.code);
     socket.emit("host:room-created", {
       room: roomService.publicRoomView(room),

@@ -111,13 +111,31 @@ document.getElementById("input-nickname").addEventListener("keydown", (e) => {
 
 // Links from /christmas open this page as /player/?name=Alice so guests only
 // type the room code shown on the host's screen.
+// With both name and code (the Christmas page's "Join the game" button once
+// the group's room is open) the player joins straight away: saving it as the
+// current session makes the normal on-connect rejoin pick it up.
 (function prefillFromLink() {
   const params = new URLSearchParams(window.location.search);
-  const name = params.get("name");
-  const code = params.get("code");
-  if (name) document.getElementById("input-nickname").value = name.slice(0, 20);
-  if (code) document.getElementById("input-code").value = code.slice(0, 4).toUpperCase();
-  if (name && !code) document.getElementById("input-code").focus();
+  const name = (params.get("name") || "").slice(0, 20);
+  const code = (params.get("code") || "").slice(0, 4).toUpperCase();
+  if (name) document.getElementById("input-nickname").value = name;
+  if (code) document.getElementById("input-code").value = code;
+  if (name && code) {
+    try {
+      localStorage.setItem("partyGameSession", JSON.stringify({ code, nickname: name }));
+    } catch (err) {
+      // the join button still works
+    }
+  } else if (name) {
+    document.getElementById("input-code").focus();
+  }
+  if (params.get("from") === "christmas") {
+    const back = document.createElement("a");
+    back.href = "/christmas/";
+    back.className = "back-to-christmas";
+    back.textContent = t("🎄 Christmas page");
+    document.body.appendChild(back);
+  }
 })();
 
 function attemptJoin() {

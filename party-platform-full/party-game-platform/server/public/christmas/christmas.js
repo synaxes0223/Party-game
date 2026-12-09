@@ -139,9 +139,20 @@ function renderSchedule(container) {
     return;
   }
   container.appendChild(list);
-  const play = el("a", "xmas-btn xmas-play-btn", t("🎧 Join the game"));
-  play.href = `/player/?name=${encodeURIComponent(me.name)}`;
-  container.appendChild(play);
+
+  // The button joins this round's room once the host has opened it.
+  const current = plan.rounds[plan.current];
+  const myGroup = current && current.groups.find((g) => g.members.some((m) => m.id === me.id));
+  const room = myGroup && myGroup.room;
+  if (room && room.status === "playing") {
+    const play = el("a", "xmas-btn xmas-play-btn", t("🎧 Join the game (room {code})", { code: room.code }));
+    play.href = `/player/?name=${encodeURIComponent(me.name)}&code=${encodeURIComponent(room.code)}&from=christmas`;
+    container.appendChild(play);
+  } else if (myGroup && myGroup.result) {
+    container.appendChild(el("p", "", t("This round is done. Wait for the next round.")));
+  } else {
+    container.appendChild(el("p", "", t("Waiting for the host to open your group's room…")));
+  }
 }
 
 function renderGames() {

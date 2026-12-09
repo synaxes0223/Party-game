@@ -120,6 +120,27 @@ i18n.add({
   "Pick the imposter from this group.": "请从这一组里选出卧底。",
 });
 
+i18n.add({
+  "🎧 Join the game (room {code})": "🎧 进入游戏（房间 {code}）",
+  "This round is done. Wait for the next round.": "这一回合结束了，等下一回合吧。",
+  "Waiting for the host to open your group's room…": "等主持人开好你这组的房间…",
+  playing: "进行中",
+  "finished — points saved": "已结束——已自动加分",
+  "finished — record by hand": "已结束——请手动记录",
+  Room: "房间",
+  "🎮 Host this group": "🎮 主持这组",
+  "🎮 Show host screen": "🎮 显示主持画面",
+  "🎮 Host screens": "🎮 主持画面",
+  "Host screens": "主持画面",
+  "Run each group's game here like the normal host screen. When a game ends, the result and points are saved automatically.":
+    "在这里像平时的主持画面一样进行每一组的游戏。游戏结束后，结果和积分会自动记录。",
+  "Round {n} · Group {g}": "第 {n} 回合 · {g} 组",
+  "Close this host screen? The game room stays open; you can open it again.": "要关掉这个主持画面吗？游戏房间不会关，可以再打开。",
+  "These groups have changed. Reload the admin page.": "分组已经变了，请重新载入管理页面。",
+  "The imposter wasn't in this group's list, so no points were given. Record it by hand.":
+    "卧底不在这一组的名单里，所以没有自动加分。请手动记录。",
+});
+
 // Notes the server writes on Find the Imposter results, e.g. "R1 A group won".
 i18n.addPatterns([
   [/^R(\d+) ([A-Z]) group won$/, "第 $1 回合 $2 组：平民赢"],

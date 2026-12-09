@@ -110,7 +110,27 @@ function attachChristmas(io, store) {
     });
   });
 
-  return { broadcast };
+  // Called by the host:create-room handler when the admin page opens a host
+  // screen for one Find the Imposter group. Checks the admin password, ties
+  // the room to the group, and records the result when the game ends.
+  function linkRoom(room, link = {}) {
+    if (!store.checkAdminPassword(link.password)) return { error: "Wrong password." };
+    const { planId, round, group } = link;
+    const linked = store.setGroupRoom(planId, round, group, room.code);
+    if (linked.error) return linked;
+    room.christmas = { planId, round, group, recordedState: null };
+    room.onGameFinished = ({ gameState, imposterId, winner }) => {
+      if (room.christmas.recordedState === gameState) return;
+      room.christmas.recordedState = gameState;
+      const result = store.recordGameResult(planId, round, group, imposterId, winner);
+      if (result.error) nsp.to(ADMIN_ROOM).emit("xmas:admin-error", { error: result.error });
+      broadcast();
+    };
+    broadcast();
+    return {};
+  }
+
+  return { broadcast, linkRoom };
 }
 
 module.exports = { attachChristmas };

@@ -4,11 +4,37 @@ window.__hostSocket = socket;
 // The host tab lives on the phone that is also running the server, so Android
 // backgrounding it is routine. On every (re)connect, try to walk back into the
 // room this tab was last hosting.
+// Christmas mode: the admin page embeds this screen as
+// /host/?xmas=<round>-<group>&plan=<planId>&seat=... to run one Find the
+// Imposter group. The room is created straight away, linked to that group
+// (the server records the result when the game ends), and only that game is
+// offered.
+const XMAS = (() => {
+  const params = new URLSearchParams(window.location.search);
+  const m = /^(\d+)-(\d+)$/.exec(params.get("xmas") || "");
+  if (!m) return null;
+  return { round: Number(m[1]), group: Number(m[2]), planId: Number(params.get("plan")) };
+})();
+const XMAS_GAME_ID = "find-the-imposter";
+const HOST_ROOM_KEY = window.sessionScope ? `party-host-room:${window.sessionScope}` : "party-host-room";
+
+function createRoom() {
+  const payload = { token: window.sessionToken };
+  if (XMAS) {
+    let password = null;
+    try { password = sessionStorage.getItem("xmas-admin-password"); } catch (err) {}
+    payload.christmas = { ...XMAS, password };
+  }
+  socket.emit("host:create-room", payload);
+}
+
 socket.on("connect", () => {
   let lastCode = null;
-  try { lastCode = localStorage.getItem("party-host-room"); } catch (err) {}
+  try { lastCode = localStorage.getItem(HOST_ROOM_KEY); } catch (err) {}
   if (lastCode) {
     socket.emit("host:reclaim-room", { code: lastCode, token: window.sessionToken });
+  } else if (XMAS && !roomCode) {
+    createRoom();
   }
 });
 
@@ -67,7 +93,7 @@ function showScreen(name) {
 }
 
 document.getElementById("btn-create-room").addEventListener("click", () => {
-  socket.emit("host:create-room", { token: window.sessionToken });
+  createRoom();
 });
 
 // The host screen is normally opened on the host's own device, where
@@ -134,12 +160,19 @@ async function applyYoutubeAvailability() {
 }
 
 socket.on("host:room-created", ({ room, games }) => {
-  try { localStorage.setItem("party-host-room", room.code); } catch (err) {}
+  try { localStorage.setItem(HOST_ROOM_KEY, room.code); } catch (err) {}
   roomCode = room.code;
   document.getElementById("room-code").textContent = room.code;
   renderJoinInfo();
   gamesById = Object.fromEntries(games.map((g) => [g.id, g]));
+  if (XMAS) {
+    // A fresh Christmas room goes straight to Find the Imposter.
+    selectedGameId = XMAS_GAME_ID;
+    socket.emit("host:select-game", { code: roomCode, gameId: XMAS_GAME_ID });
+    setStartButtonLabel();
+  }
   renderGameList(games);
+  updateStartButton();
   showScreen("lobby");
 });
 
@@ -147,11 +180,15 @@ socket.on("host:room-updated", ({ room }) => {
   renderPlayers(room.players);
 });
 
-socket.on("host:room-reclaimed", ({ room, games }) => {
+socket.on("host:room-reclaimed", ({ room, games, gameId }) => {
   roomCode = room.code;
   document.getElementById("room-code").textContent = room.code;
   renderJoinInfo();
   gamesById = Object.fromEntries(games.map((g) => [g.id, g]));
+  if (gameId) {
+    selectedGameId = gameId;
+    setStartButtonLabel();
+  }
   renderGameList(games);
   renderPlayers(room.players);
   showScreen("lobby");
@@ -160,7 +197,8 @@ socket.on("host:room-reclaimed", ({ room, games }) => {
 socket.on("host:reclaim-failed", () => {
   // The room is gone (swept, or the server restarted). Forget it so the next
   // connect does not keep asking.
-  try { localStorage.removeItem("party-host-room"); } catch (err) {}
+  try { localStorage.removeItem(HOST_ROOM_KEY); } catch (err) {}
+  if (XMAS) createRoom();
 });
 
 function renderPlayers(players) {
@@ -188,6 +226,7 @@ function setStartButtonLabel() {
 }
 
 function renderGameList(games) {
+  if (XMAS) games = games.filter((g) => g.id === XMAS_GAME_ID);
   lastGameList = games;
   const container = document.getElementById("game-list");
   container.innerHTML = "";

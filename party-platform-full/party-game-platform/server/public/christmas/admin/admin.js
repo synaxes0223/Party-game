@@ -18,6 +18,9 @@ let history = [];
 let loggedIn = false;
 let activeTab = readTab();
 let viewedRound = null; // round shown in the plan panel; null = follow current
+// Host screens opened for groups: key "planId-round-group" -> { iframe, round, group }.
+const hostFrames = new Map();
+let activeHostKey = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -310,6 +313,23 @@ function renderPlan() {
     for (const m of group.members) list.appendChild(el("li", m.name ? "" : "removed", memberName(m)));
     card.appendChild(list);
 
+    if (group.room) {
+      const status = {
+        playing: t("playing"),
+        finished: t("finished — points saved"),
+        unmatched: t("finished — record by hand"),
+      }[group.room.status] || "";
+      const line = el("p", "room-line");
+      line.append(document.createTextNode(t("Room") + " "), el("strong", "", group.room.code), document.createTextNode(` · ${status}`));
+      card.appendChild(line);
+    }
+    const key = hostKey(shown, gi);
+    card.appendChild(
+      button(hostFrames.has(key) ? t("🎮 Show host screen") : t("🎮 Host this group"), "xmas-btn host-btn", () =>
+        openHost(shown, gi)
+      )
+    );
+
     const select = el("select", "xmas-input");
     select.setAttribute("aria-label", t("Who was the imposter in group {g}?", { g: String.fromCharCode(65 + gi) }));
     select.appendChild(new Option(t("Who was the imposter?"), ""));
@@ -361,6 +381,79 @@ $("btn-generate-plan").addEventListener("click", () => {
   emit("xmas:admin-generate-plan", {});
 });
 
+// ---- embedded host screens -----------------------------------------------
+function hostKey(round, group) {
+  return `${plan ? plan.id : 0}-${round}-${group}`;
+}
+
+function hostLabel(round, group) {
+  return t("Round {n} · Group {g}", { n: round + 1, g: String.fromCharCode(65 + group) });
+}
+
+// Each group's host screen is the normal /host/ page in Christmas mode, with
+// its own seat so several can run side by side in this one browser.
+function openHost(round, group) {
+  const key = hostKey(round, group);
+  if (!hostFrames.has(key)) {
+    const iframe = document.createElement("iframe");
+    const params = new URLSearchParams({
+      xmas: `${round}-${group}`,
+      plan: String(plan.id),
+      seat: `xmas-${key}`,
+    });
+    iframe.src = `/host/?${params}`;
+    iframe.title = hostLabel(round, group);
+    iframe.allow = "autoplay";
+    $("host-frames").appendChild(iframe);
+    hostFrames.set(key, { iframe, round, group });
+  }
+  activeHostKey = key;
+  render();
+  $("host-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function closeHost(key) {
+  const entry = hostFrames.get(key);
+  if (!entry) return;
+  entry.iframe.remove();
+  hostFrames.delete(key);
+  if (activeHostKey === key) activeHostKey = hostFrames.keys().next().value || null;
+  render();
+}
+
+function renderHostPanel(visible) {
+  // Frames from an older plan belong to groups that no longer exist.
+  for (const [key, entry] of Array.from(hostFrames)) {
+    if (!plan || !key.startsWith(`${plan.id}-`)) {
+      entry.iframe.remove();
+      hostFrames.delete(key);
+    }
+  }
+  if (activeHostKey && !hostFrames.has(activeHostKey)) activeHostKey = hostFrames.keys().next().value || null;
+  $("host-panel").hidden = !visible || hostFrames.size === 0;
+  const tabs = $("host-tabs");
+  tabs.innerHTML = "";
+  for (const [key, entry] of hostFrames) {
+    const tab = button(hostLabel(entry.round, entry.group), "plan-round-tab", () => {
+      activeHostKey = key;
+      render();
+    });
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-selected", String(key === activeHostKey));
+    tab.setAttribute("data-no-i18n", "");
+    const close = el("span", "host-tab-close", "✕");
+    close.setAttribute("role", "button");
+    close.setAttribute("aria-label", t("Close"));
+    close.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (confirm(t("Close this host screen? The game room stays open; you can open it again."))) closeHost(key);
+    });
+    tab.appendChild(close);
+    tabs.appendChild(tab);
+    entry.iframe.hidden = key !== activeHostKey;
+  }
+}
+
 // ---- history --------------------------------------------------------------
 function renderHistory() {
   const list = $("admin-history");
@@ -404,6 +497,7 @@ function render() {
   if (game) renderGame(game);
   else renderOverall();
   if (game && game.kind === "imposter") renderPlan();
+  renderHostPanel(Boolean(game && game.kind === "imposter"));
   renderHistory();
 }
 

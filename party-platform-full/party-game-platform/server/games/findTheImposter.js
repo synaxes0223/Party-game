@@ -289,6 +289,13 @@ function revealFinalResults(room, io, winner) {
     winner,
     results,
   });
+
+  // Rooms run for the Christmas event read the outcome from here. It can
+  // fire more than once for the same game (a rejoin re-sends the results);
+  // the listener ignores repeats.
+  if (typeof room.onGameFinished === "function") {
+    room.onGameFinished({ gameId: meta.id, gameState: gs, imposterId: gs.imposterId, winner });
+  }
 }
 
 // Host advances from round-results back to track-select for the next round.

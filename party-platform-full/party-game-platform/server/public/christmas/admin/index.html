@@ -78,6 +78,17 @@
         <p id="plan-points-rule" class="hint plan-rule"></p>
       </section>
 
+      <!-- Host screens opened from the group cards; kept alive while you
+           switch tabs so a running game never reloads. -->
+      <section id="host-panel" class="xmas-panel" hidden>
+        <div class="admin-toolbar">
+          <h2>🎮 Host screens</h2>
+        </div>
+        <p class="hint">Run each group's game here like the normal host screen. When a game ends, the result and points are saved automatically.</p>
+        <div id="host-tabs" class="plan-round-tabs" role="tablist" aria-label="Host screens"></div>
+        <div id="host-frames" class="host-frames"></div>
+      </section>
+
       <section class="xmas-panel">
         <h2>🧾 Recent changes</h2>
         <ul id="admin-history" class="admin-history"></ul>
