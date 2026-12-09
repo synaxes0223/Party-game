@@ -19,6 +19,7 @@ socket.on("connect", () => socket.emit("xmas:hello", { token: window.sessionToke
 socket.on("xmas:me", ({ player }) => {
   me = player;
   renderMe();
+  renderLeaderboard();
 });
 
 socket.on("xmas:join-error", ({ error }) => {
