@@ -241,6 +241,7 @@ h2 { font-size: 1.3rem; margin: 24px 0 12px; }
 .yesno-btn.selected { border-color: var(--accent); background: rgba(255,95,162,0.18); }
 .yesno-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+.field-label { display: block; margin-bottom: 12px; color: var(--text-dim); font-size: 0.9rem; text-align: center; }
 .stepper-row { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 12px 0 24px; }
 .stepper-btn { width: 60px; padding: 14px; font-size: 1.4rem; }
 .stepper-value { font-size: 2rem; font-weight: 800; min-width: 50px; text-align: center; }
