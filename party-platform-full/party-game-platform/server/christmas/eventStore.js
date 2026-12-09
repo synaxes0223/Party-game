@@ -3,10 +3,12 @@
 // event's games, and the Find the Imposter group plan. One event per server —
 // everyone who opens /christmas joins the same one.
 //
-// Players are keyed by their private session token (from /shared/session.js),
-// but the rest of the world only ever sees a separate random publicId: the
+// Players are keyed by a random publicId. A player may also carry the private
+// session token of the phone they joined with (from /shared/session.js); the
 // token is what lets someone act as that player, so it never leaves the
-// server except back to its own owner.
+// server. The admin can add players by name with no phone (token null); when
+// someone later joins on a phone with that exact name, the phone claims that
+// player and keeps their points.
 //
 // Saved to a JSON file after every change so a server restart mid-party
 // keeps everybody's points.
@@ -41,15 +43,16 @@ function emptyState() {
   return { games: defaultGames(), players: {}, history: [], plan: null, adminPassword: null };
 }
 
-// Files saved before per-game scores had a single `score`; keep it in game 1.
+// Older save files: players keyed by token with a single `score`. Re-key by
+// publicId and keep the old score in game 1.
 function migrate(state) {
-  for (const p of Object.values(state.players)) {
-    if (!p.scores) {
-      p.scores = {};
-      if (p.score) p.scores.g1 = p.score;
-    }
-    delete p.score;
+  const players = {};
+  for (const [key, p] of Object.entries(state.players || {})) {
+    const token = "token" in p ? p.token : key;
+    const scores = p.scores || (p.score ? { g1: p.score } : {});
+    players[p.publicId] = { publicId: p.publicId, token, name: p.name, scores, joinedAt: p.joinedAt };
   }
+  state.players = players;
   if (!Array.isArray(state.games) || state.games.length === 0) state.games = defaultGames();
   return state;
 }
@@ -79,16 +82,24 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
     return typeof value === "string" ? value.trim().slice(0, max) : "";
   }
 
-  function nameTaken(name, exceptToken) {
+  function findByName(name) {
     const lower = name.toLowerCase();
-    return Object.entries(state.players).some(
-      ([token, p]) => token !== exceptToken && p.name.toLowerCase() === lower
-    );
+    return Object.values(state.players).find((p) => p.name.toLowerCase() === lower) || null;
+  }
+
+  function findByToken(token) {
+    if (!token) return null;
+    return Object.values(state.players).find((p) => p.token === token) || null;
   }
 
   function findByPublicId(publicId) {
-    const entry = Object.entries(state.players).find(([, p]) => p.publicId === publicId);
-    return entry ? { token: entry[0], player: entry[1] } : null;
+    return Object.prototype.hasOwnProperty.call(state.players, publicId) ? state.players[publicId] : null;
+  }
+
+  function newPlayer(name, token) {
+    const publicId = crypto.randomBytes(6).toString("hex");
+    state.players[publicId] = { publicId, token, name, scores: {}, joinedAt: now() };
+    return state.players[publicId];
   }
 
   function findGame(gameId) {
@@ -102,7 +113,7 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
   function publicView(p) {
     const scores = {};
     for (const g of state.games) scores[g.id] = p.scores[g.id] || 0;
-    return { id: p.publicId, name: p.name, scores, total: total(p), joinedAt: p.joinedAt };
+    return { id: p.publicId, name: p.name, scores, total: total(p), joinedAt: p.joinedAt, hasPhone: Boolean(p.token) };
   }
 
   // Highest total first; ties keep join order. Rank is shared on ties
@@ -123,27 +134,58 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
     return state.games.map((g) => ({ ...g }));
   }
 
+  // A phone joins. Same phone again: update the name. A name the admin added
+  // with no phone yet: this phone claims it. A name already linked to another
+  // phone: refused.
   function join(token, name) {
     const clean = cleanText(name, MAX_NAME_LENGTH);
     if (!clean) return { error: "Please enter your name." };
-    if (nameTaken(clean, token)) return { error: "That name is already taken." };
-    const existing = state.players[token];
-    if (existing) {
-      existing.name = clean;
-    } else {
-      state.players[token] = {
-        publicId: crypto.randomBytes(6).toString("hex"),
-        name: clean,
-        scores: {},
-        joinedAt: now(),
-      };
+    const mine = findByToken(token);
+    const sameName = findByName(clean);
+    if (sameName && sameName !== mine) {
+      if (sameName.token) return { error: "That name is already taken." };
+      if (mine) return { error: "That name is already taken." };
+      // Keep the spelling the admin typed.
+      sameName.token = token;
+      save();
+      return { player: publicView(sameName), claimed: true };
+    }
+    const player = mine || newPlayer(clean, token);
+    player.name = clean;
+    save();
+    return { player: publicView(player) };
+  }
+
+  // The admin adds players by name (no phone). Accepts several names split by
+  // commas or new lines; names already in the event are skipped.
+  function addPlayers(text) {
+    const names = String(text || "")
+      .split(/[\n,，、]+/)
+      .map((n) => cleanText(n, MAX_NAME_LENGTH))
+      .filter(Boolean);
+    if (names.length === 0) return { error: "Please enter your name." };
+    const added = [];
+    const skipped = [];
+    for (const name of names) {
+      if (findByName(name)) skipped.push(name);
+      else added.push(publicView(newPlayer(name, null)));
     }
     save();
-    return { player: publicView(state.players[token]) };
+    return { added, skipped };
+  }
+
+  // Lets a phone that was linked by mistake go back to name-only.
+  function unlinkPhone(publicId) {
+    const player = findByPublicId(publicId);
+    if (!player) return { error: "Player not found." };
+    const token = player.token;
+    player.token = null;
+    save();
+    return { removedToken: token };
   }
 
   function getByToken(token) {
-    const p = state.players[token];
+    const p = findByToken(token);
     return p ? publicView(p) : null;
   }
 
@@ -166,27 +208,28 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
   }
 
   function addPoints(publicId, gameId, points, reason, by = "admin") {
-    const found = findByPublicId(publicId);
-    if (!found) return { error: "Player not found." };
+    const player = findByPublicId(publicId);
+    if (!player) return { error: "Player not found." };
     if (!findGame(gameId)) return { error: "Game not found." };
     const n = Number(points);
     if (!Number.isInteger(n) || n === 0 || Math.abs(n) > MAX_POINTS_PER_CHANGE) {
       return { error: "Points must be a whole number (not 0)." };
     }
-    applyPoints(found.player, gameId, n, reason, by);
+    applyPoints(player, gameId, n, reason, by);
     save();
-    return { player: publicView(found.player) };
+    return { player: publicView(player) };
   }
 
   function renamePlayer(publicId, name) {
-    const found = findByPublicId(publicId);
-    if (!found) return { error: "Player not found." };
+    const player = findByPublicId(publicId);
+    if (!player) return { error: "Player not found." };
     const clean = cleanText(name, MAX_NAME_LENGTH);
     if (!clean) return { error: "Please enter your name." };
-    if (nameTaken(clean, found.token)) return { error: "That name is already taken." };
-    found.player.name = clean;
+    const other = findByName(clean);
+    if (other && other !== player) return { error: "That name is already taken." };
+    player.name = clean;
     save();
-    return { player: publicView(found.player) };
+    return { player: publicView(player) };
   }
 
   function renameGame(gameId, name) {
@@ -200,11 +243,11 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
   }
 
   function remove(publicId) {
-    const found = findByPublicId(publicId);
-    if (!found) return { error: "Player not found." };
-    delete state.players[found.token];
+    const player = findByPublicId(publicId);
+    if (!player) return { error: "Player not found." };
+    delete state.players[publicId];
     save();
-    return { removedToken: found.token };
+    return { removedToken: player.token };
   }
 
   function resetScores() {
@@ -217,7 +260,7 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
   }
 
   function removeAll() {
-    const tokens = Object.keys(state.players);
+    const tokens = Object.values(state.players).map((p) => p.token).filter(Boolean);
     state.players = {};
     state.history = [];
     state.plan = null;
@@ -290,14 +333,14 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
 
     const label = groupLabel(roundIndex, groupIndex);
     for (const [id, pts] of resultAwards(group, group.result)) {
-      const found = findByPublicId(id);
-      if (found) applyPoints(found.player, IMPOSTER_GAME_ID, -pts, `${label} undo`, "result");
+      const player = findByPublicId(id);
+      if (player) applyPoints(player, IMPOSTER_GAME_ID, -pts, `${label} undo`, "result");
     }
     group.result = winner === null ? null : { imposterId, winner };
     const why = winner === "imposter" ? `${label} imposter won` : `${label} group won`;
     for (const [id, pts] of resultAwards(group, group.result)) {
-      const found = findByPublicId(id);
-      if (found) applyPoints(found.player, IMPOSTER_GAME_ID, pts, why, "result");
+      const player = findByPublicId(id);
+      if (player) applyPoints(player, IMPOSTER_GAME_ID, pts, why, "result");
     }
     save();
     return {};
@@ -324,7 +367,7 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
   function recordGameResult(planId, roundIndex, groupIndex, imposterToken, winner) {
     const group = planGroup(planId, roundIndex, groupIndex);
     if (!group) return { error: "These groups have changed. Reload the admin page." };
-    const imposter = state.players[imposterToken];
+    const imposter = findByToken(imposterToken);
     if (!imposter || !group.members.includes(imposter.publicId)) {
       if (group.room) group.room.status = "unmatched";
       save();
@@ -338,8 +381,8 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
   }
 
   function nameOf(publicId) {
-    const found = findByPublicId(publicId);
-    return found ? found.player.name : null;
+    const player = findByPublicId(publicId);
+    return player ? player.name : null;
   }
 
   // The plan as shown to everyone: ids plus current names (a player removed
@@ -380,6 +423,8 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
 
   return {
     join,
+    addPlayers,
+    unlinkPhone,
     getByToken,
     addPoints,
     renamePlayer,

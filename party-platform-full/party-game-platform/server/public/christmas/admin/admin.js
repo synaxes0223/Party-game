@@ -86,6 +86,7 @@ $("admin-login-form").addEventListener("submit", (e) => {
 
 socket.on("xmas:admin-ok", () => {
   loggedIn = true;
+  if (!joinInfo) loadJoinInfo();
   $("admin-login").hidden = true;
   $("admin-main").hidden = false;
   $("admin-login-error").textContent = "";
@@ -153,7 +154,7 @@ function renderOverall() {
 
   const head = $("overall-head");
   head.innerHTML = "";
-  head.append(el("th", "", "#"), el("th", "", t("Name")));
+  head.append(el("th", "", "#"), el("th", "", t("Name")), el("th", "", t("Phone")));
   games.forEach((g, i) => {
     const th = el("th", "num", `${i + 1}. ${gameName(g)}`);
     th.setAttribute("data-no-i18n", "");
@@ -168,7 +169,13 @@ function renderOverall() {
     const row = el("tr");
     const name = el("td", "col-name", p.name);
     name.setAttribute("data-no-i18n", "");
-    row.append(el("td", "col-rank", String(p.rank)), name);
+    const phone = el("td");
+    phone.appendChild(
+      p.hasPhone
+        ? el("span", "phone-badge on", t("📱 Joined"))
+        : el("span", "phone-badge off", t("✏️ Name only"))
+    );
+    row.append(el("td", "col-rank", String(p.rank)), name, phone);
     for (const g of games) row.appendChild(el("td", "num", String(p.scores[g.id] || 0)));
     row.appendChild(el("td", "col-total", String(p.total)));
 
@@ -181,6 +188,15 @@ function renderOverall() {
           emit("xmas:admin-rename", { playerId: p.id, name: next });
         }
       }),
+      ...(p.hasPhone
+        ? [
+            button(t("Unlink phone"), "link-btn", () => {
+              if (confirm(t("Unlink {name}'s phone? Points stay; they (or someone else) can join with this name again.", { name: p.name }))) {
+                emit("xmas:admin-unlink-phone", { playerId: p.id });
+              }
+            }),
+          ]
+        : []),
       button(t("Remove"), "link-btn danger", () => {
         if (confirm(t("Remove {name} and their points?", { name: p.name }))) {
           emit("xmas:admin-remove", { playerId: p.id });
@@ -269,6 +285,9 @@ function renderPlan() {
   );
   $("btn-generate-plan").textContent = plan ? t("Remake groups") : t("Make groups");
   $("plan-empty").hidden = Boolean(plan);
+  const noPhone = players.filter((p) => !p.hasPhone).map((p) => p.name);
+  $("plan-no-phone").hidden = noPhone.length === 0;
+  $("plan-no-phone").textContent = t("Not joined on a phone yet (needed for this game): {names}", { names: noPhone.join(", ") });
   const tabs = $("plan-rounds");
   const box = $("plan-groups");
   tabs.innerHTML = "";
@@ -454,6 +473,88 @@ function renderHostPanel(visible) {
   }
 }
 
+// ---- joining: QR code and typed-in names ---------------------------------
+let joinInfo = null;
+
+async function loadJoinInfo() {
+  try {
+    const res = await fetch("/api/christmas-join-info");
+    joinInfo = await res.json();
+  } catch (err) {
+    joinInfo = null;
+  }
+  renderJoinInfo();
+}
+
+function renderJoinInfo() {
+  const url = (joinInfo && joinInfo.primaryUrl) || `${location.origin}/christmas/`;
+  for (const id of ["join-qr", "qr-overlay-code"]) {
+    $(id).innerHTML = joinInfo && joinInfo.qrSvg ? joinInfo.qrSvg : "";
+    // The server's SVG has a fixed size and no viewBox; give it one so it
+    // scales up for the full-screen view.
+    const svg = $(id).querySelector("svg");
+    if (svg && !svg.getAttribute("viewBox")) {
+      const w = svg.getAttribute("width") || "240";
+      const h = svg.getAttribute("height") || "240";
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      svg.removeAttribute("width");
+      svg.removeAttribute("height");
+    }
+  }
+  $("join-url").textContent = url;
+  $("qr-overlay-url").textContent = url;
+  const others = joinInfo && joinInfo.urls ? joinInfo.urls.slice(1) : [];
+  $("join-url-others").textContent = others.length
+    ? t("If the QR doesn't open, try: {urls}", { urls: others.join("  ·  ") })
+    : joinInfo && joinInfo.qrSvg
+      ? ""
+      : t("No network address found — connect this computer to Wi-Fi or a hotspot, then reload.");
+}
+
+function renderOverlayList() {
+  const list = $("qr-overlay-list");
+  list.innerHTML = "";
+  const joined = players.filter((p) => p.hasPhone).length;
+  $("qr-overlay-count").textContent = `${joined}/${players.length}`;
+  const sorted = players.slice().sort((a, b) => Number(b.hasPhone) - Number(a.hasPhone) || a.joinedAt - b.joinedAt);
+  for (const p of sorted) {
+    list.appendChild(el("li", p.hasPhone ? "" : "off", `${p.hasPhone ? "📱" : "⏳"} ${p.name}`));
+  }
+}
+
+$("btn-show-qr").addEventListener("click", () => {
+  renderOverlayList();
+  $("qr-overlay").hidden = false;
+  $("btn-close-qr").focus();
+  if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+});
+
+function closeOverlay() {
+  $("qr-overlay").hidden = true;
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  $("btn-show-qr").focus();
+}
+$("btn-close-qr").addEventListener("click", closeOverlay);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("qr-overlay").hidden) closeOverlay();
+});
+
+$("add-players-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const names = $("add-players-input").value;
+  if (!names.trim()) return;
+  emit("xmas:admin-add-players", { names });
+});
+
+socket.on("xmas:admin-players-added", ({ added, skipped }) => {
+  $("add-players-input").value = "";
+  let msg = t("Added {n}.", { n: added });
+  if (skipped.length) msg += " " + t("Already in the list: {names}", { names: skipped.join(", ") });
+  $("add-players-status").textContent = msg;
+});
+
 // ---- history --------------------------------------------------------------
 function renderHistory() {
   const list = $("admin-history");
@@ -492,6 +593,8 @@ function render() {
   renderTabs();
   const game = games.find((g) => g.id === activeTab);
   $("tab-overall").hidden = Boolean(game);
+  $("join-panel").hidden = Boolean(game);
+  if (!$("qr-overlay").hidden) renderOverlayList();
   $("tab-game").hidden = !game;
   $("plan-panel").hidden = !(game && game.kind === "imposter");
   if (game) renderGame(game);

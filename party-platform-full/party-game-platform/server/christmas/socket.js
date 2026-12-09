@@ -87,6 +87,16 @@ function attachChristmas(io, store) {
     adminAction("xmas:admin-add-points", ({ playerId, gameId, points, reason }) =>
       store.addPoints(playerId, gameId, points, reason)
     );
+    adminAction("xmas:admin-add-players", ({ names }) => {
+      const result = store.addPlayers(names);
+      if (!result.error) socket.emit("xmas:admin-players-added", { added: result.added.length, skipped: result.skipped });
+      return result;
+    });
+    adminAction("xmas:admin-unlink-phone", ({ playerId }) => {
+      const result = store.unlinkPhone(playerId);
+      if (!result.error && result.removedToken) nsp.to(result.removedToken).emit("xmas:me", { player: null });
+      return result;
+    });
     adminAction("xmas:admin-rename-game", ({ gameId, name }) => store.renameGame(gameId, name));
     adminAction("xmas:admin-generate-plan", () => store.generatePlan());
     adminAction("xmas:admin-clear-plan", () => store.clearPlan());
@@ -101,7 +111,7 @@ function attachChristmas(io, store) {
     adminAction("xmas:admin-rename", ({ playerId, name }) => store.renamePlayer(playerId, name));
     adminAction("xmas:admin-remove", ({ playerId }) => {
       const result = store.remove(playerId);
-      if (!result.error) nsp.to(result.removedToken).emit("xmas:me", { player: null });
+      if (!result.error && result.removedToken) nsp.to(result.removedToken).emit("xmas:me", { player: null });
       return result;
     });
     adminAction("xmas:admin-reset-scores", () => store.resetScores());

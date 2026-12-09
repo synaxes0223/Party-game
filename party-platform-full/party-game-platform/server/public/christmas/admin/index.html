@@ -29,6 +29,27 @@
       <nav id="admin-tabs" class="admin-tabs" role="tablist" aria-label="Scoreboards"></nav>
       <p id="admin-error" class="xmas-error" role="alert"></p>
 
+      <!-- Getting people in: QR for phones, or type names in -->
+      <section id="join-panel" class="xmas-panel join-panel">
+        <div class="join-qr-box">
+          <h2>📱 Scan to join</h2>
+          <div id="join-qr" class="join-qr" aria-label="QR code for the Christmas page"></div>
+          <p id="join-url" class="join-url" data-no-i18n></p>
+          <p id="join-url-others" class="hint join-url-others"></p>
+          <button type="button" id="btn-show-qr" class="xmas-btn">🖥️ Show full screen</button>
+        </div>
+        <div class="join-add-box">
+          <h2>➕ Add players</h2>
+          <p class="hint">Type names here to score people without a phone. Separate several names with commas or new lines. If someone later scans and joins with the same name, their phone links to that player and keeps the points.</p>
+          <form id="add-players-form">
+            <label for="add-players-input" class="visually-hidden">Player names</label>
+            <textarea id="add-players-input" class="xmas-input add-players-input" rows="3" placeholder="e.g. Ann, Bob, Cindy"></textarea>
+            <button type="submit" class="xmas-btn">Add</button>
+          </form>
+          <p id="add-players-status" class="hint" role="status"></p>
+        </div>
+      </section>
+
       <!-- Overall: totals across all games -->
       <section id="tab-overall" class="xmas-panel admin-tab-panel" role="tabpanel">
         <h2>🏆 Overall <span id="admin-count" class="admin-count"></span></h2>
@@ -73,6 +94,7 @@
         </div>
         <p class="hint">Splits everyone into groups of about 4 for 5 rounds, mixing people so everyone plays with as many different people as possible. Each group needs its own host screen; players join with the room code shown there.</p>
         <p id="plan-empty" class="hint">No groups yet.</p>
+        <p id="plan-no-phone" class="xmas-error" hidden></p>
         <div id="plan-rounds" class="plan-round-tabs" role="tablist" aria-label="Rounds"></div>
         <div id="plan-groups" class="plan-groups"></div>
         <p id="plan-points-rule" class="hint plan-rule"></p>
@@ -102,6 +124,21 @@
           <button type="button" id="btn-remove-all" class="admin-btn-danger">Remove all players</button>
         </div>
       </section>
+    </div>
+
+    <!-- Full-screen join view for a TV / laptop -->
+    <div id="qr-overlay" class="qr-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="qr-overlay-title">
+      <button type="button" id="btn-close-qr" class="qr-overlay-close" aria-label="Close">✕</button>
+      <div class="qr-overlay-main">
+        <p class="xmas-kicker">🎄 Merry Christmas 🎄</p>
+        <h2 id="qr-overlay-title">Scan to join the Christmas games!</h2>
+        <div id="qr-overlay-code" class="qr-overlay-code"></div>
+        <p id="qr-overlay-url" class="qr-overlay-url" data-no-i18n></p>
+      </div>
+      <div class="qr-overlay-side">
+        <h3><span>Joined</span> <span id="qr-overlay-count"></span></h3>
+        <ul id="qr-overlay-list" class="qr-overlay-list" data-no-i18n></ul>
+      </div>
     </div>
 
     <footer class="xmas-footer">

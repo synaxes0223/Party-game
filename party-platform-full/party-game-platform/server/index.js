@@ -61,6 +61,15 @@ app.get("/api/join-info", (req, res) => {
   res.json({ ...info, qrSvg: lanInfo.buildQrSvg(info.primaryJoinUrl) });
 });
 
+// The Christmas page's join link and QR code, for the admin page to show so
+// guests can scan their way in.
+app.get("/api/christmas-join-info", (req, res) => {
+  const { joinUrls } = lanInfo.buildJoinInfo(lanInfo.getLanAddresses(), PORT);
+  const urls = joinUrls.map((u) => u.replace(/\/player\/?$/, "/christmas/"));
+  const primary = urls[0] || null;
+  res.json({ urls, primaryUrl: primary, qrSvg: primary ? lanInfo.buildQrSvg(primary) : null });
+});
+
 const uploadStorage = multer.diskStorage({
   destination: UPLOADS_DIR,
   filename: (req, file, cb) => {

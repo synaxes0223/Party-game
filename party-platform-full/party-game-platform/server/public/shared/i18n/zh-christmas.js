@@ -141,6 +141,34 @@ i18n.add({
     "卧底不在这一组的名单里，所以没有自动加分。请手动记录。",
 });
 
+i18n.add({
+  "Enter your name to take part. If the host already added you, type the same name. Your points from every game add up here.":
+    "输入名字就能参加。如果主持人已经帮你加了名字，输入一样的名字就行。每个游戏的积分都会加在这里。",
+  "📱 Scan to join": "📱 扫码加入",
+  "QR code for the Christmas page": "圣诞页面的二维码",
+  "🖥️ Show full screen": "🖥️ 全屏显示",
+  "➕ Add players": "➕ 添加玩家",
+  "Type names here to score people without a phone. Separate several names with commas or new lines. If someone later scans and joins with the same name, their phone links to that player and keeps the points.":
+    "在这里输入名字，没有用手机的人也能计分。多个名字用逗号或换行分开。之后如果有人扫码用同一个名字加入，他的手机会连到这位玩家，积分会保留。",
+  "Player names": "玩家名字",
+  "e.g. Ann, Bob, Cindy": "例如：小明, 小红, Ann",
+  Add: "添加",
+  "Added {n}.": "已添加 {n} 人。",
+  "Already in the list: {names}": "已经在名单里：{names}",
+  Phone: "手机",
+  "📱 Joined": "📱 已用手机加入",
+  "✏️ Name only": "✏️ 只有名字",
+  "Unlink phone": "解除手机",
+  "Unlink {name}'s phone? Points stay; they (or someone else) can join with this name again.":
+    "要解除 {name} 的手机吗？积分会保留，之后可以再用这个名字加入。",
+  "If the QR doesn't open, try: {urls}": "如果扫码打不开，试试：{urls}",
+  "No network address found — connect this computer to Wi-Fi or a hotspot, then reload.":
+    "找不到网络地址——请把这台电脑连上 Wi-Fi 或热点，然后重新载入。",
+  "Scan to join the Christmas games!": "扫码加入圣诞游戏！",
+  Joined: "已加入",
+  "Not joined on a phone yet (needed for this game): {names}": "还没用手机加入（这个游戏需要手机）：{names}",
+});
+
 // Notes the server writes on Find the Imposter results, e.g. "R1 A group won".
 i18n.addPatterns([
   [/^R(\d+) ([A-Z]) group won$/, "第 $1 回合 $2 组：平民赢"],

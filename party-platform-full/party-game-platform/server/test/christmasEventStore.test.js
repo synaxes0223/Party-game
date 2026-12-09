@@ -192,3 +192,40 @@ test("a hosted game's result is recorded by session token, once per group link",
   assert.strictEqual(store.getPlan().rounds[0].groups[0].room.status, "unmatched");
   assert.strictEqual(g2(imp), IMPOSTER_WIN_POINTS);
 });
+
+test("admin adds players by name; a phone joining with that name claims the player and keeps points", () => {
+  const store = createStore();
+  const res = store.addPlayers("Ann, Bob\nCindy，Ann");
+  assert.strictEqual(res.added.length, 3);
+  assert.deepStrictEqual(res.skipped, ["Ann"]);
+  const ann = store.leaderboard().find((p) => p.name === "Ann");
+  assert.strictEqual(ann.hasPhone, false);
+  store.addPoints(ann.id, "g1", 5);
+
+  const claimed = store.join("token-aaaaaaaa", "ann");
+  assert.strictEqual(claimed.claimed, true);
+  assert.strictEqual(claimed.player.id, ann.id);
+  assert.strictEqual(claimed.player.scores.g1, 5);
+  assert.strictEqual(claimed.player.name, "Ann", "keeps the admin's spelling");
+  assert.strictEqual(store.getByToken("token-aaaaaaaa").hasPhone, true);
+
+  assert.ok(store.join("token-bbbbbbbb", "Ann").error, "a claimed name can't be taken by another phone");
+  assert.ok(store.join("token-aaaaaaaa", "Bob").error, "a phone can't swap onto another player");
+  assert.strictEqual(store.leaderboard().length, 3);
+});
+
+test("unlinkPhone turns a player back to name-only so another phone can claim it", () => {
+  const store = createStore();
+  const { player } = store.join("token-aaaaaaaa", "Ann");
+  assert.strictEqual(store.unlinkPhone(player.id).removedToken, "token-aaaaaaaa");
+  assert.strictEqual(store.getByToken("token-aaaaaaaa"), null);
+  assert.strictEqual(store.join("token-bbbbbbbb", "Ann").player.id, player.id);
+});
+
+test("players added without a phone can be grouped and scored; their result can't be auto-read", () => {
+  const store = createStore();
+  store.addPlayers("A,B,C,D");
+  const plan = store.generatePlan().plan;
+  assert.strictEqual(plan.rounds[0].groups[0].members.length, 4);
+  assert.ok(store.recordGameResult(plan.id, 0, 0, "token-nobody00", "crew").error);
+});
