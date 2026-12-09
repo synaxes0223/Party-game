@@ -355,10 +355,15 @@ socket.on("game:avalon-state", (state) => {
       const btn = document.createElement("button");
       btn.className = "vote-btn";
       btn.textContent = p.nickname;
+      btn.setAttribute("aria-pressed", "false");
       btn.addEventListener("click", () => {
         avalonAssassinTarget = p.id;
-        document.querySelectorAll("#avalon-assassin-picker .vote-btn").forEach((b) => b.classList.remove("selected"));
+        document.querySelectorAll("#avalon-assassin-picker .vote-btn").forEach((b) => {
+          b.classList.remove("selected");
+          b.setAttribute("aria-pressed", "false");
+        });
         btn.classList.add("selected");
+        btn.setAttribute("aria-pressed", "true");
         confirmBtn.disabled = false;
       });
       picker.appendChild(btn);
@@ -471,10 +476,15 @@ function renderWwtVoteOptions() {
     const btn = document.createElement("button");
     btn.className = "vote-btn";
     btn.textContent = p.nickname;
+    btn.setAttribute("aria-pressed", "false");
     btn.addEventListener("click", () => {
       wwtSelectedVote = p.id;
-      document.querySelectorAll("#wwt-vote-list .vote-btn").forEach((b) => b.classList.remove("selected"));
+      document.querySelectorAll("#wwt-vote-list .vote-btn").forEach((b) => {
+        b.classList.remove("selected");
+        b.setAttribute("aria-pressed", "false");
+      });
       btn.classList.add("selected");
+      btn.setAttribute("aria-pressed", "true");
       document.getElementById("btn-wwt-confirm-vote").disabled = false;
     });
     container.appendChild(btn);
@@ -525,6 +535,7 @@ socket.on("game:prompt", ({ text, playerCount }) => {
   updateXpStepperEnabled();
   document.querySelectorAll(".yesno-btn").forEach((b) => {
     b.classList.remove("selected");
+    b.setAttribute("aria-pressed", "false");
     b.disabled = false;
   });
   showScreen("xpAnswering");
@@ -537,14 +548,18 @@ function updateXpSubmitEnabled() {
 document.getElementById("btn-xp-yes").addEventListener("click", () => {
   xpAnswer = true;
   document.getElementById("btn-xp-yes").classList.add("selected");
+  document.getElementById("btn-xp-yes").setAttribute("aria-pressed", "true");
   document.getElementById("btn-xp-no").classList.remove("selected");
+  document.getElementById("btn-xp-no").setAttribute("aria-pressed", "false");
   updateXpSubmitEnabled();
 });
 
 document.getElementById("btn-xp-no").addEventListener("click", () => {
   xpAnswer = false;
   document.getElementById("btn-xp-no").classList.add("selected");
+  document.getElementById("btn-xp-no").setAttribute("aria-pressed", "true");
   document.getElementById("btn-xp-yes").classList.remove("selected");
+  document.getElementById("btn-xp-yes").setAttribute("aria-pressed", "false");
   updateXpSubmitEnabled();
 });
 
@@ -893,6 +908,7 @@ function renderVoteOptions(players) {
     const btn = document.createElement("button");
     btn.className = "vote-btn";
     btn.textContent = p.nickname;
+    btn.setAttribute("aria-pressed", "false");
     btn.addEventListener("click", () => selectVoteTarget(p.id, btn));
     container.appendChild(btn);
   });
@@ -900,6 +916,7 @@ function renderVoteOptions(players) {
   const skipBtn = document.createElement("button");
   skipBtn.className = "vote-btn";
   skipBtn.textContent = t("Skip — no vote this round");
+  skipBtn.setAttribute("aria-pressed", "false");
   skipBtn.addEventListener("click", () => selectVoteTarget("skip", skipBtn));
   container.appendChild(skipBtn);
 }
@@ -907,7 +924,10 @@ function renderVoteOptions(players) {
 function selectVoteTarget(targetId, btnEl) {
   selectedVoteTarget = targetId;
   document.querySelectorAll(".vote-btn").forEach((b) => b.classList.remove("selected"));
+  // Scope aria-pressed to this list so Avalon/BotC submit-on-tap buttons stay untouched.
+  btnEl.parentElement.querySelectorAll(".vote-btn").forEach((b) => b.setAttribute("aria-pressed", "false"));
   btnEl.classList.add("selected");
+  btnEl.setAttribute("aria-pressed", "true");
   document.getElementById("btn-confirm-vote").disabled = false;
 }
 
