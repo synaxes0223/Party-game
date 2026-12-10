@@ -83,7 +83,12 @@ function createStore({ filePath, now = () => Date.now() } = {}) {
     const clean = cleanName(name);
     if (!clean) return { error: "Please enter your name." };
     const existing = state.players[token];
-    if (nameTaken(clean, token)) return { error: "That name is already taken." };
+    if (nameTaken(clean, token)) {
+      return {
+        error:
+          "That name is already taken. Already joined on another phone or browser? Join with another name and ask the host to merge the two.",
+      };
+    }
     if (existing) {
       existing.name = clean;
     } else {
@@ -133,6 +138,36 @@ function createStore({ filePath, now = () => Date.now() } = {}) {
     found.player.name = clean;
     save();
     return { player: publicView(found.player) };
+  }
+
+  // A guest who opened the page in another browser or on another phone has
+  // a new token, so they join again under a temporary name. Merging moves
+  // the old entry's points and name onto that new entry (the device they
+  // use now) and drops the old one.
+  function merge(fromPublicId, intoPublicId) {
+    if (fromPublicId === intoPublicId) return { error: "Pick two different players." };
+    const from = findByPublicId(fromPublicId);
+    const into = findByPublicId(intoPublicId);
+    if (!from || !into) return { error: "Player not found." };
+    const moved = from.player.score;
+    into.player.score += moved;
+    into.player.name = from.player.name;
+    into.player.joinedAt = Math.min(into.player.joinedAt, from.player.joinedAt);
+    delete state.players[from.token];
+    if (moved !== 0) {
+      state.history.unshift({
+        at: now(),
+        playerId: intoPublicId,
+        name: into.player.name,
+        points: moved,
+        reason: "Merged from another device",
+        kind: "merge", // lets the admin page translate the reason
+        by: "admin",
+      });
+      state.history.length = Math.min(state.history.length, HISTORY_LIMIT);
+    }
+    save();
+    return { player: publicView(into.player), removedToken: from.token };
   }
 
   function remove(publicId) {
@@ -185,6 +220,7 @@ function createStore({ filePath, now = () => Date.now() } = {}) {
     getByToken,
     addPoints,
     rename,
+    merge,
     remove,
     resetScores,
     removeAll,

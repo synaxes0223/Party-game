@@ -104,3 +104,37 @@ test("a corrupt save file is set aside instead of crashing", () => {
   assert.strictEqual(store.leaderboard().length, 0);
   assert.ok(fs.readdirSync(path.dirname(file)).some((f) => f.includes(".corrupt-")));
 });
+
+test("merge moves points and name onto the newer device and drops the old entry", () => {
+  const store = createStore();
+  const old = store.join("token-oldphone1", "Alice").player;
+  store.addPoints(old.id, 7, "won");
+  const fresh = store.join("token-newphone1", "Alice 2").player;
+  store.addPoints(fresh.id, 2);
+
+  const result = store.merge(old.id, fresh.id);
+  assert.strictEqual(result.removedToken, "token-oldphone1");
+  assert.strictEqual(result.player.name, "Alice");
+  assert.strictEqual(result.player.score, 9);
+  assert.strictEqual(store.getByToken("token-oldphone1"), null);
+  assert.strictEqual(store.getByToken("token-newphone1").score, 9);
+  assert.strictEqual(store.leaderboard().length, 1);
+  assert.strictEqual(store.history()[0].points, 7);
+
+  assert.ok(store.merge(fresh.id, fresh.id).error);
+  assert.ok(store.merge("nope", fresh.id).error);
+});
+
+test("merge survives a restart", () => {
+  const file = tmpFile();
+  const store = createStore({ filePath: file });
+  const a = store.join("token-oldphone1", "Bob").player;
+  store.addPoints(a.id, 4);
+  const b = store.join("token-newphone1", "Bob2").player;
+  store.merge(a.id, b.id);
+  const reloaded = createStore({ filePath: file });
+  assert.deepStrictEqual(
+    reloaded.leaderboard().map((p) => [p.name, p.score]),
+    [["Bob", 4]]
+  );
+});

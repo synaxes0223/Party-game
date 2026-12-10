@@ -95,6 +95,12 @@ function attachChristmas(io, store) {
       if (!result.error) nsp.to(result.removedToken).emit("xmas:me", { player: null });
       return result;
     });
+    // The old entry's device is sent back to the join form, like a removal.
+    adminAction("xmas:admin-merge", ({ fromId, intoId }) => {
+      const result = store.merge(fromId, intoId);
+      if (!result.error) nsp.to(result.removedToken).emit("xmas:me", { player: null });
+      return result;
+    });
     adminAction("xmas:admin-reset-scores", () => store.resetScores());
     adminAction("xmas:admin-remove-all", () => {
       for (const token of store.removeAll()) nsp.to(token).emit("xmas:me", { player: null });

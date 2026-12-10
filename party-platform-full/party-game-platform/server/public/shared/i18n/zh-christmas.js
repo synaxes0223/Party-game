@@ -23,6 +23,10 @@ i18n.add({
   // ---- server messages ----
   "Please enter your name.": "请输入你的名字。",
   "That name is already taken.": "这个名字已经有人用了。",
+  "That name is already taken. Already joined on another phone or browser? Join with another name and ask the host to merge the two.":
+    "这个名字已经有人用了。如果是你之前在别的手机或浏览器上参加过，请先换个名字参加，再请主持人帮你合并积分。",
+  "Pick two different players.": "请选择两位不同的玩家。",
+  "Merged from another device": "从另一台设备合并过来",
   "Player not found.": "找不到这位玩家。",
   "Points must be a whole number (not 0).": "积分必须是整数（不能是 0）。",
   "Wrong password.": "密码错误。",
@@ -57,6 +61,12 @@ i18n.add({
   "Custom points for {name}": "给 {name} 自定积分",
   Give: "确定",
   Rename: "改名",
+  "Merge…": "合并…",
+  "{name} is someone who already joined on another phone or browser? Type their old name to move those points here:":
+    "{name} 之前在别的手机或浏览器上参加过？输入 TA 原来的名字，把那边的积分转到这里：",
+  "No other player is called {name}.": "没有别的玩家叫 {name}。",
+  "Move {old}'s {score} points onto {name}, rename them {old}, and remove the old entry?":
+    "把 {old} 的 {score} 分转给 {name}，改名为 {old}，并删除旧记录？",
   Remove: "移除",
   "New name for {name}:": "{name} 的新名字：",
   "Remove {name} and their points?": "确定要移除 {name} 和 TA 的积分吗？",

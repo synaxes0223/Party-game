@@ -117,6 +117,10 @@ A separate festive page for a Christmas party, with its own points table.
 - **Password**: set `CHRISTMAS_ADMIN_PASSWORD=...` before starting the server,
   or leave it unset and a 6-digit password is generated once and printed in
   the server window at every start.
+- A guest who opens the page in another browser or on another phone is a
+  new device, so their old name shows as taken. They join with another name
+  (e.g. "Alice 2"); on that row the admin taps **Merge…** and types the old
+  name, which moves the old points and name onto the new device.
 - Players and points are saved to `server/data/christmas.json`, so restarting
   the server keeps the scores. Delete that file to start a fresh event.
 

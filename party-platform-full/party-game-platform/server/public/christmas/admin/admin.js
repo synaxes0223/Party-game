@@ -155,6 +155,32 @@ function renderPlayers() {
       })
     );
     menuBox.appendChild(
+      makeBtn(t("Merge…"), "link-btn", () => {
+        const typed = prompt(
+          t("{name} is someone who already joined on another phone or browser? Type their old name to move those points here:", { name: p.name })
+        );
+        if (!typed || !typed.trim()) return;
+        const wanted = typed.trim().toLowerCase();
+        const from = players.find((o) => o.id !== p.id && o.name.toLowerCase() === wanted);
+        if (!from) {
+          $("admin-error").textContent = t("No other player is called {name}.", { name: typed.trim() });
+          return;
+        }
+        if (
+          confirm(
+            t("Move {old}'s {score} points onto {name}, rename them {old}, and remove the old entry?", {
+              old: from.name,
+              score: from.score,
+              name: p.name,
+            })
+          )
+        ) {
+          $("admin-error").textContent = "";
+          socket.emit("xmas:admin-merge", { fromId: from.id, intoId: p.id });
+        }
+      })
+    );
+    menuBox.appendChild(
       makeBtn(t("Remove"), "link-btn danger", () => {
         if (confirm(t("Remove {name} and their points?", { name: p.name }))) {
           socket.emit("xmas:admin-remove", { playerId: p.id });
@@ -183,7 +209,10 @@ function renderHistory() {
     const what = document.createElement("span");
     what.className = "h-what";
     what.setAttribute("data-no-i18n", "");
-    what.textContent = h.reason ? `${h.name} — ${h.reason}` : h.name;
+    // Admin-typed reasons are shown as typed; only the server's own merge
+    // note is translated.
+    const reason = h.kind === "merge" ? t(h.reason) : h.reason;
+    what.textContent = reason ? `${h.name} — ${reason}` : h.name;
     li.append(time, pts, what);
     list.appendChild(li);
   }
@@ -203,4 +232,5 @@ $("btn-remove-all").addEventListener("click", () => {
 
 window.addEventListener("i18n:change", () => {
   if (loggedIn) renderPlayers();
+  renderHistory();
 });
