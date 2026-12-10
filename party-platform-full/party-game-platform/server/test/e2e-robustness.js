@@ -9,7 +9,10 @@
 //   - other rooms keep working afterwards;
 //   - a host who drops mid-game and comes back (WiFi blip or reload) keeps
 //     the room: players are told the host is away and back, rejoiners see
-//     the notice too, and the reclaimed host learns a game is still open.
+//     the notice too, and the reclaimed host learns a game is still open;
+//   - a Slip-Up player whose phone drops mid-game keeps their seat and
+//     entry (the room used to stay "lobby", so the seat was deleted and
+//     every view then carried an entry-less row), and strangers cannot join.
 // Run with:
 //   node test/e2e-robustness.js
 
@@ -155,6 +158,46 @@ async function scenarioHostDropsMidGame() {
   [host, lateAgain, ...players].forEach((s) => s.close());
 }
 
+async function scenarioSlipUpDropKeepsSeat() {
+  const { host, roomCode } = await createRoom();
+  const tokens = [nextToken(), nextToken(), nextToken()];
+  const players = [];
+  for (const [i, token] of tokens.entries()) {
+    const p = await connect();
+    p.emit("player:join-room", { code: roomCode, nickname: `S${i}`, token });
+    await once(p, "player:joined");
+    players.push(p);
+  }
+  host.emit("host:select-game", { code: roomCode, gameId: "slip-up" });
+  const views = players.map((p) => once(p, "game:your-view"));
+  host.emit("host:start-game", { code: roomCode, excludedIds: [], customEntries: [] });
+  await Promise.all(views);
+
+  players[0].close();
+  await sleep(200);
+
+  const stranger = await connect();
+  const refused = once(stranger, "player:join-error");
+  stranger.emit("player:join-room", { code: roomCode, nickname: "Stranger", token: nextToken() });
+  await refused;
+
+  const back = await connect();
+  const view = once(back, "game:your-view");
+  back.emit("player:join-room", { code: roomCode, nickname: "S0", token: tokens[0] });
+  await once(back, "player:rejoined");
+  const { others } = await view;
+  assertTrue(others.length === 2, "the returning player should still see both others");
+  assertTrue(others.every((o) => o.entry && o.entry.text), "every row should carry an entry");
+
+  const referee = once(host, "game:referee-view");
+  host.emit("host:mark-caught", { code: roomCode, targetPlayerId: tokens[0] });
+  const { players: rows } = await referee;
+  assertTrue(rows.length === 3 && rows.every((r) => r.entry), "the referee should still see all 3 dealt players");
+  console.log("  PASS — a Slip-Up player who drops mid-game keeps their seat; strangers cannot join");
+
+  [host, stranger, back, players[1], players[2]].forEach((s) => s.close());
+}
+
 async function main() {
   process.env.PORT = String(PORT);
   require(path.join(__dirname, "..", "index.js"));
@@ -164,6 +207,7 @@ async function main() {
     await scenarioSwitchGameMidGame();
     await scenarioEmptyPayloads();
     await scenarioHostDropsMidGame();
+    await scenarioSlipUpDropKeepsSeat();
     console.log("\nALL ROBUSTNESS E2E SCENARIOS PASSED");
     process.exit(0);
   } catch (err) {
