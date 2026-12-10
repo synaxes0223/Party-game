@@ -6,7 +6,10 @@
 //     not read the Avalon state (this used to crash the whole server);
 //   - events sent with no payload at all, on the main and /christmas
 //     namespaces;
-//   - other rooms keep working afterwards.
+//   - other rooms keep working afterwards;
+//   - a host who drops mid-game and comes back (WiFi blip or reload) keeps
+//     the room: players are told the host is away and back, rejoiners see
+//     the notice too, and the reclaimed host learns a game is still open.
 // Run with:
 //   node test/e2e-robustness.js
 
@@ -106,6 +109,52 @@ async function scenarioEmptyPayloads() {
   [host, player, xmas, other.host].forEach((s) => s.close());
 }
 
+async function scenarioHostDropsMidGame() {
+  const hostToken = nextToken();
+  let host = await connect();
+  host.emit("host:create-room", { token: hostToken });
+  const { room } = await once(host, "host:room-created");
+  const roomCode = room.code;
+  const players = [];
+  for (const name of ["W", "X", "Y"]) players.push(await joinPlayer(roomCode, name));
+  const lateToken = nextToken();
+  const late = await connect();
+  late.emit("player:join-room", { code: roomCode, nickname: "Late", token: lateToken });
+  await once(late, "player:joined");
+  host.emit("host:select-game", { code: roomCode, gameId: "word-wolf" });
+  host.emit("host:select-auto-pair", { code: roomCode });
+  await sleep(200);
+
+  const away = players.map((p) => once(p, "room:host-disconnected"));
+  host.close();
+  await Promise.all(away);
+
+  // A player whose phone reconnects while the host is away is told so too.
+  late.close();
+  await sleep(100);
+  const lateAgain = await connect();
+  const lateNotice = once(lateAgain, "room:host-disconnected");
+  lateAgain.emit("player:join-room", { code: roomCode, nickname: "Late", token: lateToken });
+  await lateNotice;
+
+  const back = players.map((p) => once(p, "room:host-reconnected"));
+  host = await connect();
+  const reclaimed = once(host, "host:room-reclaimed");
+  host.emit("host:reclaim-room", { code: roomCode, token: hostToken });
+  const info = await reclaimed;
+  await Promise.all(back);
+  assertTrue(info.gameId === "word-wolf", "reclaimed host should learn the selected game");
+  assertTrue(info.gameInProgress === true, "reclaimed host should learn a game is still open");
+
+  // The game carries on: the host can still reveal the words.
+  const words = players.map((p) => once(p, "game:reveal-word"));
+  host.emit("host:reveal-words", { code: roomCode });
+  await Promise.all(words);
+  console.log("  PASS — a host drop keeps the room and the game; players are told away/back");
+
+  [host, lateAgain, ...players].forEach((s) => s.close());
+}
+
 async function main() {
   process.env.PORT = String(PORT);
   require(path.join(__dirname, "..", "index.js"));
@@ -114,6 +163,7 @@ async function main() {
   try {
     await scenarioSwitchGameMidGame();
     await scenarioEmptyPayloads();
+    await scenarioHostDropsMidGame();
     console.log("\nALL ROBUSTNESS E2E SCENARIOS PASSED");
     process.exit(0);
   } catch (err) {

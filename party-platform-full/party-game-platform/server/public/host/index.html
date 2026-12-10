@@ -17,6 +17,11 @@
     </section>
 
     <section id="screen-lobby" class="screen">
+      <div id="lobby-game-running" class="game-running-notice" role="status" hidden>
+        <p id="lobby-game-running-text"></p>
+        <button type="button" id="btn-end-running-game" class="btn-secondary">End that game and bring everyone back to the lobby</button>
+      </div>
+
       <div class="room-code-box">
         <span class="label">Room Code</span>
         <span id="room-code" class="room-code" data-no-i18n>----</span>

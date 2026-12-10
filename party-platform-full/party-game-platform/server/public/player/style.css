@@ -389,3 +389,18 @@ h2 { font-size: 1.3rem; margin: 24px 0 12px; }
   outline: 2px solid #ff5fa2;
   outline-offset: 2px;
 }
+
+/* Shown while the host is disconnected; the game carries on underneath. */
+.host-offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f5c542;
+  color: #1a1030;
+  font-weight: 600;
+  text-align: center;
+}
+.host-offline-banner[hidden] { display: none; }

@@ -1094,15 +1094,15 @@ socket.on("room:reset", ({ room }) => {
   showScreen("waiting");
 });
 
+// The room outlives a host disconnect (a WiFi blip or a reloaded host page
+// reclaims it), so a lost host only shows a notice: the player keeps their
+// seat and screen, and the notice goes when the host is back.
 socket.on("room:host-disconnected", () => {
-  // The room is gone: forget it so a later tab switch or socket reconnect
-  // doesn't silently re-emit player:join-room and overwrite this message.
-  roomCode = null;
-  localStorage.removeItem("partyGameSession");
-  document.getElementById("join-error").textContent = t("Host disconnected. The room has closed.");
-  document.getElementById("btn-wheel-submit-toggle").style.display = "none";
-  document.getElementById("wheel-submit-panel").classList.add("hidden");
-  showScreen("join");
+  document.getElementById("host-offline-banner").hidden = false;
+});
+
+socket.on("room:host-reconnected", () => {
+  document.getElementById("host-offline-banner").hidden = true;
 });
 
 // ---- Slip-Up ----

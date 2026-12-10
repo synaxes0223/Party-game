@@ -171,6 +171,9 @@ io.on("connection", (socket) => {
       room: roomService.publicRoomView(room),
       games: gameRegistry.listGames(),
       gameId: room.gameId,
+      // A reloaded host page cannot rebuild a running game's screen, so it
+      // needs to know one is running to offer a way out.
+      gameInProgress: Boolean(room.gameId && room.gameState),
     });
     io.in(room.code).emit("room:host-reconnected", {});
   });
@@ -192,6 +195,9 @@ io.on("connection", (socket) => {
       room: roomService.publicRoomView(room),
     });
     socket.emit("wheel:list-updated", { items: room.punishmentWheel.items });
+    // Someone (re)joining while the host is away should see the same
+    // "waiting for the host" notice as everyone else.
+    if (!room.hostConnected) socket.emit("room:host-disconnected", {});
 
     // A returning player has lost every private message the game sent them,
     // so let the game module re-send whatever that player is entitled to see.

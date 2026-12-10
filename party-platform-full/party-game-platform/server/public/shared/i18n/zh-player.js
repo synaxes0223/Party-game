@@ -5,6 +5,9 @@
 // Shared terms (game names, roles, teams, common buttons) live in
 // zh-common.js — reuse those, don't redefine them here.
 i18n.add({
+  // ---- host connection notice ----
+  "📡 The host lost connection. Waiting for them to come back…": "📡 主持人连接中断，正在等待重连…",
+
   // ---- index.html: page / join ----
   "Join Party Game": "加入派对游戏",
   "🎉 Join the Party": "🎉 加入派对",
@@ -197,5 +200,4 @@ i18n.add({
 
   // ---- join / connection ----
   "Enter both room code and your name.": "请输入房间号和你的名字。",
-  "Host disconnected. The room has closed.": "主持人断线了，房间已关闭。",
 });

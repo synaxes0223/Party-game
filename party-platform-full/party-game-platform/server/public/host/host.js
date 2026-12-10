@@ -147,14 +147,42 @@ socket.on("host:room-updated", ({ room }) => {
   renderPlayers(room.players);
 });
 
-socket.on("host:room-reclaimed", ({ room, games }) => {
+socket.on("host:room-reclaimed", ({ room, games, gameId, gameInProgress }) => {
+  // A socket reconnect (WiFi blip, laptop woke up) on a page that is still
+  // showing this room's game: keep that screen instead of jumping to the
+  // lobby in the middle of a round.
+  const activeId = (document.querySelector(".screen.active") || {}).id;
+  const stayOnScreen = roomCode === room.code && activeId !== "screen-start" && activeId !== "screen-lobby";
   roomCode = room.code;
   document.getElementById("room-code").textContent = room.code;
   renderJoinInfo();
   gamesById = Object.fromEntries(games.map((g) => [g.id, g]));
   renderGameList(games);
   renderPlayers(room.players);
+  if (stayOnScreen) return;
   showScreen("lobby");
+  // A reloaded page cannot rebuild a running game's screen (Blood on the
+  // Clocktower can, and does so itself), so say a game is still open and
+  // offer to end it rather than leave the host stuck.
+  showRunningGameNotice(gameInProgress && gameId !== "botc" ? gameId : null);
+});
+
+let runningGameId = null;
+
+function showRunningGameNotice(gameId) {
+  runningGameId = gameId;
+  const box = document.getElementById("lobby-game-running");
+  box.hidden = !gameId;
+  if (!gameId) return;
+  const game = gamesById[gameId];
+  document.getElementById("lobby-game-running-text").textContent = t(
+    "⚠️ A game of {game} is still open from before this page reloaded. Its screen can't be restored here.",
+    { game: game ? tr(game.name) : gameId }
+  );
+}
+
+document.getElementById("btn-end-running-game").addEventListener("click", () => {
+  socket.emit("host:reset-room", { code: roomCode });
 });
 
 socket.on("host:reclaim-failed", () => {
@@ -201,6 +229,8 @@ function renderGameList(games) {
       <div class="players-req">${t("{min}-{max} players", { min: g.minPlayers, max: g.maxPlayers })}</div>
     `;
     card.addEventListener("click", () => {
+      // Picking another game ends the open one on the server.
+      if (runningGameId && g.id !== runningGameId) showRunningGameNotice(null);
       selectedGameId = g.id;
       document.querySelectorAll(".game-card").forEach((c) => c.classList.remove("selected"));
       card.classList.add("selected");
@@ -216,6 +246,7 @@ function renderGameList(games) {
 // pick it up at their next render.
 window.addEventListener("i18n:change", () => {
   if (lastGameList.length) renderGameList(lastGameList);
+  if (runningGameId) showRunningGameNotice(runningGameId);
   setStartButtonLabel();
   updateStartButton();
   renderWheelList();
@@ -1028,6 +1059,7 @@ document.getElementById("btn-play-again").addEventListener("click", () => {
 });
 
 socket.on("room:reset", ({ room }) => {
+  showRunningGameNotice(null);
   hasStartedFirstRound = false;
   lastKnownRound = 0;
   wwtLastRound = 0;
