@@ -1090,7 +1090,8 @@ socket.on("room:reset", ({ room }) => {
   document.getElementById("wwt-submit-widget").style.display = "none";
   document.getElementById("wwt-submit-panel").style.display = "none";
   document.getElementById("wwt-submit-status").textContent = "";
-  localStorage.removeItem("partyGameSession");
+  // Keep the saved session: the player is still in this room, and a reload
+  // between games should land back in it, not on the join form.
   showScreen("waiting");
 });
 
