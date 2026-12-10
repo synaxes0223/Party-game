@@ -20,6 +20,7 @@ const lanInfo = require("./lanInfo");
 const { isValidToken } = require("./sessionToken");
 const { createStore: createChristmasStore } = require("./christmas/eventStore");
 const { attachChristmas } = require("./christmas/socket");
+const { guardHandlers } = require("./safeSocket");
 
 const app = express();
 const server = http.createServer(app);
@@ -107,6 +108,18 @@ function printLanUrl() {
 // Shared guard for every host-only, in-game action below: confirms the room
 // exists, the caller is its host, and a game module is selected, then hands
 // off to `handler`.
+// Ends whatever game the room is on and puts it back in the lobby.
+function abandonCurrentGame(room) {
+  if (room.gameId) {
+    const game = gameRegistry.getGame(room.gameId);
+    if (game && game.onReset) game.onReset(room);
+  }
+  room.state = "lobby";
+  room.gameId = null;
+  room.gameState = null;
+  for (const p of room.players.values()) p.ready = false;
+}
+
 function withHostGame(socket, code, handler) {
   const room = roomService.getRoom(code);
   if (!room || room.hostId !== socket.data.token) return;
@@ -117,6 +130,9 @@ function withHostGame(socket, code, handler) {
 }
 
 io.on("connection", (socket) => {
+  // A bug in one handler must not crash every room at the party.
+  guardHandlers(socket);
+
   // Identity is the client's persistent token, not socket.id. Joining a room
   // named after it means every existing io.to(playerId) emit keeps working
   // across reconnects without the game modules changing.
@@ -208,6 +224,18 @@ io.on("connection", (socket) => {
     if (!room || room.hostId !== socket.data.token) return;
     const game = gameRegistry.getGame(gameId);
     if (!game) return;
+
+    // Picking a different game while the last one still has live state (the
+    // host left a setup screen with "Back to Lobby" after the game started)
+    // abandons that game. Without this, room.gameId would name the new game
+    // while room.gameState still belonged to the old one, and the new game's
+    // handlers would read a state shaped for another game.
+    if (room.gameState && room.gameId !== gameId) {
+      abandonCurrentGame(room);
+      io.in(room.code).except(room.hostId).emit("room:reset", {
+        room: roomService.publicRoomView(room),
+      });
+    }
 
     room.gameId = gameId;
     io.in(room.code).emit("room:game-selected", {
@@ -482,14 +510,7 @@ io.on("connection", (socket) => {
   socket.on("host:reset-room", ({ code }) => {
     const room = roomService.getRoom(code);
     if (!room || room.hostId !== socket.data.token) return;
-    if (room.gameId) {
-      const game = gameRegistry.getGame(room.gameId);
-      if (game && game.onReset) game.onReset(room);
-    }
-    room.state = "lobby";
-    room.gameId = null;
-    room.gameState = null;
-    for (const p of room.players.values()) p.ready = false;
+    abandonCurrentGame(room);
     io.in(room.code).emit("room:reset", {
       room: roomService.publicRoomView(room),
     });

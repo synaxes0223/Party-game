@@ -43,7 +43,10 @@
 .pt-btn.minus { background: rgba(230, 57, 70, 0.3); }
 .pt-btn:hover { border-color: var(--gold); }
 .pt-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-.pt-custom { width: 5.5em; padding: 8px; font-size: 15px; }
+/* .xmas-input is flex: 1 with min-width: 0, which squeezed this box to a
+   sliver next to the buttons on phones. 16px also stops iOS zooming in on
+   focus. */
+.pt-custom { flex: 0 0 5.5em; width: 5.5em; padding: 8px; font-size: 16px; }
 
 .row-menu { display: flex; gap: 6px; }
 .link-btn {

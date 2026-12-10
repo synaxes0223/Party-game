@@ -1474,18 +1474,21 @@ function wheelItemText(item) {
   return item.addedBy === "default" ? tr(item.text) : item.text;
 }
 
-function drawWheel(rotation) {
+// items defaults to the live list; a spin passes the list it started with,
+// so an item added or removed mid-spin cannot shift the slices under the
+// pointer or change which punishment wins.
+function drawWheel(rotation, items = wheelItems) {
   const size = wheelCanvas.width;
   const center = size / 2;
   const radius = center - 4;
   wheelCtx.clearRect(0, 0, size, size);
-  if (wheelItems.length === 0) return;
+  if (items.length === 0) return;
 
-  const sliceAngle = (2 * Math.PI) / wheelItems.length;
+  const sliceAngle = (2 * Math.PI) / items.length;
   wheelCtx.save();
   wheelCtx.translate(center, center);
   wheelCtx.rotate(rotation);
-  wheelItems.forEach((item, i) => {
+  items.forEach((item, i) => {
     const start = i * sliceAngle;
     const end = start + sliceAngle;
     wheelCtx.beginPath();
@@ -1513,8 +1516,9 @@ function spinWheel() {
   document.getElementById("btn-wheel-spin").disabled = true;
   document.getElementById("wheel-result").textContent = "";
 
-  const winnerIndex = Math.floor(Math.random() * wheelItems.length);
-  const sliceAngle = (2 * Math.PI) / wheelItems.length;
+  const spinItems = wheelItems.slice();
+  const winnerIndex = Math.floor(Math.random() * spinItems.length);
+  const sliceAngle = (2 * Math.PI) / spinItems.length;
   // Canvas angle 0 is at 3 o'clock, increasing clockwise. The pointer is
   // fixed visually at the top (12 o'clock == angle -PI/2). Land the winning
   // slice's center under the pointer, plus a few full spins for effect.
@@ -1529,13 +1533,13 @@ function spinWheel() {
     const elapsed = now - startTime;
     const t = Math.min(elapsed / durationMs, 1);
     const eased = 1 - Math.pow(1 - t, 3);
-    drawWheel(finalRotation * eased);
+    drawWheel(finalRotation * eased, spinItems);
     if (t < 1) {
       requestAnimationFrame(animate);
     } else {
       wheelSpinning = false;
       document.getElementById("btn-wheel-spin").disabled = false;
-      document.getElementById("wheel-result").textContent = wheelItemText(wheelItems[winnerIndex]);
+      document.getElementById("wheel-result").textContent = wheelItemText(spinItems[winnerIndex]);
     }
   }
   requestAnimationFrame(animate);

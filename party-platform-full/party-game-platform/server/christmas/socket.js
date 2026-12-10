@@ -5,6 +5,7 @@
 // broadcast() so every screen updates.
 
 const { isValidToken } = require("../sessionToken");
+const { guardHandlers } = require("../safeSocket");
 
 const ADMIN_ROOM = "admins";
 
@@ -28,6 +29,7 @@ function attachChristmas(io, store) {
   }
 
   nsp.on("connection", (socket) => {
+    guardHandlers(socket);
     socket.emit("xmas:leaderboard", { players: store.leaderboard() });
 
     // ---- players ----
