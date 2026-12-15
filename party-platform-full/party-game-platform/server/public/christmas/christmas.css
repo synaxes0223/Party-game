@@ -192,3 +192,11 @@ body {
 .xmas-leaderboard .rank { width: 2em; text-align: center; font-weight: 700; }
 .xmas-leaderboard .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xmas-leaderboard .score { font-weight: 700; color: var(--gold); }
+
+@media (max-width: 480px) {
+  body { padding: 12px; }
+  .xmas-panel { padding: 14px; }
+  .xmas-join-form { flex-wrap: wrap; }
+  .xmas-join-form .xmas-input,
+  .xmas-join-form .xmas-btn { flex: 1 1 100%; }
+}
