@@ -73,8 +73,8 @@ body {
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 .xmas-game-card:nth-child(even) { border-top-color: var(--green); }
-.xmas-game-card:hover,
-.xmas-game-card:focus-visible { transform: translateY(-2px); border-color: var(--gold); outline: none; }
+.xmas-game-card:hover { transform: translateY(-2px); border-color: var(--gold); }
+.xmas-game-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .xmas-game-card .emoji { font-size: 32px; }
 .xmas-game-card h3 { margin: 8px 0 4px; font-size: 17px; }
 .xmas-game-card p { margin: 0; color: var(--text-dim); font-size: 14px; line-height: 1.45; }
