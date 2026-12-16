@@ -574,23 +574,30 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
 
   // Category names and counts only — what a host screen may show while the
   // admin is also playing.
-  function songCategories(usedIds = []) {
+  // extraSongs: songs from the server's music folder, already shaped like
+  // library songs ({ id, name, category, track, played, relPath }). They are
+  // read-only here and are pooled with the library by category name.
+  function pooledSongs(extraSongs = []) {
+    return state.songs.concat(extraSongs.map((x) => ({ ...x, category: x.category || DEFAULT_CATEGORY })));
+  }
+
+  function songCategories(usedIds = [], extraSongs = []) {
     const map = new Map();
-    for (const song of state.songs) {
+    for (const song of pooledSongs(extraSongs)) {
       const c = map.get(song.category) || { name: song.category, count: 0, used: 0 };
       c.count += 1;
-      if (usedIds.includes(song.id)) c.used += 1;
+      if (usedIds.includes(song.id) || song.played) c.used += 1;
       map.set(song.category, c);
     }
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   // Two different songs from one category, preferring ones not in avoidIds
-  // (already played in this room).
-  function drawSongPair(category, avoidIds = []) {
-    const inCategory = state.songs.filter((x) => x.category === category);
+  // (already played in this room) and folder songs not marked played.
+  function drawSongPair(category, avoidIds = [], extraSongs = []) {
+    const inCategory = pooledSongs(extraSongs).filter((x) => x.category === category);
     if (inCategory.length < 2) return { error: "This category needs at least 2 songs." };
-    const fresh = inCategory.filter((x) => !avoidIds.includes(x.id));
+    const fresh = inCategory.filter((x) => !avoidIds.includes(x.id) && !x.played);
     const pool = fresh.length >= 2 ? fresh : inCategory;
     const a = pool[Math.floor(random() * pool.length)];
     const rest = pool.filter((x) => x.id !== a.id);
@@ -601,6 +608,8 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
       normalSong: { id: a.id, name: a.name },
       imposterSong: { id: b.id, name: b.name },
       category,
+      // Folder songs drawn, for the folder's played list.
+      relPaths: [a, b].map((x) => x.relPath).filter(Boolean),
     };
   }
 

@@ -55,7 +55,7 @@ function renderXmasSongs() {
     card.className = "game-card xmas-song-card";
     const name = document.createElement("div");
     name.className = "name";
-    name.textContent = cat.name;
+    name.textContent = cat.name === "Uncategorized" ? t("Uncategorized") : cat.name;
     name.setAttribute("data-no-i18n", "");
     const desc = document.createElement("div");
     desc.className = "desc";
@@ -96,7 +96,7 @@ function renderXmasNowPlaying() {
   const head = document.createElement("p");
   head.className = "hint";
   const cat = document.createElement("strong");
-  cat.textContent = xmasNowPlaying.category;
+  cat.textContent = xmasNowPlaying.category === "Uncategorized" ? t("Uncategorized") : xmasNowPlaying.category;
   cat.setAttribute("data-no-i18n", "");
   head.append(t("Category:") + " ", cat);
   box.appendChild(head);

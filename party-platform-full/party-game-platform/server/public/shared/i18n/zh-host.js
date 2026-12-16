@@ -269,6 +269,7 @@ i18n.add({
 // Lobby: offline players
 i18n.add({
   "💤 offline": "💤 离线",
+  Uncategorized: "未分类",
   "Remove {name}": "移除 {name}",
   "Remove {name} from the room?": "要把 {name} 移出房间吗？",
 });

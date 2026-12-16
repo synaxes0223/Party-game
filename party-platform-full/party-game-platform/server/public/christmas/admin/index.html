@@ -87,8 +87,12 @@
       <section id="songs-panel" class="xmas-panel" hidden>
         <div class="admin-toolbar">
           <h2>🎵 Song library</h2>
-          <button type="button" id="btn-toggle-song-names" class="xmas-btn btn-reveal" aria-pressed="false">👁 Show song names</button>
+          <div class="row-menu">
+            <button type="button" id="btn-refresh-songs" class="xmas-btn btn-reveal">🔄 Refresh</button>
+            <button type="button" id="btn-toggle-song-names" class="xmas-btn btn-reveal" aria-pressed="false">👁 Show song names</button>
+          </div>
         </div>
+        <p class="hint">📁 Songs can also go in the server's music folder: each sub-folder is a category (e.g. music/Fast dance/song.mp3). Press Refresh after copying songs in.</p>
         <p class="hint">Sort songs into categories (e.g. fast dance songs, slow songs). In each round the host picks a category, and two different songs from it are drawn at random: one for everyone, one for the imposter. Names stay hidden unless you show them, so you can play too.</p>
 
         <form id="song-form" class="song-form">

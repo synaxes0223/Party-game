@@ -586,10 +586,15 @@ let showSongNames = (() => {
   }
 })();
 
-socket.on("xmas:songs", ({ songs }) => {
+let folderList = []; // songs in the server's music folder (read-only here)
+
+socket.on("xmas:songs", ({ songs, folder }) => {
   songList = songs || [];
+  folderList = (folder || []).map((x) => ({ ...x, category: x.category || "Uncategorized", fromFolder: true }));
   renderSongs();
 });
+
+$("btn-refresh-songs").addEventListener("click", () => socket.emit("xmas:admin-refresh-songs"));
 
 function songSourceType() {
   return document.querySelector('input[name="song-type"]:checked').value;
@@ -671,7 +676,7 @@ $("song-form").addEventListener("submit", async (e) => {
 
 function songCategoriesFromList() {
   const map = new Map();
-  for (const song of songList) {
+  for (const song of songList.concat(folderList)) {
     if (!map.has(song.category)) map.set(song.category, []);
     map.get(song.category).push(song);
   }
@@ -708,12 +713,12 @@ function renderSongs() {
 
   const box = $("song-categories");
   box.innerHTML = "";
-  $("songs-empty").hidden = songList.length > 0;
+  $("songs-empty").hidden = songList.length + folderList.length > 0;
 
   for (const [category, songs] of groups) {
     const section = el("section", "song-category");
     const head = el("h3");
-    const title = el("span", "", category);
+    const title = el("span", "", category === "Uncategorized" ? t("Uncategorized") : category);
     title.setAttribute("data-no-i18n", "");
     head.append(title, el("span", "count", t("{n} songs", { n: songs.length })));
     if (songs.length < 2) head.appendChild(el("span", "warn", t("needs at least 2 songs")));
@@ -721,7 +726,7 @@ function renderSongs() {
 
     if (!showSongNames) {
       const masked = el("div", "song-masked");
-      songs.forEach((_, i) => masked.appendChild(el("span", "", `🎵 ${i + 1}`)));
+      songs.forEach((song, i) => masked.appendChild(el("span", "", `${song.fromFolder ? "📁" : "🎵"} ${i + 1}`)));
       section.appendChild(masked);
     } else {
       const rows = el("ul", "song-rows");
@@ -732,6 +737,14 @@ function renderSongs() {
         li.appendChild(name);
         if (song.track.startSeconds) li.appendChild(el("span", "meta", t("from {time}", { time: fmtStart(song.track.startSeconds) })));
         li.appendChild(songPreview(song));
+
+        if (song.fromFolder) {
+          // Lives in the music folder: move or delete it there.
+          li.appendChild(el("span", "meta", t("📁 music folder")));
+          if (song.played) li.appendChild(el("span", "meta", t("✓ played")));
+          rows.appendChild(li);
+          continue;
+        }
 
         const move = el("select", "xmas-input");
         move.setAttribute("aria-label", t("Category for {name}", { name: song.name }));

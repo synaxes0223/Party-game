@@ -78,6 +78,10 @@ function createMusicLibrary({ dir }) {
         id: ID_PREFIX + relPath,
         relPath,
         originalName: path.posix.basename(relPath),
+        // The first sub-folder is the song's category (music/Fast/a.mp3 ->
+        // "Fast"); songs straight in the folder have none ("").
+        category: relPath.includes("/") ? relPath.split("/")[0] : "",
+        name: path.posix.basename(relPath).replace(AUDIO_EXT, ""),
         url: toUrl(relPath),
         played: played.has(relPath),
       }));

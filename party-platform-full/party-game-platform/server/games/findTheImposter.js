@@ -203,9 +203,13 @@ function onResetMusicPlayed() {
 
 // Called with a pair that is already resolved into TrackRefs — the
 // Christmas song library uses this.
-function onSelectResolvedPair(room, io, { normal, imposter }) {
+// relPaths: music-folder songs among them, for the folder's played list
+// (written when the game ends, like the random draw).
+function onSelectResolvedPair(room, io, { normal, imposter, relPaths = [] }) {
   if (!normal || !imposter) return { error: "Unknown track pair." };
-  return startRound(room, io, { normal, imposter });
+  const started = startRound(room, io, { normal, imposter });
+  if (!started.error) rememberDrawn(room, relPaths);
+  return started;
 }
 
 // Called when a player's client confirms audio is preloaded and ready.

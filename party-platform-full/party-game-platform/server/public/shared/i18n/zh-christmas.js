@@ -258,3 +258,12 @@ i18n.addPatterns([
   [/^R(\d+) ([A-Z]) imposter won$/, "第 $1 回合 $2 组：卧底赢"],
   [/^R(\d+) ([A-Z]) undo$/, "第 $1 回合 $2 组：撤销"],
 ]);
+
+// Music folder songs in the Christmas library
+i18n.add({
+  "🔄 Refresh": "🔄 刷新",
+  "📁 Songs can also go in the server's music folder: each sub-folder is a category (e.g. music/Fast dance/song.mp3). Press Refresh after copying songs in.":
+    "📁 歌也可以直接放进服务器的 music 文件夹：每个子文件夹就是一个分类（例如 music/快歌/歌名.mp3）。放好后按「刷新」。",
+  "📁 music folder": "📁 音乐文件夹",
+  "✓ played": "✓ 已玩过",
+});

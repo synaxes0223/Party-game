@@ -132,6 +132,12 @@ A separate festive page for a Christmas party, with its own points table.
   that room hasn't played: one for everyone, one for the imposter. Song names
   are hidden on both the admin and host screens until you press 👁, since
   the admin usually plays too. Uploaded files live in `server/uploads/`.
+  Songs can also be copied straight into the music folder (`server/music/`,
+  or `MUSIC_DIR`): each sub-folder is a category, e.g.
+  `music/Fast dance/Jingle Bell Rock.mp3`, pooled with library songs of the
+  same category name; songs directly in `music/` are "Uncategorized". Folder
+  songs already in `music/played.txt` are drawn last, and the songs a game
+  draws are added to it when that game ends.
 
 ## Swapping in real songs
 

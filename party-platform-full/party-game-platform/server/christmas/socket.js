@@ -14,7 +14,9 @@ const ADMIN_ROOM = "admins";
 const MAX_FAILURES = 10;
 const FAILURE_WINDOW_MS = 60 * 1000;
 
-function attachChristmas(io, store) {
+// folderSongs(): the server music folder's songs (read-only here), shown to
+// admins next to the library.
+function attachChristmas(io, store, { folderSongs = () => [] } = {}) {
   const nsp = io.of("/christmas");
   let failures = [];
 
@@ -25,7 +27,18 @@ function attachChristmas(io, store) {
   function broadcast() {
     nsp.emit("xmas:state", snapshot());
     nsp.to(ADMIN_ROOM).emit("xmas:history", { history: store.history() });
-    nsp.to(ADMIN_ROOM).emit("xmas:songs", { songs: store.songs() });
+    nsp.to(ADMIN_ROOM).emit("xmas:songs", songsPayload());
+  }
+
+  function songsPayload() {
+    const folder = folderSongs().map((x) => ({
+      id: x.id,
+      name: x.name,
+      category: x.category,
+      played: x.played,
+      track: x.track,
+    }));
+    return { songs: store.songs(), folder };
   }
 
   function sendMe(socket) {
@@ -73,7 +86,7 @@ function attachChristmas(io, store) {
       socket.emit("xmas:admin-ok", {});
       socket.emit("xmas:state", snapshot());
       socket.emit("xmas:history", { history: store.history() });
-      socket.emit("xmas:songs", { songs: store.songs() });
+      socket.emit("xmas:songs", songsPayload());
     });
 
     function adminAction(event, handler) {
@@ -87,6 +100,12 @@ function attachChristmas(io, store) {
         broadcast();
       });
     }
+
+    // The music folder is rescanned on request (songs copied in while the
+    // server runs).
+    socket.on("xmas:admin-refresh-songs", () => {
+      if (socket.data.isAdmin) socket.emit("xmas:songs", songsPayload());
+    });
 
     adminAction("xmas:admin-add-points", ({ playerId, gameId, points, reason }) =>
       store.addPoints(playerId, gameId, points, reason)

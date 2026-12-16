@@ -365,3 +365,23 @@ test("a name linked to another phone explains how to merge", () => {
   store.join("token-aaaaaaaa", "Ann");
   assert.match(store.join("token-bbbbbbbb", "Ann").error, /merge/);
 });
+
+test("music-folder songs pool with library songs by category, and played ones are avoided", () => {
+  const store = createStore();
+  store.addSongs([{ type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", name: "Lib", category: "Fast" }]);
+  const folder = [
+    { id: "music:Fast/a.mp3", relPath: "Fast/a.mp3", name: "A", category: "Fast", played: false, track: { sourceType: "upload", audioUrl: "/music/Fast/a.mp3", startSeconds: 0 } },
+    { id: "music:Fast/b.mp3", relPath: "Fast/b.mp3", name: "B", category: "Fast", played: true, track: { sourceType: "upload", audioUrl: "/music/Fast/b.mp3", startSeconds: 0 } },
+    { id: "music:loose.mp3", relPath: "loose.mp3", name: "Loose", category: "", played: false, track: { sourceType: "upload", audioUrl: "/music/loose.mp3", startSeconds: 0 } },
+  ];
+  assert.deepStrictEqual(store.songCategories([], folder), [
+    { name: "Fast", count: 3, used: 1 },
+    { name: "Uncategorized", count: 1, used: 0 },
+  ]);
+  for (let i = 0; i < 20; i++) {
+    const d = store.drawSongPair("Fast", [], folder);
+    assert.deepStrictEqual([d.normalSong.name, d.imposterSong.name].sort(), ["A", "Lib"], "played B is skipped");
+    assert.deepStrictEqual(d.relPaths, ["Fast/a.mp3"]);
+  }
+  assert.ok(store.drawSongPair("Uncategorized", [], folder).error, "one song is not enough");
+});

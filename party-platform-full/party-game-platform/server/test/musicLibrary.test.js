@@ -119,3 +119,15 @@ test("keeps entries for songs not on disk", () => {
   assert.match(content, /gone\.mp3/);
   assert.match(content, /a\.mp3/);
 });
+
+test("the first sub-folder is a song's category; the name drops the extension", () => {
+  const dir = tmpDir();
+  ["Loose.mp3", "快歌/Jingle Bell Rock.mp3", "快歌/2000s/Last Christmas.MP3", "Slow/Silent Night.mp4"].forEach((f) => touch(dir, f));
+  const byRel = Object.fromEntries(createMusicLibrary({ dir }).scan().map((s) => [s.relPath, [s.category, s.name]]));
+  assert.deepEqual(byRel, {
+    "Loose.mp3": ["", "Loose"],
+    "快歌/Jingle Bell Rock.mp3": ["快歌", "Jingle Bell Rock"],
+    "快歌/2000s/Last Christmas.MP3": ["快歌", "Last Christmas"],
+    "Slow/Silent Night.mp4": ["Slow", "Silent Night"],
+  });
+});

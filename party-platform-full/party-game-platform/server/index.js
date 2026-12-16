@@ -40,7 +40,19 @@ const christmasStore = createChristmasStore({
   fileExists: (url) => fs.existsSync(path.join(__dirname, url.replace(/^\/+/, ""))),
 });
 const christmasAdminPassword = christmasStore.ensureAdminPassword(process.env.CHRISTMAS_ADMIN_PASSWORD);
-const christmas = attachChristmas(io, christmasStore);
+// Music-folder songs shaped like Christmas library songs: each sub-folder of
+// music/ is a category for the Christmas host screen (see musicLibrary.js).
+function christmasFolderSongs() {
+  return musicLibrary.scan().map((x) => ({
+    id: x.id,
+    relPath: x.relPath,
+    name: x.name,
+    category: x.category,
+    played: x.played,
+    track: { sourceType: "upload", audioUrl: x.url, startSeconds: 0 },
+  }));
+}
+const christmas = attachChristmas(io, christmasStore, { folderSongs: () => christmasFolderSongs() });
 
 const UPLOADS_DIR = path.join(__dirname, "uploads");
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -57,7 +69,8 @@ fs.mkdirSync(MUSIC_DIR, { recursive: true });
 // private (it would tell the host which songs a game used).
 app.use("/music", (req, res, next) => (/\.(mp3|mp4)$/i.test(req.path) ? next() : res.status(404).end()));
 app.use("/music", express.static(MUSIC_DIR));
-findTheImposter.setMusicLibrary(createMusicLibrary({ dir: MUSIC_DIR }));
+const musicLibrary = createMusicLibrary({ dir: MUSIC_DIR });
+findTheImposter.setMusicLibrary(musicLibrary);
 
 // Players reach this server by reading an address off the host's screen, and
 // the obvious thing to type is the bare host:port. Without this they land on
@@ -448,7 +461,9 @@ io.on("connection", (socket) => {
   // The host screen only sees categories. Song names go to the host for the
   // round it starts, hidden behind a reveal button (the admin often plays too).
   function sendChristmasSongs(room) {
-    socket.emit("game:christmas-songs", { categories: christmasStore.songCategories(room.christmas.usedSongs) });
+    socket.emit("game:christmas-songs", {
+      categories: christmasStore.songCategories(room.christmas.usedSongs, christmasFolderSongs()),
+    });
   }
 
   socket.on("host:get-christmas-songs", ({ code } = {}) => {
@@ -460,7 +475,7 @@ io.on("connection", (socket) => {
   socket.on("host:select-christmas-category", ({ code, category } = {}) => {
     withHostGame(socket, code, (room, game) => {
       if (!room.christmas || !game.onSelectResolvedPair) return { error: "Unknown track pair." };
-      const drawn = christmasStore.drawSongPair(category, room.christmas.usedSongs);
+      const drawn = christmasStore.drawSongPair(category, room.christmas.usedSongs, christmasFolderSongs());
       if (drawn.error) return drawn;
       const result = game.onSelectResolvedPair(room, io, drawn);
       if (result.error) return result;
