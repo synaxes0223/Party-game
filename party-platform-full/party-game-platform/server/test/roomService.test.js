@@ -46,13 +46,37 @@ test("the same token joining again reclaims the seat rather than duplicating", (
   assert.equal(again.room.players.size, 1);
 });
 
-test("a disconnect in the lobby removes the player outright", () => {
+test("a disconnect in the lobby keeps the player, flagged offline", () => {
   const { host: HOST, a: TOKEN_A } = freshTokens();
   const room = roomService.createRoom(HOST);
   roomService.joinRoom(room.code, TOKEN_A, "Alice");
   const result = roomService.markPlayerDisconnected(TOKEN_A);
-  assert.equal(result.removed, true);
-  assert.equal(result.room.players.has(TOKEN_A), false);
+  assert.equal(result.removed, false);
+  assert.equal(result.room.players.get(TOKEN_A).connected, false);
+  assert.equal(roomService.joinRoom(room.code, TOKEN_A, "Alice").rejoined, true);
+  assert.equal(result.room.players.get(TOKEN_A).connected, true);
+});
+
+test("a new device can take over an offline lobby seat with the same name, not an online one", () => {
+  const { host: HOST, a: TOKEN_A, b: TOKEN_B } = freshTokens();
+  const room = roomService.createRoom(HOST);
+  roomService.joinRoom(room.code, TOKEN_A, "Alice");
+  assert.ok(roomService.joinRoom(room.code, TOKEN_B, "alice").error, "online seat keeps its name");
+  roomService.markPlayerDisconnected(TOKEN_A);
+  assert.equal(roomService.joinRoom(room.code, TOKEN_B, "alice").rejoined, false);
+  assert.deepEqual(Array.from(room.players.keys()), [TOKEN_B]);
+});
+
+test("the host can remove a player in the lobby only", () => {
+  const { host: HOST, a: TOKEN_A } = freshTokens();
+  const room = roomService.createRoom(HOST);
+  roomService.joinRoom(room.code, TOKEN_A, "Alice");
+  room.state = "in-progress";
+  assert.ok(roomService.removePlayer(room.code, TOKEN_A).error);
+  room.state = "lobby";
+  assert.ok(!roomService.removePlayer(room.code, TOKEN_A).error);
+  assert.equal(room.players.size, 0);
+  assert.ok(roomService.removePlayer(room.code, TOKEN_A).error);
 });
 
 test("a disconnect mid-game keeps the seat and flags it disconnected", () => {

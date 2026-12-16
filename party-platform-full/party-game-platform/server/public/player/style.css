@@ -420,3 +420,6 @@ h2 { font-size: 1.3rem; margin: 24px 0 12px; }
   text-align: center;
 }
 .host-offline-banner[hidden] { display: none; }
+
+#btn-resume-audio { margin-bottom: 16px; }
+#btn-resume-audio[hidden] { display: none; }

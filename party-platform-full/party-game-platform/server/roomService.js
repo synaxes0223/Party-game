@@ -56,10 +56,13 @@ function joinRoom(code, playerToken, nickname) {
   const trimmed = (nickname || "").trim().slice(0, 20);
   if (!trimmed) return { error: "Nickname required" };
 
-  const nameTaken = Array.from(room.players.values()).some(
+  const sameName = Array.from(room.players.values()).find(
     (p) => p.nickname.toLowerCase() === trimmed.toLowerCase()
   );
-  if (nameTaken) return { error: "Nickname already taken in this room" };
+  if (sameName && sameName.connected) return { error: "Nickname already taken in this room" };
+  // An offline lobby seat with this name is most likely the same person on
+  // another browser or a cleared phone: hand them the seat.
+  if (sameName) room.players.delete(sameName.id);
 
   room.players.set(playerToken, {
     id: playerToken,
@@ -71,18 +74,14 @@ function joinRoom(code, playerToken, nickname) {
   return { room, rejoined: false };
 }
 
-// In the lobby a departure is just a departure. Once a game is running the
-// seat is load-bearing — game state is indexed by player id — so the player
-// is kept and merely flagged, ready to be reclaimed by the same token.
+// A dropped socket is usually a phone that locked or switched apps, in the
+// lobby as much as mid-game, so the player is kept and only flagged offline,
+// ready to be reclaimed by the same token. In the lobby the host can remove
+// someone who has really left (removePlayer).
 function markPlayerDisconnected(playerToken) {
   for (const room of rooms.values()) {
     const player = room.players.get(playerToken);
     if (!player) continue;
-
-    if (room.state === "lobby") {
-      room.players.delete(playerToken);
-      return { room, removed: true };
-    }
 
     player.connected = false;
     player.disconnectedAt = Date.now();
@@ -111,6 +110,16 @@ function sweepAbandonedRooms(now = Date.now(), graceMs = 10 * 60 * 1000, onBefor
     }
   }
   return deleted;
+}
+
+// Host removes a player from the lobby (someone who left for good). Only in
+// the lobby: mid-game the seat belongs to the running game.
+function removePlayer(code, playerToken) {
+  const room = getRoom(code);
+  if (!room) return { error: "Room not found" };
+  if (room.state !== "lobby") return { error: "Players can only be removed in the lobby." };
+  if (!room.players.delete(playerToken)) return { error: "Player not found." };
+  return { room };
 }
 
 function findRoomByHost(hostId) {
@@ -153,6 +162,7 @@ function reclaimHost(code, hostId) {
 }
 
 module.exports = {
+  removePlayer,
   createRoom,
   getRoom,
   joinRoom,

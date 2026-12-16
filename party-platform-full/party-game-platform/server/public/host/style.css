@@ -443,3 +443,18 @@ h2 { font-size: 1.3rem; margin: 24px 0 12px; }
 }
 .game-running-notice[hidden] { display: none; }
 .game-running-notice p { margin: 0 0 10px; }
+
+/* Lobby: a player whose phone is locked / in another app */
+#player-list li.offline { opacity: 0.7; }
+#player-list .offline-tag { margin-left: 6px; font-size: 0.8em; color: var(--text-dim, #aaa); }
+#player-list .player-remove {
+  margin-left: 6px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#player-list .player-remove:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

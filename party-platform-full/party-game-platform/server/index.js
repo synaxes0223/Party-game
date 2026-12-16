@@ -258,6 +258,21 @@ io.on("connection", (socket) => {
   });
 
   // ---- HOST: select a game ----
+  // ---- HOST: remove a player from the lobby (someone who left for good) ----
+  socket.on("host:remove-player", ({ code, playerId } = {}) => {
+    const room = roomService.getRoom(code);
+    if (!room || room.hostId !== socket.data.token) return;
+    const result = roomService.removePlayer(code, playerId);
+    if (result.error) {
+      socket.emit("host:error", { error: result.error });
+      return;
+    }
+    io.to(playerId).emit("room:removed", {});
+    const view = roomService.publicRoomView(room);
+    socket.emit("host:room-updated", { room: view });
+    io.in(room.code).emit("room:player-list", { players: view.players });
+  });
+
   socket.on("host:select-game", ({ code, gameId }) => {
     const room = roomService.getRoom(code);
     if (!room || room.hostId !== socket.data.token) return;

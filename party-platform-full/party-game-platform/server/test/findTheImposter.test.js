@@ -585,3 +585,45 @@ test("played list write failure returns an error instead of throwing", () => {
     assert.equal(game.onResetMusicPlayed(room, io).error, "Couldn't save the played-songs list.");
   });
 });
+
+test("a player coming back mid-song is told where the song is, not sent back to the start", () => {
+  const room = makeRoom(["A", "B", "C"]);
+  const { io, emitted } = makeStubIo();
+  game.onSelectTrackPair(room, io, "pair1");
+  readyAllActive(room, io);
+  game.onHostPlay(room, io);
+  game.onVote(room, io, "p2", "skip");
+  // Pretend the song has been running for 10 seconds.
+  room.gameState.playback.segmentStartedAt -= 10000;
+
+  emitted.length = 0;
+  game.onPlayerRejoined(room, io, "p2");
+  const load = emitted.find((e) => e.event === "game:load-audio");
+  assert.deepEqual(load.payload.rejoin, { phase: room.gameState.phase, ready: true });
+  assert.ok(["playing", "voting"].includes(load.payload.rejoin.phase));
+  const sync = emitted.find((e) => e.event === "game:resync");
+  assert.equal(sync.id, "p2");
+  assert.equal(sync.payload.paused, false);
+  assert.equal(sync.payload.voted, true);
+  assert.ok(sync.payload.position >= 10000, `position ${sync.payload.position} should be past 10s`);
+
+  game.onHostPause(room, io);
+  emitted.length = 0;
+  game.onPlayerRejoined(room, io, "p3");
+  const paused = emitted.find((e) => e.event === "game:resync");
+  assert.equal(paused.payload.paused, true);
+  assert.equal(paused.payload.voted, false);
+});
+
+test("a player coming back before the music starts keeps their ready state", () => {
+  const room = makeRoom(["A", "B", "C"]);
+  const { io, emitted } = makeStubIo();
+  game.onSelectTrackPair(room, io, "pair1");
+  game.onPlayerReady(room, io, "p1");
+  emitted.length = 0;
+  game.onPlayerRejoined(room, io, "p1");
+  game.onPlayerRejoined(room, io, "p2");
+  const loads = emitted.filter((e) => e.event === "game:load-audio");
+  assert.deepEqual(loads.map((e) => [e.id, e.payload.rejoin.ready]), [["p1", true], ["p2", false]]);
+  assert.equal(emitted.some((e) => e.event === "game:resync"), false);
+});

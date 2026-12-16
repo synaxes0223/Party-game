@@ -158,6 +158,15 @@ socket.on("player:join-error", ({ error }) => {
   localStorage.removeItem("partyGameSession");
 });
 
+// The host removed this phone from the lobby: forget the room so it doesn't
+// rejoin by itself.
+socket.on("room:removed", () => {
+  localStorage.removeItem("partyGameSession");
+  roomCode = null;
+  document.getElementById("join-error").textContent = t("The host removed you from the room.");
+  showScreen("join");
+});
+
 socket.on("player:joined", ({ room }) => {
   roomCode = room.code;
   renderPlayerList(room.players);
@@ -860,21 +869,127 @@ function hideNowPlayingDetails() {
   }
 }
 
+function sameTrack(a, b) {
+  if (!a || !b || a.sourceType !== b.sourceType) return false;
+  return a.sourceType === "youtube" ? a.videoId === b.videoId : a.audioUrl === b.audioUrl;
+}
+
+function showReadyWaiting() {
+  document.getElementById("ready-status").textContent = t("Waiting for the host to start playback…");
+  document.getElementById("btn-ready").disabled = true;
+}
+
 socket.on("game:load-audio", (track) => {
+  const rejoin = track.rejoin || null;
+  const keepLoaded = rejoin && sameTrack(currentTrack, track);
   currentTrack = track;
   hideNowPlayingDetails();
-  document.getElementById("ready-status").textContent = "";
-  document.getElementById("btn-ready").disabled = false;
 
-  if (track.sourceType === "youtube") {
-    ensureYtPlayer().then((player) => {
-      player.cueVideoById({ videoId: track.videoId, startSeconds: track.startSeconds || 0 });
-    });
+  // Coming back to the page (app switch, screen lock) re-sends the round.
+  // Reloading the same song would cut the music, so leave it alone.
+  if (!keepLoaded) {
+    if (track.sourceType === "youtube") {
+      ensureYtPlayer().then((player) => {
+        player.cueVideoById({ videoId: track.videoId, startSeconds: track.startSeconds || 0 });
+      });
+    } else {
+      audioEl.src = track.audioUrl;
+      audioEl.load();
+    }
+  }
+
+  // Mid-song: game:resync follows with the screen and the position.
+  if (rejoin && rejoin.phase !== "loading") return;
+  if (rejoin && rejoin.ready) {
+    showReadyWaiting();
   } else {
-    audioEl.src = track.audioUrl;
-    audioEl.load();
+    document.getElementById("ready-status").textContent = "";
+    document.getElementById("btn-ready").disabled = false;
   }
   showScreen("audioReady");
+});
+
+// Phones may refuse to start audio without a tap (after a page reload, or
+// once the OS paused it in the background). Then a button asks for one tap
+// and plays from where everyone else is.
+let playTarget = null; // { startAt, position } of the running song
+
+function songPositionNow() {
+  if (!playTarget) return 0;
+  return Math.max(0, playTarget.position + (Date.now() - playTarget.startAt));
+}
+
+function showResumeButton(show) {
+  document.getElementById("btn-resume-audio").hidden = !show;
+}
+
+function playFrom(positionMs) {
+  if (currentTrack && currentTrack.sourceType === "youtube") {
+    if (!ytPlayer) return;
+    ytPlayer.seekTo(positionMs / 1000, true);
+    ytPlayer.playVideo();
+    hideNowPlayingDetails();
+    return;
+  }
+  audioEl.currentTime = positionMs / 1000;
+  audioEl
+    .play()
+    .then(() => {
+      showResumeButton(false);
+      hideNowPlayingDetails();
+    })
+    .catch((err) => {
+      console.warn("Playback failed:", err);
+      showResumeButton(true);
+    });
+}
+
+document.getElementById("btn-resume-audio").addEventListener("click", () => {
+  if (playTarget) playFrom(songPositionNow());
+});
+
+function stopFor(pauseAtMs) {
+  if (currentTrack && currentTrack.sourceType === "youtube") {
+    if (ytPlayer) ytPlayer.pauseVideo();
+  } else {
+    audioEl.pause();
+  }
+  if (pauseAtMs !== undefined) playTarget = null;
+  showResumeButton(false);
+}
+
+function showVoteScreen(voted) {
+  selectedVoteTarget = null;
+  renderVoteOptions(currentPlayers);
+  if (voted) {
+    document.querySelectorAll("#vote-list .vote-btn").forEach((b) => (b.disabled = true));
+    document.getElementById("vote-status").textContent = t("Vote submitted — waiting for others…");
+  } else {
+    document.getElementById("vote-status").textContent = "";
+  }
+  showScreen("playing");
+}
+
+socket.on("game:resync", ({ paused, startAt, position, voted }) => {
+  // Keep a vote in progress on screen; rebuild it only if it isn't showing.
+  if (!screens.playing.classList.contains("active")) showVoteScreen(voted);
+  if (paused) {
+    stopFor(0);
+    return;
+  }
+  playTarget = { startAt, position };
+  const playing =
+    currentTrack && currentTrack.sourceType === "youtube"
+      ? ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 1
+      : !audioEl.paused && audioEl.readyState > 2;
+  if (playing && currentTrack.sourceType !== "youtube") {
+    // Still playing: only correct a real drift, so the music doesn't hiccup.
+    const drift = Math.abs(audioEl.currentTime * 1000 - songPositionNow());
+    if (drift < 1500) return;
+  } else if (playing) {
+    return;
+  }
+  setTimeout(() => playFrom(songPositionNow()), Math.max(0, startAt - Date.now()));
 });
 
 document.getElementById("btn-ready").addEventListener("click", () => {
@@ -911,32 +1026,14 @@ document.getElementById("btn-ready").addEventListener("click", () => {
 // ---- Game: host-controlled synced playback ----
 socket.on("game:play-at", ({ startAt, position }) => {
   const delay = Math.max(0, startAt - Date.now());
-  if (currentTrack && currentTrack.sourceType === "youtube") {
-    setTimeout(() => {
-      ytPlayer.seekTo((position || 0) / 1000, true);
-      ytPlayer.playVideo();
-      hideNowPlayingDetails();
-    }, delay);
-  } else {
-    setTimeout(() => {
-      audioEl.currentTime = (position || 0) / 1000;
-      audioEl.play().then(hideNowPlayingDetails).catch((err) => console.warn("Playback failed:", err));
-    }, delay);
-  }
-
-  selectedVoteTarget = null;
-  renderVoteOptions(currentPlayers);
-  showScreen("playing");
-  document.getElementById("vote-status").textContent = "";
+  playTarget = { startAt, position: position || 0 };
+  setTimeout(() => playFrom(position || 0), delay);
+  showVoteScreen(false);
 });
 
 socket.on("game:pause-at", ({ pauseAt }) => {
   const delay = Math.max(0, pauseAt - Date.now());
-  if (currentTrack && currentTrack.sourceType === "youtube") {
-    setTimeout(() => ytPlayer.pauseVideo(), delay);
-  } else {
-    setTimeout(() => audioEl.pause(), delay);
-  }
+  setTimeout(() => stopFor(pauseAt), delay);
 });
 
 // ---- Voting: select a target, then a separate confirm step ----

@@ -422,9 +422,12 @@ function onPlayerLeft(room, io, socketId) {
   return {};
 }
 
-// A reconnecting player lost their audio track assignment. Per the plan's
-// stated limitation, this does not resynchronise playback position -- the
-// player rejoins ready for the next game:play-at.
+// A player's socket came back (phone locked, app switched, WiFi blip). The
+// phone re-sends player:join-room every time the page becomes visible again,
+// so this runs often, mostly while the music is still playing fine. Tell the
+// phone where the round is instead of starting it over: the same track and
+// phase, whether it already said ready or voted, and — while the music runs —
+// where it should be right now, so a phone the OS paused picks up in sync.
 function onPlayerRejoined(room, io, playerId) {
   const gs = room.gameState;
   if (!gs) return;
@@ -435,7 +438,30 @@ function onPlayerRejoined(room, io, playerId) {
   if (gs.phase === "round-results" || gs.phase === "track-select") return;
   const track = getTrackForPlayer(gs, playerId);
   if (!track) return;
-  io.to(playerId).emit("game:load-audio", { gameId: meta.id, ...track });
+  io.to(playerId).emit("game:load-audio", {
+    gameId: meta.id,
+    ...track,
+    rejoin: { phase: gs.phase, ready: gs.readyToPlay.has(playerId) },
+  });
+  if ((gs.phase === "playing" || gs.phase === "voting") && gs.playback) {
+    const voted = gs.votes.has(playerId);
+    if (gs.playback.isPaused) {
+      io.to(playerId).emit("game:resync", {
+        paused: true,
+        position: computePlayerPosition(track, gs.playback.pausedPosition),
+        voted,
+      });
+    } else {
+      const startAt = Date.now() + SYNC_BUFFER_MS;
+      const elapsedMs = gs.playback.segmentStartPosition + computeElapsedMs(gs.playback.segmentStartedAt, startAt);
+      io.to(playerId).emit("game:resync", {
+        paused: false,
+        startAt,
+        position: computePlayerPosition(track, elapsedMs),
+        voted,
+      });
+    }
+  }
 }
 
 module.exports = {

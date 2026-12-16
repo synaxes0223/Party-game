@@ -203,3 +203,9 @@ i18n.add({
   "Host disconnected. The room has closed.": "主持人断线了，房间已关闭。",
   "🎄 Christmas page": "🎄 圣诞页面",
 });
+
+// Reconnect / lobby
+i18n.add({
+  "🔊 Tap to resume the music": "🔊 点一下继续播放音乐",
+  "The host removed you from the room.": "主持人把你移出了房间。",
+});

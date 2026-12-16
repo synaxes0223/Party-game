@@ -355,7 +355,30 @@ function renderPlayers(players) {
   list.innerHTML = "";
   players.forEach((p) => {
     const li = document.createElement("li");
-    li.textContent = p.nickname;
+    const name = document.createElement("span");
+    name.textContent = p.nickname;
+    name.setAttribute("data-no-i18n", "");
+    li.appendChild(name);
+    // A phone that locked or switched apps keeps its place; it just shows as
+    // offline until it comes back. Someone who really left can be removed.
+    if (p.connected === false) {
+      li.classList.add("offline");
+      const tag = document.createElement("span");
+      tag.className = "offline-tag";
+      tag.textContent = t("💤 offline");
+      li.appendChild(tag);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "player-remove";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", t("Remove {name}", { name: p.nickname }));
+      remove.addEventListener("click", () => {
+        if (confirm(t("Remove {name} from the room?", { name: p.nickname }))) {
+          socket.emit("host:remove-player", { code: roomCode, playerId: p.id });
+        }
+      });
+      li.appendChild(remove);
+    }
     list.appendChild(li);
   });
   emptyHint.style.display = players.length === 0 ? "block" : "none";

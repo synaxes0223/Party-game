@@ -581,3 +581,7 @@ i18n.add({
   "Wrong password.": "密码错误。",
   "These groups have changed. Reload the admin page.": "分组已经变了，请重新载入管理页面。",
 });
+
+i18n.add({
+  "Players can only be removed in the lobby.": "只能在大厅里移除玩家。",
+});

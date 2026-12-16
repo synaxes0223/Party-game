@@ -265,3 +265,10 @@ i18n.add({
   "Already played in this room": "这个房间已经放过",
   "Song pair not found.": "找不到这组歌。",
 });
+
+// Lobby: offline players
+i18n.add({
+  "💤 offline": "💤 离线",
+  "Remove {name}": "移除 {name}",
+  "Remove {name} from the room?": "要把 {name} 移出房间吗？",
+});
