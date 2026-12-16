@@ -418,3 +418,102 @@ test("broadcastPlayAt gives each player their own track's position via onHostPla
   assert.equal(imposterEvent.payload.position, 40000);
   assert.equal(crewEvent.payload.position, 10000);
 });
+
+// ---- music folder (fixed server folder, random draw, played list) ----
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { createMusicLibrary } = require("../games/musicLibrary");
+
+function musicDir(files) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "imposter-music-"));
+  for (const f of files) fs.writeFileSync(path.join(dir, f), "x");
+  return dir;
+}
+
+function withMusic(files, fn) {
+  const dir = musicDir(files);
+  game.setMusicLibrary(createMusicLibrary({ dir }));
+  try {
+    return fn(dir);
+  } finally {
+    game.setMusicLibrary(null);
+  }
+}
+
+const folderSongs = () => game.getUploadedFiles().filter((f) => f.source === "folder");
+
+test("onSelectRandomMusic starts a round with folder songs and marks them played", () => {
+  withMusic(["a.mp3", "b.mp3", "c.mp3"], () => {
+    const room = makeRoom(["A", "B", "C"]);
+    const { io, emitted } = makeStubIo();
+    assert.deepEqual(game.onSelectRandomMusic(room, io), {});
+    const loads = emitted.filter((e) => e.event === "game:load-audio");
+    assert.equal(loads.length, 3);
+    assert.ok(loads.every((e) => e.payload.audioUrl.startsWith("/music/")));
+    assert.equal(new Set(loads.map((e) => e.payload.audioUrl)).size, 2);
+    assert.equal(folderSongs().filter((f) => f.played).length, 2);
+  });
+});
+
+test("onSelectRandomMusic with fewer than 2 unplayed returns error and starts nothing", () => {
+  withMusic(["a.mp3"], () => {
+    const room = makeRoom(["A", "B", "C"]);
+    const { io } = makeStubIo();
+    const result = game.onSelectRandomMusic(room, io);
+    assert.equal(result.error, "Not enough unplayed songs in the music folder (need at least 2).");
+    assert.equal(room.gameState, null);
+  });
+});
+
+test("host game:started payload has no song info", () => {
+  withMusic(["a.mp3", "b.mp3"], () => {
+    const room = makeRoom(["A", "B", "C"]);
+    const { io, emitted } = makeStubIo();
+    game.onSelectRandomMusic(room, io);
+    const started = emitted.find((e) => e.event === "game:started");
+    assert.deepEqual(Object.keys(started.payload).sort(), ["playerCount", "round"]);
+  });
+});
+
+test("getUploadedFiles lists folder songs with source and played", () => {
+  withMusic(["a.mp3"], () => {
+    const [song] = folderSongs();
+    assert.equal(song.id, "music:a.mp3");
+    assert.equal(song.source, "folder");
+    assert.equal(song.played, false);
+  });
+});
+
+test("onSelectUploadPair with folder song ids marks them played", () => {
+  withMusic(["a.mp3", "b.mp3", "c.mp3"], () => {
+    const room = makeRoom(["A", "B", "C"]);
+    const { io } = makeStubIo();
+    const result = game.onSelectUploadPair(room, io, { normalFileId: "music:a.mp3", imposterFileId: "music:b.mp3" });
+    assert.deepEqual(result, {});
+    const played = folderSongs().filter((f) => f.played).map((f) => f.id).sort();
+    assert.deepEqual(played, ["music:a.mp3", "music:b.mp3"]);
+  });
+});
+
+test("selecting a vanished folder song returns error", () => {
+  withMusic(["a.mp3", "b.mp3"], (dir) => {
+    folderSongs();
+    fs.unlinkSync(path.join(dir, "a.mp3"));
+    const room = makeRoom(["A", "B", "C"]);
+    const { io } = makeStubIo();
+    const result = game.onSelectUploadPair(room, io, { normalFileId: "music:a.mp3", imposterFileId: "music:b.mp3" });
+    assert.ok(result.error);
+    assert.deepEqual(game.onSetMusicPlayed(room, io, { songId: "music:a.mp3", played: true }), { error: "Unknown song." });
+  });
+});
+
+test("onResetMusicPlayed clears played", () => {
+  withMusic(["a.mp3", "b.mp3", "c.mp3"], () => {
+    const room = makeRoom(["A", "B", "C"]);
+    const { io } = makeStubIo();
+    game.onSelectRandomMusic(room, io);
+    assert.deepEqual(game.onResetMusicPlayed(room, io), {});
+    assert.ok(folderSongs().every((f) => f.played === false));
+  });
+});
