@@ -5,6 +5,7 @@
 // broadcast() so every screen updates.
 
 const { isValidToken } = require("../sessionToken");
+const { guardHandlers } = require("../safeSocket");
 
 const ADMIN_ROOM = "admins";
 
@@ -32,6 +33,7 @@ function attachChristmas(io, store) {
   }
 
   nsp.on("connection", (socket) => {
+    guardHandlers(socket);
     socket.emit("xmas:state", snapshot());
 
     // ---- players ----
@@ -116,6 +118,12 @@ function attachChristmas(io, store) {
     adminAction("xmas:admin-rename", ({ playerId, name }) => store.renamePlayer(playerId, name));
     adminAction("xmas:admin-remove", ({ playerId }) => {
       const result = store.remove(playerId);
+      if (!result.error && result.removedToken) nsp.to(result.removedToken).emit("xmas:me", { player: null });
+      return result;
+    });
+    // The old entry's device is sent back to the join form, like a removal.
+    adminAction("xmas:admin-merge", ({ fromId, intoId }) => {
+      const result = store.merge(fromId, intoId);
       if (!result.error && result.removedToken) nsp.to(result.removedToken).emit("xmas:me", { player: null });
       return result;
     });

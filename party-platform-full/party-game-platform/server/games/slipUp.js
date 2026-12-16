@@ -31,20 +31,28 @@ function buildResults(room, gs) {
     .sort((a, b) => a.catchCount - b.catchCount);
 }
 
+// Players holding an entry: everyone dealt in at the start. Only they are
+// shown, so a view never carries an entry-less row.
+function dealtPlayers(room, gs) {
+  return Array.from(room.players.values()).filter((p) => gs.assignments.has(p.id));
+}
+
+function othersFor(room, gs, playerId) {
+  return dealtPlayers(room, gs)
+    .filter((p) => p.id !== playerId)
+    .map((p) => ({ id: p.id, nickname: p.nickname, entry: gs.assignments.get(p.id) }));
+}
+
 function broadcastYourView(room, io) {
   const gs = room.gameState;
-  const players = Array.from(room.players.values());
-  players.forEach((player) => {
-    const others = players
-      .filter((p) => p.id !== player.id)
-      .map((p) => ({ id: p.id, nickname: p.nickname, entry: gs.assignments.get(p.id) }));
-    io.to(player.id).emit("game:your-view", { others });
+  dealtPlayers(room, gs).forEach((player) => {
+    io.to(player.id).emit("game:your-view", { others: othersFor(room, gs, player.id) });
   });
 }
 
 function broadcastRefereeView(room, io) {
   const gs = room.gameState;
-  const players = Array.from(room.players.values()).map((p) => ({
+  const players = dealtPlayers(room, gs).map((p) => ({
     id: p.id,
     nickname: p.nickname,
     entry: gs.assignments.get(p.id),
@@ -87,6 +95,10 @@ function onStartGame(room, io, { excludedIds, customEntries }) {
   const catchCounts = new Map();
   playerIds.forEach((pid) => catchCounts.set(pid, 0));
 
+  // Mark the room as playing: in "lobby" a phone that drops is removed
+  // from the room (losing its entry and catch count) instead of keeping its
+  // seat for a reconnect, and strangers could still join mid-game.
+  room.state = "in-progress";
   room.gameState = {
     phase: "active",
     pool: poolResult.pool,
@@ -120,6 +132,7 @@ function onEndGame(room, io) {
   const gs = room.gameState;
   if (!gs) return { error: "Game has not started." };
   gs.phase = "ended";
+  room.state = "results";
   io.in(room.code).emit("game:final-results", { results: buildResults(room, gs) });
   return {};
 }
@@ -143,12 +156,8 @@ function onPlayerRejoined(room, io, playerId) {
     return;
   }
   if (gs.phase !== "active") return;
-  if (!room.players.has(playerId)) return;
-  const players = Array.from(room.players.values());
-  const others = players
-    .filter((p) => p.id !== playerId)
-    .map((p) => ({ id: p.id, nickname: p.nickname, entry: gs.assignments.get(p.id) }));
-  io.to(playerId).emit("game:your-view", { others });
+  if (!gs.assignments.has(playerId)) return;
+  io.to(playerId).emit("game:your-view", { others: othersFor(room, gs, playerId) });
 }
 
 module.exports = { meta, getEntryPool, onStartGame, onMarkCaught, onEndGame, onPlayerLeft, onPlayerRejoined };

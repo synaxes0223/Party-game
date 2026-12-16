@@ -197,6 +197,24 @@ function renderOverall() {
             }),
           ]
         : []),
+      // Same guest, two entries (joined again from another browser/phone
+      // under a new name): move the old entry's points and name onto this one.
+      button(t("Merge…"), "link-btn", () => {
+        const typed = prompt(
+          t("{name} is someone who already joined on another phone or browser? Type their old name to move those points here:", { name: p.name })
+        );
+        if (!typed || !typed.trim()) return;
+        const wanted = typed.trim().toLowerCase();
+        const from = players.find((o) => o.id !== p.id && o.name.toLowerCase() === wanted);
+        if (!from) {
+          showError(t("No other player is called {name}.", { name: typed.trim() }));
+          return;
+        }
+        if (confirm(t("Move {old}'s {score} points onto {name}, rename them {old}, and remove the old entry?", { old: from.name, score: from.total, name: p.name }))) {
+          showError("");
+          emit("xmas:admin-merge", { fromId: from.id, intoId: p.id });
+        }
+      }),
       button(t("Remove"), "link-btn danger", () => {
         if (confirm(t("Remove {name} and their points?", { name: p.name }))) {
           emit("xmas:admin-remove", { playerId: p.id });

@@ -150,6 +150,9 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
     return state.games.map((g) => ({ ...g }));
   }
 
+  const TAKEN_ON_OTHER_DEVICE =
+    "That name is already taken. Already joined on another phone or browser? Join with another name and ask the host to merge the two.";
+
   // A phone joins. Same phone again: update the name. A name the admin added
   // with no phone yet: this phone claims it. A name already linked to another
   // phone: refused.
@@ -159,8 +162,7 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
     const mine = findByToken(token);
     const sameName = findByName(clean);
     if (sameName && sameName !== mine) {
-      if (sameName.token) return { error: "That name is already taken." };
-      if (mine) return { error: "That name is already taken." };
+      if (sameName.token || mine) return { error: TAKEN_ON_OTHER_DEVICE };
       // Keep the spelling the admin typed.
       sameName.token = token;
       save();
@@ -258,12 +260,87 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
     return { game: { ...game } };
   }
 
+  // A guest who opened the page in another browser or on another phone has
+  // a new token, so they join again under a temporary name. Merging moves
+  // the old entry's points and name onto that new entry (the device they
+  // use now) and drops the old one.
+  function merge(fromPublicId, intoPublicId) {
+    if (fromPublicId === intoPublicId) return { error: "Pick two different players." };
+    const from = findByPublicId(fromPublicId);
+    const into = findByPublicId(intoPublicId);
+    if (!from || !into) return { error: "Player not found." };
+    const moved = from.player.score;
+    into.player.score += moved;
+    into.player.name = from.player.name;
+    into.player.joinedAt = Math.min(into.player.joinedAt, from.player.joinedAt);
+    delete state.players[from.token];
+    if (moved !== 0) {
+      state.history.unshift({
+        at: now(),
+        playerId: intoPublicId,
+        name: into.player.name,
+        points: moved,
+        reason: "Merged from another device",
+        kind: "merge", // lets the admin page translate the reason
+        by: "admin",
+      });
+      state.history.length = Math.min(state.history.length, HISTORY_LIMIT);
+    }
+    save();
+    return { player: publicView(into.player), removedToken: from.token };
+  }
+
   function remove(publicId) {
     const player = findByPublicId(publicId);
     if (!player) return { error: "Player not found." };
     delete state.players[publicId];
     save();
     return { removedToken: player.token };
+  }
+
+  // The same guest ended up with two entries (e.g. joined again from another
+  // browser under a new name). The newer entry (into) keeps its phone, takes
+  // the old name, and gets the old entry's points game by game; the old entry
+  // and its phone link are removed. The groups plan follows the move.
+  function merge(fromId, intoId) {
+    const from = findByPublicId(fromId);
+    const into = findByPublicId(intoId);
+    if (!from || !into) return { error: "Player not found." };
+    if (from === into) return { error: "Pick two different players." };
+    if (state.plan) {
+      const inPlan = (id) => state.plan.rounds.some((r) => r.groups.some((g) => g.members.includes(id)));
+      if (inPlan(from.publicId) && inPlan(into.publicId)) {
+        return { error: "Both are in the Find the Imposter groups. Remake the groups after merging." };
+      }
+      for (const round of state.plan.rounds) {
+        for (const g of round.groups) {
+          g.members = g.members.map((id) => (id === from.publicId ? into.publicId : id));
+          if (g.result && g.result.imposterId === from.publicId) g.result.imposterId = into.publicId;
+        }
+      }
+    }
+    for (const [gameId, pts] of Object.entries(from.scores)) {
+      into.scores[gameId] = (into.scores[gameId] || 0) + pts;
+    }
+    for (const h of state.history) if (h.playerId === from.publicId) h.playerId = into.publicId;
+    const moved = total(from);
+    into.name = from.name;
+    if (!into.token && from.token) into.token = from.token;
+    const removedToken = from.token && from.token !== into.token ? from.token : null;
+    delete state.players[from.publicId];
+    state.history.unshift({
+      at: now(),
+      playerId: into.publicId,
+      name: into.name,
+      gameId: null,
+      points: moved,
+      reason: "Merged from another device",
+      kind: "merge",
+      by: "admin",
+    });
+    state.history.length = Math.min(state.history.length, HISTORY_LIMIT);
+    save();
+    return { player: publicView(into), removedToken };
   }
 
   function resetScores() {
@@ -554,6 +631,7 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
     addPoints,
     renamePlayer,
     renameGame,
+    merge,
     remove,
     resetScores,
     removeAll,

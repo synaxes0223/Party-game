@@ -259,7 +259,9 @@ function attach(io, socket, ctx) {
   function withHostRoom(code, fn) {
     const room = roomService.getRoom(code);
     if (!room || room.hostId !== socket.data.token) return;
-    if (!room.gameState) return;
+    // gameState may still belong to another game (e.g. one abandoned from a
+    // setup screen); only a Blood on the Clocktower state has seats.
+    if (!room.gameState || room.gameId !== meta.id || !Array.isArray(room.gameState.seats)) return;
     fn(room);
   }
 

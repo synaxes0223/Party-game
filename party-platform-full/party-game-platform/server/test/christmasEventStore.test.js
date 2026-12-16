@@ -306,3 +306,62 @@ test("an old save with song pairs is split into single songs", () => {
   const songs = createStore({ filePath: file }).songs();
   assert.deepStrictEqual(songs.map((x) => [x.name, x.category]), [["N", "Uncategorized"], ["I", "Uncategorized"]]);
 });
+
+test("merge moves points game by game and the name onto the newer device", () => {
+  const store = createStore();
+  const old = store.join("token-oldphone1", "Alice").player;
+  store.addPoints(old.id, "g1", 7, "won");
+  store.addPoints(old.id, "g3", 1);
+  const fresh = store.join("token-newphone1", "Alice 2").player;
+  store.addPoints(fresh.id, "g1", 2);
+
+  const result = store.merge(old.id, fresh.id);
+  assert.strictEqual(result.removedToken, "token-oldphone1");
+  assert.strictEqual(result.player.name, "Alice");
+  assert.deepStrictEqual(result.player.scores, { g1: 9, g2: 0, g3: 1 });
+  assert.strictEqual(result.player.total, 10);
+  assert.strictEqual(store.getByToken("token-oldphone1"), null);
+  assert.strictEqual(store.getByToken("token-newphone1").total, 10);
+  assert.strictEqual(store.leaderboard().length, 1);
+  assert.strictEqual(store.history()[0].kind, "merge");
+  assert.strictEqual(store.history()[0].points, 8);
+  assert.ok(store.history().every((h) => h.playerId === fresh.id));
+
+  assert.ok(store.merge(fresh.id, fresh.id).error);
+  assert.ok(store.merge("nope", fresh.id).error);
+});
+
+test("merge onto a name-only entry keeps the phone, and swaps the old entry in the groups", () => {
+  const store = createStore();
+  const players = withPlayers(store, 4);
+  const plan = store.generatePlan().plan;
+  const old = players[0];
+  const nameOnly = store.addPlayers("Zed").added[0];
+  const result = store.merge(old.id, nameOnly.id);
+  assert.strictEqual(result.removedToken, null, "the phone moves with the points");
+  assert.strictEqual(store.getByToken("token-00000000").id, nameOnly.id);
+  const ids = store.getPlan().rounds.flatMap((r) => r.groups.flatMap((g) => g.members.map((m) => m.id)));
+  assert.ok(!ids.includes(old.id));
+  assert.ok(ids.includes(nameOnly.id));
+  assert.strictEqual(plan.rounds.length, store.getPlan().rounds.length);
+
+  // Both already in the groups: refused rather than doubling someone up.
+  assert.ok(store.merge(players[1].id, players[2].id).error);
+});
+
+test("merge survives a restart", () => {
+  const file = tmpFile();
+  const store = createStore({ filePath: file });
+  const a = store.join("token-oldphone1", "Bob").player;
+  store.addPoints(a.id, "g1", 4);
+  const b = store.join("token-newphone1", "Bob2").player;
+  store.merge(a.id, b.id);
+  const reloaded = createStore({ filePath: file });
+  assert.deepStrictEqual(reloaded.leaderboard().map((p) => [p.name, p.total]), [["Bob", 4]]);
+});
+
+test("a name linked to another phone explains how to merge", () => {
+  const store = createStore();
+  store.join("token-aaaaaaaa", "Ann");
+  assert.match(store.join("token-bbbbbbbb", "Ann").error, /merge/);
+});

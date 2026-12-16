@@ -4,6 +4,9 @@
 // Shared terms (game names, roles, Round, Start Game…) live in zh-common.js.
 i18n.add({
   // ---- page / lobby ----
+  "⚠️ A game of {game} is still open from before this page reloaded. Its screen can't be restored here.":
+    "⚠️ 页面刷新前的「{game}」还没有结束，这里无法恢复它的画面。",
+  "End that game and bring everyone back to the lobby": "结束那局游戏，让大家回到大厅",
   "Party Game Platform — Host": "派对游戏平台 — 主持人",
   "🎉 Party Game Platform": "🎉 派对游戏平台",
   "Host a room for your party": "开个房间，派对开玩！",
