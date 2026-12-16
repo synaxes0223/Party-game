@@ -834,8 +834,20 @@ function ensureYtPlayer() {
   });
 }
 
+// The phone's lock screen / notification shade shows "now playing" details.
+// Give it a neutral label so nobody can read which song they (or others) got.
+function hideNowPlayingDetails() {
+  if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: "🎵 ???", artist: "Party Game", album: "" });
+  } catch (err) {
+    // older browsers: nothing to hide
+  }
+}
+
 socket.on("game:load-audio", (track) => {
   currentTrack = track;
+  hideNowPlayingDetails();
   document.getElementById("ready-status").textContent = "";
   document.getElementById("btn-ready").disabled = false;
 
@@ -869,6 +881,7 @@ document.getElementById("btn-ready").addEventListener("click", () => {
     return;
   }
 
+  hideNowPlayingDetails();
   audioEl.play().then(() => {
     audioEl.pause();
     audioEl.currentTime = 0;
@@ -887,11 +900,12 @@ socket.on("game:play-at", ({ startAt, position }) => {
     setTimeout(() => {
       ytPlayer.seekTo((position || 0) / 1000, true);
       ytPlayer.playVideo();
+      hideNowPlayingDetails();
     }, delay);
   } else {
     setTimeout(() => {
       audioEl.currentTime = (position || 0) / 1000;
-      audioEl.play().catch((err) => console.warn("Playback failed:", err));
+      audioEl.play().then(hideNowPlayingDetails).catch((err) => console.warn("Playback failed:", err));
     }, delay);
   }
 

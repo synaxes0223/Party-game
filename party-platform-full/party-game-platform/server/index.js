@@ -7,6 +7,7 @@ const fs = require("fs");
 const crypto = require("crypto");
 const express = require("express");
 const http = require("http");
+const { stripFileTags } = require("./games/stripAudioTags");
 const multer = require("multer");
 const { Server } = require("socket.io");
 
@@ -95,6 +96,11 @@ app.post("/api/upload-audio", (req, res) => {
     }
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded." });
+    }
+    try {
+      stripFileTags(req.file.path);
+    } catch (e) {
+      console.warn("Could not strip tags from upload:", e.message);
     }
     const file = uploadStore.addFile({
       originalName: req.file.originalname,
