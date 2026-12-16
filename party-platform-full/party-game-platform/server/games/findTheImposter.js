@@ -11,6 +11,7 @@
 const { resolveRound, checkGameEnd, computeElapsedMs, SYNC_BUFFER_MS } = require("./imposterLogic");
 const { buildYoutubePair, pickUploadPair, computePlayerPosition } = require("./audioSourceLogic");
 const uploadStore = require("./uploadStore");
+const { NOT_ENOUGH: NOT_ENOUGH_MUSIC } = require("./musicLibrary");
 
 const SONG_PAIRS = [
   {
@@ -35,8 +36,24 @@ function getTrackPairs() {
   return SONG_PAIRS.map((p) => ({ id: p.id, label: p.label }));
 }
 
+// Fixed server music folder (see musicLibrary.js), injected by index.js so
+// tests can point it at a temp dir. null = behave as an empty folder.
+let musicLibrary = null;
+
+function setMusicLibrary(lib) {
+  musicLibrary = lib;
+}
+
+function scanMusic() {
+  return musicLibrary ? musicLibrary.scan() : [];
+}
+
 function getUploadedFiles() {
-  return uploadStore.listFiles().map((f) => ({ id: f.id, originalName: f.originalName, uploadedAt: f.uploadedAt }));
+  const uploads = uploadStore
+    .listFiles()
+    .map((f) => ({ id: f.id, originalName: f.originalName, uploadedAt: f.uploadedAt, source: "upload" }));
+  const folder = scanMusic().map((s) => ({ id: s.id, originalName: s.relPath, source: "folder", played: s.played }));
+  return uploads.concat(folder);
 }
 
 function getActivePlayerIds(room) {
@@ -125,10 +142,63 @@ function onSelectYoutubePair(room, io, { normal, imposter }) {
 // Called when the host picks (or partially picks, with random-fill) a pair
 // from the uploaded-file pool for this round.
 function onSelectUploadPair(room, io, { normalFileId, imposterFileId }) {
-  const pool = uploadStore.listFiles();
+  const folderSongs = scanMusic();
+  const pool = uploadStore
+    .listFiles()
+    .map((f) => ({ id: f.id, url: f.url }))
+    .concat(folderSongs.map((s) => ({ id: s.id, url: s.url })));
   const result = pickUploadPair(pool, normalFileId, imposterFileId);
   if (result.error) return { error: result.error };
-  return startRound(room, io, { normal: result.normal, imposter: result.imposter });
+  const started = startRound(room, io, { normal: result.normal, imposter: result.imposter });
+  if (!started.error) {
+    const chosenUrls = new Set([result.normal.audioUrl, result.imposter.audioUrl]);
+    rememberDrawn(room, folderSongs.filter((s) => chosenUrls.has(s.url)).map((s) => s.relPath));
+  }
+  return started;
+}
+
+// Songs drawn this game are kept on the game state and only written to
+// played.txt when the game ends: the host is also a player, and a mid-game
+// played mark in the host's file list would reveal the other song.
+function rememberDrawn(room, relPaths) {
+  const gs = room.gameState;
+  if (!gs || relPaths.length === 0) return;
+  if (!gs.drawnMusic) gs.drawnMusic = [];
+  for (const rel of relPaths) if (!gs.drawnMusic.includes(rel)) gs.drawnMusic.push(rel);
+}
+
+function flushDrawn(room) {
+  const gs = room.gameState;
+  if (!gs || !gs.drawnMusic || gs.drawnMusic.length === 0) return;
+  if (musicLibrary) musicLibrary.markPlayed(gs.drawnMusic);
+  gs.drawnMusic = [];
+}
+
+// Host left the game (back to lobby): the songs were heard, record them.
+function onReset(room) {
+  flushDrawn(room);
+}
+
+// Host pressed "random songs from music folder": draw two different
+// unplayed folder songs. The host only ever gets game:started (round and
+// player count), so the host -- who is also playing -- never learns them.
+function onSelectRandomMusic(room, io) {
+  if (!musicLibrary) return { error: NOT_ENOUGH_MUSIC };
+  const drawn = (room.gameState && room.gameState.drawnMusic) || [];
+  const pick = musicLibrary.pickRandomPair(drawn);
+  if (pick.error) return { error: pick.error };
+  const started = startRound(room, io, { normal: pick.normal, imposter: pick.imposter });
+  if (!started.error) rememberDrawn(room, pick.relPaths);
+  return started;
+}
+
+function onSetMusicPlayed(room, io, { songId, played } = {}) {
+  if (!musicLibrary) return { error: "Unknown song." };
+  return musicLibrary.setPlayed(songId, Boolean(played));
+}
+
+function onResetMusicPlayed() {
+  return musicLibrary ? musicLibrary.resetPlayed() : {};
 }
 
 // Called when a player's client confirms audio is preloaded and ready.
@@ -274,6 +344,7 @@ function resolveRoundAndAdvance(room, io) {
 
 function revealFinalResults(room, io, winner) {
   const gs = room.gameState;
+  flushDrawn(room);
   room.state = "results";
   const imposterPlayer = room.players.get(gs.imposterId);
 
@@ -357,6 +428,11 @@ module.exports = {
   meta,
   getTrackPairs,
   getUploadedFiles,
+  setMusicLibrary,
+  onSelectRandomMusic,
+  onSetMusicPlayed,
+  onResetMusicPlayed,
+  onReset,
   onSelectTrackPair,
   onSelectYoutubePair,
   onSelectUploadPair,
