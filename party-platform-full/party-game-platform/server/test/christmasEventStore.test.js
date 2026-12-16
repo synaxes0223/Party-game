@@ -230,38 +230,79 @@ test("players added without a phone can be grouped and scored; their result can'
   assert.ok(store.recordGameResult(plan.id, 0, 0, "token-nobody00", "crew").error);
 });
 
-test("song library: add upload and YouTube pairs, validate, remove, survive restart", () => {
+test("song library: add songs in categories, validate, edit, remove, survive restart", () => {
   const file = tmpFile();
   const store = createStore({ filePath: file, fileExists: (url) => url !== "/uploads/gone.mp3" });
 
-  const added = store.addSongPair({
-    label: " Jingle vs Rock ",
-    normal: { type: "upload", url: "/uploads/abc-123.mp3", name: "Jingle Bells.mp3", startSeconds: 12.7 },
-    imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", startSeconds: 30 },
-  });
+  const added = store.addSongs([
+    { type: "upload", url: "/uploads/abc-123.mp3", name: "Jingle Bells", category: " Fast ", startSeconds: 12.7 },
+    { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", startSeconds: 30, category: "Fast" },
+  ]);
   assert.ok(!added.error, added.error);
-  assert.strictEqual(added.pair.label, "Jingle vs Rock");
-  assert.deepStrictEqual(added.pair.normal, { sourceType: "upload", audioUrl: "/uploads/abc-123.mp3", startSeconds: 12 });
-  assert.deepStrictEqual(added.pair.imposter, { sourceType: "youtube", videoId: "dQw4w9WgXcQ", startSeconds: 30 });
-  assert.strictEqual(added.pair.normalName, "Jingle Bells.mp3");
-  assert.strictEqual(added.pair.imposterName, "YouTube dQw4w9WgXcQ");
-  const named = store.addSongPair({
-    normal: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", name: "Last Christmas" },
-    imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" },
-  });
-  assert.strictEqual(named.pair.normalName, "Last Christmas");
-  store.removeSongPair(named.pair.id);
+  const [a, b] = added.songs;
+  assert.strictEqual(a.category, "Fast");
+  assert.deepStrictEqual(a.track, { sourceType: "upload", audioUrl: "/uploads/abc-123.mp3", startSeconds: 12 });
+  assert.deepStrictEqual(b.track, { sourceType: "youtube", videoId: "dQw4w9WgXcQ", startSeconds: 30 });
+  assert.strictEqual(b.name, "YouTube dQw4w9WgXcQ");
 
-  assert.ok(store.addSongPair({ normal: { type: "upload", url: "/uploads/gone.mp3" }, imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" } }).error);
-  assert.ok(store.addSongPair({ normal: { type: "upload", url: "/etc/passwd" }, imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" } }).error);
-  assert.ok(store.addSongPair({ normal: { type: "youtube", url: "not a link" }, imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" } }).error);
-  assert.ok(store.addSongPair({ normal: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", startSeconds: -1 }, imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" } }).error);
-  assert.ok(store.addSongPair({ normal: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" } }).error, "imposter song required");
+  assert.ok(store.addSongs([{ type: "upload", url: "/uploads/gone.mp3" }]).error);
+  assert.ok(store.addSongs([{ type: "upload", url: "/etc/passwd" }]).error);
+  assert.ok(store.addSongs([{ type: "youtube", url: "not a link" }]).error);
+  assert.ok(store.addSongs([{ type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", startSeconds: -1 }]).error);
+  assert.strictEqual(store.addSongs([
+    { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" },
+    { type: "youtube", url: "nope" },
+  ]).error !== undefined, true, "one bad song adds none");
+  assert.strictEqual(store.songs().length, 2);
 
-  const id = added.pair.id;
-  assert.deepStrictEqual(store.getSongPair(id).normal.audioUrl, "/uploads/abc-123.mp3");
-  assert.strictEqual(createStore({ filePath: file }).songPairs().length, 1);
-  assert.deepStrictEqual(store.removeSongPair(id), {});
-  assert.ok(store.removeSongPair(id).error);
-  assert.strictEqual(store.getSongPair(id), null);
+  const c = store.addSongs([{ type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" }]).songs[0];
+  assert.strictEqual(c.category, "Uncategorized");
+  assert.deepStrictEqual(store.updateSong(c.id, { category: "Slow", name: "Silent Night" }), {});
+  assert.deepStrictEqual(store.songCategories([a.id]), [
+    { name: "Fast", count: 2, used: 1 },
+    { name: "Slow", count: 1, used: 0 },
+  ]);
+
+  assert.strictEqual(createStore({ filePath: file }).songs().length, 3);
+  assert.deepStrictEqual(store.removeSong(c.id), {});
+  assert.ok(store.removeSong(c.id).error);
+  assert.ok(store.updateSong(c.id, { name: "x" }).error);
+});
+
+test("drawSongPair picks two different songs from one category, preferring unplayed ones", () => {
+  const store = createStore();
+  const ids = store.addSongs(
+    ["A", "B", "C", "D"].map((name) => ({ type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", name, category: "Fast" }))
+  ).songs.map((x) => x.id);
+  store.addSongs([{ type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", name: "Lonely", category: "Slow" }]);
+
+  assert.ok(store.drawSongPair("Slow").error, "needs 2 songs");
+  assert.ok(store.drawSongPair("Nope").error);
+  for (let i = 0; i < 30; i++) {
+    const d = store.drawSongPair("Fast");
+    assert.notStrictEqual(d.normalSong.id, d.imposterSong.id);
+    assert.strictEqual(d.category, "Fast");
+  }
+  // Only C and D unplayed -> those two are used.
+  for (let i = 0; i < 20; i++) {
+    const d = store.drawSongPair("Fast", [ids[0], ids[1]]);
+    assert.deepStrictEqual([d.normalSong.name, d.imposterSong.name].sort(), ["C", "D"]);
+  }
+  // Fewer than 2 unplayed -> falls back to the whole category.
+  const d = store.drawSongPair("Fast", ids.slice(0, 3));
+  assert.notStrictEqual(d.normalSong.id, d.imposterSong.id);
+});
+
+test("an old save with song pairs is split into single songs", () => {
+  const file = tmpFile();
+  fs.writeFileSync(file, JSON.stringify({
+    players: {},
+    songPairs: [{
+      id: "p1", label: "x", normalName: "N", imposterName: "I", addedAt: 1,
+      normal: { sourceType: "youtube", videoId: "dQw4w9WgXcQ", startSeconds: 0 },
+      imposter: { sourceType: "youtube", videoId: "dQw4w9WgXcQ", startSeconds: 5 },
+    }],
+  }));
+  const songs = createStore({ filePath: file }).songs();
+  assert.deepStrictEqual(songs.map((x) => [x.name, x.category]), [["N", "Uncategorized"], ["I", "Uncategorized"]]);
 });

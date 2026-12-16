@@ -241,7 +241,17 @@ i18n.add({
   "Add a punishment...": "添加一个惩罚…",
   // ---- Christmas song library tab ----
   "🎄 Christmas songs": "🎄 圣诞曲库",
-  "Pick a pair to start the round. Everyone hears 🎶, the imposter hears 😈.": "选一组歌就会开始这一回合。大家听 🎶，卧底听 😈。",
+  "Pick a category to start the round. Everyone gets one random song from it; the imposter gets a different one. Song names stay hidden.":
+    "选一个分类就会开始这一回合。大家会听到分类里随机的一首歌，卧底听另一首。歌名会隐藏。",
+  "No categories with 2+ songs yet. Add them on the admin page (Find the Imposter tab → Song library).":
+    "还没有至少 2 首歌的分类。请在管理页面添加（找卧底分页 → 曲库）。",
+  "{count} songs · {used} played here": "{count} 首 · 这里放过 {used} 首",
+  "Category:": "分类：",
+  "👁 Show songs": "👁 显示歌曲",
+  "🙈 Hide songs": "🙈 隐藏歌曲",
+  Everyone: "大家",
+  Imposter: "卧底",
+  "This category needs at least 2 songs.": "这个分类至少需要 2 首歌。",
   "No songs in the library yet. Add them on the admin page (Find the Imposter tab → Song library).":
     "曲库还没有歌。请在管理页面添加（听歌找卧底分页 → 曲库）。",
   "🔄 Refresh list": "🔄 刷新列表",

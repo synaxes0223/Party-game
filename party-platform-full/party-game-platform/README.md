@@ -73,12 +73,15 @@ A separate festive page for a Christmas party, with its own points table.
   the server window at every start.
 - Players and points are saved to `server/data/christmas.json`, so restarting
   the server keeps the scores. Delete that file to start a fresh event.
-- **Game 2 songs** (Find the Imposter tab → Song library): add pairs of two
-  songs — everyone hears the first, the imposter the second. Each song is an
-  uploaded MP3 or a YouTube link (YouTube needs internet at the party), with
-  an optional start second to skip intros. Every group's host screen
-  (Host this group) opens on a "Christmas songs" tab listing these pairs;
-  tapping one starts the round. Uploaded files live in `server/uploads/`.
+- **Game 2 songs** (Find the Imposter tab → Song library): sort songs into
+  categories (e.g. fast dance, slow). Each song is an uploaded MP3 (pick
+  several at once) or a YouTube link (YouTube needs internet at the party),
+  with an optional start second to skip intros. Every group's host screen
+  (Host this group) opens on a "Christmas songs" tab listing the categories;
+  tapping one draws two different songs from it at random, preferring ones
+  that room hasn't played: one for everyone, one for the imposter. Song names
+  are hidden on both the admin and host screens until you press 👁, since
+  the admin usually plays too. Uploaded files live in `server/uploads/`.
 
 ## Swapping in real songs
 

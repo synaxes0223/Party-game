@@ -31,9 +31,9 @@ if (XMAS) {
   panel.id = "tab-xmas";
   panel.className = "tab-panel";
   panel.innerHTML = `
-    <p class="hint">Pick a pair to start the round. Everyone hears 🎶, the imposter hears 😈.</p>
+    <p class="hint">Pick a category to start the round. Everyone gets one random song from it; the imposter gets a different one. Song names stay hidden.</p>
     <div id="xmas-song-list" class="pair-list"></div>
-    <p id="xmas-song-empty" class="hint" hidden>No songs in the library yet. Add them on the admin page (Find the Imposter tab → Song library).</p>
+    <p id="xmas-song-empty" class="hint" hidden>No categories with 2+ songs yet. Add them on the admin page (Find the Imposter tab → Song library).</p>
     <button type="button" id="btn-xmas-songs-refresh" class="btn-secondary">🔄 Refresh list</button>`;
   document.getElementById("tab-builtin").before(panel);
   panel.querySelector("#btn-xmas-songs-refresh").addEventListener("click", () => {
@@ -41,44 +41,97 @@ if (XMAS) {
   });
 }
 
-let xmasSongs = { pairs: [], used: [] };
+let xmasCategories = [];
 
 function renderXmasSongs() {
   const list = document.getElementById("xmas-song-list");
   if (!list) return;
   list.innerHTML = "";
-  document.getElementById("xmas-song-empty").hidden = xmasSongs.pairs.length > 0;
-  for (const pair of xmasSongs.pairs) {
+  const playable = xmasCategories.filter((c) => c.count >= 2);
+  document.getElementById("xmas-song-empty").hidden = playable.length > 0;
+  for (const cat of playable) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "game-card xmas-song-card";
-    const used = xmasSongs.used.includes(pair.id);
     const name = document.createElement("div");
     name.className = "name";
-    name.textContent = (used ? "✓ " : "") + pair.label;
+    name.textContent = cat.name;
+    name.setAttribute("data-no-i18n", "");
     const desc = document.createElement("div");
     desc.className = "desc";
-    desc.textContent = `🎶 ${pair.normalName}   ·   😈 ${pair.imposterName}`;
+    desc.textContent = t("{count} songs · {used} played here", { count: cat.count, used: cat.used });
     card.append(name, desc);
-    if (used) {
-      const note = document.createElement("div");
-      note.className = "players-req";
-      note.textContent = t("Already played in this room");
-      card.appendChild(note);
-    }
-    card.setAttribute("data-no-i18n", "");
     card.addEventListener("click", () => {
       document.getElementById("track-select-error").textContent = "";
-      socket.emit("host:select-christmas-pair", { code: roomCode, pairId: pair.id });
+      socket.emit("host:select-christmas-category", { code: roomCode, category: cat.name });
     });
     list.appendChild(card);
   }
 }
 
 socket.on("game:christmas-songs", (data) => {
-  xmasSongs = data;
+  xmasCategories = (data && data.categories) || [];
   renderXmasSongs();
 });
+
+// What is playing this round, hidden until the host asks: the admin running
+// this screen is usually playing too.
+let xmasNowPlaying = null;
+let xmasRevealed = false;
+
+function renderXmasNowPlaying() {
+  let box = document.getElementById("xmas-now-playing");
+  if (!XMAS || !xmasNowPlaying) {
+    if (box) box.hidden = true;
+    return;
+  }
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "xmas-now-playing";
+    box.className = "xmas-now-playing";
+    document.getElementById("playback-controls").after(box);
+  }
+  box.hidden = false;
+  box.innerHTML = "";
+  const head = document.createElement("p");
+  head.className = "hint";
+  const cat = document.createElement("strong");
+  cat.textContent = xmasNowPlaying.category;
+  cat.setAttribute("data-no-i18n", "");
+  head.append(t("Category:") + " ", cat);
+  box.appendChild(head);
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "btn-secondary";
+  toggle.setAttribute("aria-pressed", String(xmasRevealed));
+  toggle.textContent = xmasRevealed ? t("🙈 Hide songs") : t("👁 Show songs");
+  toggle.addEventListener("click", () => {
+    xmasRevealed = !xmasRevealed;
+    renderXmasNowPlaying();
+  });
+  box.appendChild(toggle);
+  if (xmasRevealed) {
+    for (const [icon, label, song] of [
+      ["🎶", t("Everyone"), xmasNowPlaying.normalName],
+      ["😈", t("Imposter"), xmasNowPlaying.imposterName],
+    ]) {
+      const line = document.createElement("p");
+      line.className = "xmas-song-line";
+      const nameEl = document.createElement("span");
+      nameEl.textContent = song;
+      nameEl.setAttribute("data-no-i18n", "");
+      line.append(`${icon} ${label}: `, nameEl);
+      box.appendChild(line);
+    }
+  }
+}
+
+socket.on("game:christmas-now-playing", (data) => {
+  xmasNowPlaying = data;
+  xmasRevealed = false;
+  renderXmasNowPlaying();
+});
+
 const HOST_ROOM_KEY = window.sessionScope ? `party-host-room:${window.sessionScope}` : "party-host-room";
 
 function createRoom() {
@@ -321,6 +374,8 @@ window.addEventListener("i18n:change", () => {
   setStartButtonLabel();
   updateStartButton();
   renderWheelList();
+  renderXmasSongs();
+  renderXmasNowPlaying();
   if (!wheelSpinning) drawWheel(0);
 });
 
@@ -1552,6 +1607,8 @@ socket.on("wheel:list-updated", ({ items }) => {
   wheelItems = items;
   document.getElementById("wheel-add-error").textContent = "";
   renderWheelList();
+  renderXmasSongs();
+  renderXmasNowPlaying();
   if (!wheelSpinning) drawWheel(0);
 });
 

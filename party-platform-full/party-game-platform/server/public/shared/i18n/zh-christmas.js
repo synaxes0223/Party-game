@@ -210,6 +210,33 @@ i18n.add({
   "File too large": "文件太大了",
 });
 
+i18n.add({
+  "👁 Show song names": "👁 显示歌名",
+  "🙈 Hide song names": "🙈 隐藏歌名",
+  "Sort songs into categories (e.g. fast dance songs, slow songs). In each round the host picks a category, and two different songs from it are drawn at random: one for everyone, one for the imposter. Names stay hidden unless you show them, so you can play too.":
+    "把歌分类（例如快歌、慢歌）。每一回合主持人选一个分类，系统会从里面随机抽两首不同的歌：一首给大家，一首给卧底。歌名默认隐藏，需要时才显示，所以你也可以一起玩。",
+  Category: "分类",
+  "e.g. Fast dance": "例如：快歌跳舞",
+  "MP3 files (you can pick several)": "MP3 文件（可以一次选多首）",
+  "Song name": "歌名",
+  "e.g. Jingle Bell Rock": "例如：Jingle Bell Rock",
+  "Add a YouTube link.": "请填 YouTube 链接。",
+  "Choose at least one MP3 file.": "请至少选一个 MP3 文件。",
+  "Uploading {n} of {total}…": "正在上传第 {n} / {total} 首…",
+  "Added {n} to \"{category}\".": "已加入 {n} 首到「{category}」。",
+  "{n} songs": "{n} 首",
+  "needs at least 2 songs": "至少需要 2 首",
+  "Category for {name}": "{name} 的分类",
+  "+ New category…": "+ 新分类…",
+  "New category name:": "新分类名称：",
+  Rename: "改名",
+  "New name for {name}:": "{name} 的新名字：",
+  "Add a song.": "请加一首歌。",
+  "Song not found.": "找不到这首歌。",
+  "This category needs at least 2 songs.": "这个分类至少需要 2 首歌。",
+  Uncategorized: "未分类",
+});
+
 i18n.addPatterns([
   [/^Could not find a video ID in "(.*)"\.$/s, (m) => `在「${m[1]}」里找不到 YouTube 视频编号。`],
 ]);

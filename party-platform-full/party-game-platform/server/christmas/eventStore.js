@@ -24,7 +24,9 @@ const MAX_GAME_NAME_LENGTH = 40;
 const MAX_REASON_LENGTH = 60;
 const MAX_POINTS_PER_CHANGE = 10000;
 const MAX_SONG_LABEL_LENGTH = 60;
-const MAX_SONG_PAIRS = 200;
+const MAX_SONGS = 300;
+const MAX_CATEGORY_LENGTH = 30;
+const DEFAULT_CATEGORY = "Uncategorized";
 const UPLOAD_URL_PATTERN = /^\/uploads\/[A-Za-z0-9_-]+\.(mp3|mp4)$/i;
 const HISTORY_LIMIT = 500;
 
@@ -44,7 +46,7 @@ function defaultGames() {
 }
 
 function emptyState() {
-  return { games: defaultGames(), players: {}, history: [], plan: null, songPairs: [], adminPassword: null };
+  return { games: defaultGames(), players: {}, history: [], plan: null, songs: [], adminPassword: null };
 }
 
 // Older save files: players keyed by token with a single `score`. Re-key by
@@ -58,7 +60,15 @@ function migrate(state) {
   }
   state.players = players;
   if (!Array.isArray(state.games) || state.games.length === 0) state.games = defaultGames();
-  if (!Array.isArray(state.songPairs)) state.songPairs = [];
+  // The library used to hold fixed pairs; split them into single songs.
+  if (!Array.isArray(state.songs)) state.songs = [];
+  for (const pair of state.songPairs || []) {
+    state.songs.push(
+      { id: `${pair.id}n`, name: pair.normalName, category: DEFAULT_CATEGORY, track: pair.normal, addedAt: pair.addedAt },
+      { id: `${pair.id}i`, name: pair.imposterName, category: DEFAULT_CATEGORY, track: pair.imposter, addedAt: pair.addedAt }
+    );
+  }
+  delete state.songPairs;
   return state;
 }
 
@@ -409,13 +419,15 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
   }
 
   // ---- Find the Imposter song library ---------------------------------------
-  // Each pair is two songs: everyone hears `normal`, the imposter hears
-  // `imposter`. A song is an uploaded file or a YouTube link, each with an
-  // optional start second (to skip an intro). Stored as the TrackRef shape
-  // the game sends to phones.
+  // Songs are sorted into categories (e.g. fast dance songs, slow songs).
+  // For a round the host picks a category and two different songs from it are
+  // drawn at random: one for everyone, one for the imposter. Players dance to
+  // what they hear, so songs from the same category make the imposter hard to
+  // spot. A song is an uploaded file or a YouTube link, with an optional start
+  // second (to skip an intro), stored as the TrackRef the game sends to phones.
 
-  function buildTrack(input, which) {
-    if (!input || typeof input !== "object") return { error: `Add the ${which} song.` };
+  function buildTrack(input) {
+    if (!input || typeof input !== "object") return { error: "Add a song." };
     const start = Number(input.startSeconds) || 0;
     if (!Number.isFinite(start) || start < 0 || start > 3600) return { error: "Start second must be zero or positive." };
     const startSeconds = Math.floor(start);
@@ -431,50 +443,88 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
       const name = cleanText(input.name, MAX_SONG_LABEL_LENGTH) || `YouTube ${videoId}`;
       return { track: { sourceType: "youtube", videoId, startSeconds }, name };
     }
-    return { error: `Add the ${which} song.` };
+    return { error: "Add a song." };
   }
 
-  function addSongPair({ label, normal, imposter } = {}) {
-    if (state.songPairs.length >= MAX_SONG_PAIRS) return { error: "The song list is full." };
-    const n = buildTrack(normal, "everyone's");
-    if (n.error) return n;
-    const i = buildTrack(imposter, "imposter's");
-    if (i.error) return i;
-    const pair = {
-      id: crypto.randomBytes(6).toString("hex"),
-      label: cleanText(label, MAX_SONG_LABEL_LENGTH) || `${n.name} / ${i.name}`,
-      normal: n.track,
-      normalName: n.name,
-      imposter: i.track,
-      imposterName: i.name,
-      addedAt: now(),
-    };
-    state.songPairs.push(pair);
+  function cleanCategory(value) {
+    return cleanText(value, MAX_CATEGORY_LENGTH) || DEFAULT_CATEGORY;
+  }
+
+  // Adds one or more songs ({ name, category, type, url, startSeconds }).
+  // All are checked first so a bad one adds nothing.
+  function addSongs(inputs) {
+    const list = Array.isArray(inputs) ? inputs : [inputs];
+    if (list.length === 0) return { error: "Add a song." };
+    if (state.songs.length + list.length > MAX_SONGS) return { error: "The song list is full." };
+    const built = [];
+    for (const input of list) {
+      const b = buildTrack(input);
+      if (b.error) return b;
+      built.push({
+        id: crypto.randomBytes(6).toString("hex"),
+        name: b.name,
+        category: cleanCategory(input.category),
+        track: b.track,
+        addedAt: now(),
+      });
+    }
+    state.songs.push(...built);
     save();
-    return { pair: { ...pair } };
+    return { songs: built.map((x) => ({ ...x, track: { ...x.track } })) };
   }
 
-  function removeSongPair(id) {
-    const index = state.songPairs.findIndex((p) => p.id === id);
-    if (index === -1) return { error: "Song pair not found." };
-    state.songPairs.splice(index, 1);
+  function updateSong(id, { name, category } = {}) {
+    const song = state.songs.find((x) => x.id === id);
+    if (!song) return { error: "Song not found." };
+    if (name !== undefined) song.name = cleanText(name, MAX_SONG_LABEL_LENGTH) || song.name;
+    if (category !== undefined) song.category = cleanCategory(category);
     save();
     return {};
   }
 
-  // Full detail, for the admin page and linked host screens only — never
-  // players, or they could see which song is the imposter's.
-  function songPairs() {
-    return state.songPairs.map((p) => ({
-      ...p,
-      normal: { ...p.normal },
-      imposter: { ...p.imposter },
-    }));
+  function removeSong(id) {
+    const index = state.songs.findIndex((x) => x.id === id);
+    if (index === -1) return { error: "Song not found." };
+    state.songs.splice(index, 1);
+    save();
+    return {};
   }
 
-  function getSongPair(id) {
-    const pair = state.songPairs.find((p) => p.id === id);
-    return pair ? { normal: { ...pair.normal }, imposter: { ...pair.imposter }, label: pair.label } : null;
+  // Full detail, for the admin page only.
+  function songs() {
+    return state.songs.map((x) => ({ ...x, track: { ...x.track } }));
+  }
+
+  // Category names and counts only — what a host screen may show while the
+  // admin is also playing.
+  function songCategories(usedIds = []) {
+    const map = new Map();
+    for (const song of state.songs) {
+      const c = map.get(song.category) || { name: song.category, count: 0, used: 0 };
+      c.count += 1;
+      if (usedIds.includes(song.id)) c.used += 1;
+      map.set(song.category, c);
+    }
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  // Two different songs from one category, preferring ones not in avoidIds
+  // (already played in this room).
+  function drawSongPair(category, avoidIds = []) {
+    const inCategory = state.songs.filter((x) => x.category === category);
+    if (inCategory.length < 2) return { error: "This category needs at least 2 songs." };
+    const fresh = inCategory.filter((x) => !avoidIds.includes(x.id));
+    const pool = fresh.length >= 2 ? fresh : inCategory;
+    const a = pool[Math.floor(random() * pool.length)];
+    const rest = pool.filter((x) => x.id !== a.id);
+    const b = rest[Math.floor(random() * rest.length)];
+    return {
+      normal: { ...a.track },
+      imposter: { ...b.track },
+      normalSong: { id: a.id, name: a.name },
+      imposterSong: { id: b.id, name: b.name },
+      category,
+    };
   }
 
   // The admin password is set once (from the environment, or generated) and
@@ -514,10 +564,12 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
     clearPlan,
     setCurrentRound,
     recordResult,
-    addSongPair,
-    removeSongPair,
-    songPairs,
-    getSongPair,
+    addSongs,
+    updateSong,
+    removeSong,
+    songs,
+    songCategories,
+    drawSongPair,
     setGroupRoom,
     recordGameResult,
     getPlan,

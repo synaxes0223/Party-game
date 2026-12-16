@@ -378,18 +378,10 @@ io.on("connection", (socket) => {
   });
 
   // ---- HOST (Christmas rooms): the event's song library ----
+  // The host screen only sees categories. Song names go to the host for the
+  // round it starts, hidden behind a reveal button (the admin often plays too).
   function sendChristmasSongs(room) {
-    socket.emit("game:christmas-songs", {
-      pairs: christmasStore.songPairs().map((p) => ({
-        id: p.id,
-        label: p.label,
-        normalName: p.normalName,
-        imposterName: p.imposterName,
-        normalType: p.normal.sourceType,
-        imposterType: p.imposter.sourceType,
-      })),
-      used: room.christmas.usedPairs,
-    });
+    socket.emit("game:christmas-songs", { categories: christmasStore.songCategories(room.christmas.usedSongs) });
   }
 
   socket.on("host:get-christmas-songs", ({ code } = {}) => {
@@ -398,13 +390,21 @@ io.on("connection", (socket) => {
     sendChristmasSongs(room);
   });
 
-  socket.on("host:select-christmas-pair", ({ code, pairId } = {}) => {
+  socket.on("host:select-christmas-category", ({ code, category } = {}) => {
     withHostGame(socket, code, (room, game) => {
       if (!room.christmas || !game.onSelectResolvedPair) return { error: "Unknown track pair." };
-      const pair = christmasStore.getSongPair(pairId);
-      if (!pair) return { error: "Song pair not found." };
-      const result = game.onSelectResolvedPair(room, io, pair);
-      if (!result.error && !room.christmas.usedPairs.includes(pairId)) room.christmas.usedPairs.push(pairId);
+      const drawn = christmasStore.drawSongPair(category, room.christmas.usedSongs);
+      if (drawn.error) return drawn;
+      const result = game.onSelectResolvedPair(room, io, drawn);
+      if (result.error) return result;
+      for (const song of [drawn.normalSong, drawn.imposterSong]) {
+        if (!room.christmas.usedSongs.includes(song.id)) room.christmas.usedSongs.push(song.id);
+      }
+      socket.emit("game:christmas-now-playing", {
+        category: drawn.category,
+        normalName: drawn.normalSong.name,
+        imposterName: drawn.imposterSong.name,
+      });
       sendChristmasSongs(room);
       return result;
     });

@@ -556,22 +556,43 @@ socket.on("xmas:admin-players-added", ({ added, skipped }) => {
 });
 
 // ---- Find the Imposter song library ---------------------------------------
-let songPairsList = [];
+// Song names are hidden unless the admin chooses to show them: the admin is
+// usually a player too and shouldn't spot which song is which.
+const SHOW_NAMES_KEY = "xmas-show-song-names";
+let songList = [];
+let showSongNames = (() => {
+  try {
+    return sessionStorage.getItem(SHOW_NAMES_KEY) === "1";
+  } catch (err) {
+    return false;
+  }
+})();
 
-socket.on("xmas:songs", ({ pairs }) => {
-  songPairsList = pairs;
+socket.on("xmas:songs", ({ songs }) => {
+  songList = songs || [];
   renderSongs();
 });
 
-// Each side switches between a file picker and a YouTube link box.
-document.querySelectorAll(".song-side").forEach((side) => {
-  side.querySelectorAll('input[type="radio"]').forEach((radio) => {
-    radio.addEventListener("change", () => {
-      const yt = side.querySelector('input[type="radio"]:checked').value === "youtube";
-      side.querySelector(".song-upload").hidden = yt;
-      side.querySelector(".song-youtube").hidden = !yt;
-    });
+function songSourceType() {
+  return document.querySelector('input[name="song-type"]:checked').value;
+}
+
+document.querySelectorAll('input[name="song-type"]').forEach((radio) => {
+  radio.addEventListener("change", () => {
+    const yt = songSourceType() === "youtube";
+    document.querySelectorAll("#song-form .song-upload").forEach((n) => (n.hidden = yt));
+    document.querySelectorAll("#song-form .song-youtube").forEach((n) => (n.hidden = !yt));
   });
+});
+
+$("btn-toggle-song-names").addEventListener("click", () => {
+  showSongNames = !showSongNames;
+  try {
+    sessionStorage.setItem(SHOW_NAMES_KEY, showSongNames ? "1" : "0");
+  } catch (err) {
+    // not remembered
+  }
+  renderSongs();
 });
 
 function fmtStart(sec) {
@@ -588,39 +609,40 @@ async function uploadSong(file) {
   return data;
 }
 
-// Reads one side of the form; uploads its file first when it's an MP3.
-async function readSide(sideName, label) {
-  const side = document.querySelector(`.song-side[data-side="${sideName}"]`);
-  const type = side.querySelector('input[type="radio"]:checked').value;
-  const startSeconds = Number(side.querySelector(".song-start-input").value) || 0;
-  const typedName = side.querySelector(".song-name-input").value.trim();
-  if (type === "youtube") {
-    const url = side.querySelector(".song-url").value.trim();
-    if (!url) throw new Error(t("Add the {which} YouTube link.", { which: label }));
-    return { type, url, name: typedName, startSeconds };
-  }
-  const file = side.querySelector(".song-file").files[0];
-  if (!file) throw new Error(t("Choose the {which} MP3 file.", { which: label }));
-  $("song-status").textContent = t("Uploading {name}…", { name: file.name });
-  const uploaded = await uploadSong(file);
-  return { type, url: uploaded.url, name: typedName || file.name.replace(/\.(mp3|mp4)$/i, ""), startSeconds };
-}
-
 $("song-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = $("btn-add-song");
-  btn.disabled = true;
+  const category = $("song-category").value.trim();
+  const startSeconds = Number($("song-start").value) || 0;
   showError("");
+  btn.disabled = true;
   try {
-    const normal = await readSide("normal", t("everyone's"));
-    const imposter = await readSide("imposter", t("imposter's"));
-    socket.emit("xmas:admin-add-song-pair", { label: $("song-label").value, normal, imposter });
-    $("song-status").textContent = t("Added. You can add the next pair.");
-    $("song-form").reset();
-    document.querySelectorAll(".song-side").forEach((side) => {
-      side.querySelector(".song-upload").hidden = false;
-      side.querySelector(".song-youtube").hidden = true;
-    });
+    const songs = [];
+    if (songSourceType() === "youtube") {
+      const url = $("song-url").value.trim();
+      if (!url) throw new Error(t("Add a YouTube link."));
+      songs.push({ type: "youtube", url, name: $("song-name").value, category, startSeconds });
+    } else {
+      const files = Array.from($("song-files").files);
+      if (files.length === 0) throw new Error(t("Choose at least one MP3 file."));
+      for (let i = 0; i < files.length; i++) {
+        $("song-status").textContent = t("Uploading {n} of {total}…", { n: i + 1, total: files.length });
+        const uploaded = await uploadSong(files[i]);
+        songs.push({
+          type: "upload",
+          url: uploaded.url,
+          name: files[i].name.replace(/\.(mp3|mp4)$/i, ""),
+          category,
+          startSeconds,
+        });
+      }
+    }
+    socket.emit("xmas:admin-add-songs", { songs });
+    $("song-status").textContent = t("Added {n} to \"{category}\".", { n: songs.length, category });
+    $("song-files").value = "";
+    $("song-url").value = "";
+    $("song-name").value = "";
+    $("song-start").value = "0";
   } catch (err) {
     $("song-status").textContent = "";
     showError(err.message);
@@ -629,53 +651,106 @@ $("song-form").addEventListener("submit", async (e) => {
   }
 });
 
-function trackRow(who, name, track) {
-  const row = el("div", "song-track");
-  row.appendChild(el("span", "who", who));
-  const label = el("span", "", `${name}${track.startSeconds ? ` · ${t("from {time}", { time: fmtStart(track.startSeconds) })}` : ""}`);
-  label.setAttribute("data-no-i18n", "");
-  row.appendChild(label);
+function songCategoriesFromList() {
+  const map = new Map();
+  for (const song of songList) {
+    if (!map.has(song.category)) map.set(song.category, []);
+    map.get(song.category).push(song);
+  }
+  return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+function songPreview(song) {
+  const track = song.track;
   if (track.sourceType === "youtube") {
     const a = el("a", "link-btn", t("Open on YouTube ↗"));
     a.href = `https://www.youtube.com/watch?v=${track.videoId}${track.startSeconds ? `&t=${track.startSeconds}s` : ""}`;
     a.target = "_blank";
     a.rel = "noopener";
-    row.appendChild(a);
-  } else {
-    // Preview on this computer only; nothing plays on the phones.
-    const audio = document.createElement("audio");
-    audio.controls = true;
-    audio.preload = "none";
-    audio.src = track.audioUrl + (track.startSeconds ? `#t=${track.startSeconds}` : "");
-    audio.setAttribute("aria-label", t("Preview {name}", { name }));
-    row.appendChild(audio);
+    return a;
   }
-  return row;
+  // Plays on this computer only, never on the phones.
+  const audio = document.createElement("audio");
+  audio.controls = true;
+  audio.preload = "none";
+  audio.src = track.audioUrl + (track.startSeconds ? `#t=${track.startSeconds}` : "");
+  audio.setAttribute("aria-label", t("Preview {name}", { name: song.name }));
+  return audio;
 }
 
 function renderSongs() {
-  const list = $("song-list");
-  list.innerHTML = "";
-  $("songs-empty").hidden = songPairsList.length > 0;
-  for (const pair of songPairsList) {
-    const li = el("li");
-    const head = el("div", "song-row-head");
-    const title = el("strong", "", pair.label);
+  const toggle = $("btn-toggle-song-names");
+  toggle.textContent = showSongNames ? t("🙈 Hide song names") : t("👁 Show song names");
+  toggle.setAttribute("aria-pressed", String(showSongNames));
+
+  const groups = songCategoriesFromList();
+  const datalist = $("song-category-options");
+  datalist.innerHTML = "";
+  for (const [name] of groups) datalist.appendChild(new Option(name));
+
+  const box = $("song-categories");
+  box.innerHTML = "";
+  $("songs-empty").hidden = songList.length > 0;
+
+  for (const [category, songs] of groups) {
+    const section = el("section", "song-category");
+    const head = el("h3");
+    const title = el("span", "", category);
     title.setAttribute("data-no-i18n", "");
-    head.append(
-      title,
-      button(t("Delete"), "link-btn danger", () => {
-        if (confirm(t("Delete \"{name}\" from the song library?", { name: pair.label }))) {
-          emit("xmas:admin-remove-song-pair", { id: pair.id });
-        }
-      })
-    );
-    li.append(
-      head,
-      trackRow(t("🎶 Everyone"), pair.normalName, pair.normal),
-      trackRow(t("😈 Imposter"), pair.imposterName, pair.imposter)
-    );
-    list.appendChild(li);
+    head.append(title, el("span", "count", t("{n} songs", { n: songs.length })));
+    if (songs.length < 2) head.appendChild(el("span", "warn", t("needs at least 2 songs")));
+    section.appendChild(head);
+
+    if (!showSongNames) {
+      const masked = el("div", "song-masked");
+      songs.forEach((_, i) => masked.appendChild(el("span", "", `🎵 ${i + 1}`)));
+      section.appendChild(masked);
+    } else {
+      const rows = el("ul", "song-rows");
+      for (const song of songs) {
+        const li = el("li");
+        const name = el("span", "song-title", song.name);
+        name.setAttribute("data-no-i18n", "");
+        li.appendChild(name);
+        if (song.track.startSeconds) li.appendChild(el("span", "meta", t("from {time}", { time: fmtStart(song.track.startSeconds) })));
+        li.appendChild(songPreview(song));
+
+        const move = el("select", "xmas-input");
+        move.setAttribute("aria-label", t("Category for {name}", { name: song.name }));
+        for (const [c] of groups) move.appendChild(new Option(c, c));
+        move.appendChild(new Option(t("+ New category…"), "__new__"));
+        move.value = song.category;
+        move.addEventListener("change", () => {
+          let next = move.value;
+          if (next === "__new__") {
+            next = (prompt(t("New category name:")) || "").trim();
+            if (!next) {
+              move.value = song.category;
+              return;
+            }
+          }
+          emit("xmas:admin-update-song", { id: song.id, category: next });
+        });
+        li.appendChild(move);
+
+        li.appendChild(
+          button(t("Rename"), "link-btn", () => {
+            const next = prompt(t("New name for {name}:", { name: song.name }), song.name);
+            if (next && next.trim()) emit("xmas:admin-update-song", { id: song.id, name: next });
+          })
+        );
+        li.appendChild(
+          button(t("Delete"), "link-btn danger", () => {
+            if (confirm(t("Delete \"{name}\" from the song library?", { name: song.name }))) {
+              emit("xmas:admin-remove-song", { id: song.id });
+            }
+          })
+        );
+        rows.appendChild(li);
+      }
+      section.appendChild(rows);
+    }
+    box.appendChild(section);
   }
 }
 
@@ -729,4 +804,7 @@ function render() {
   renderHistory();
 }
 
-window.addEventListener("i18n:change", render);
+window.addEventListener("i18n:change", () => {
+  render();
+  renderSongs();
+});
