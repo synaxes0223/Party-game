@@ -256,3 +256,10 @@ body {
 .xmas-play-btn { display: inline-block; margin-top: 12px; text-decoration: none; }
 
 .xmas-leaderboard .detail { color: var(--text-dim); font-size: 12px; margin-left: 4px; }
+@media (max-width: 480px) {
+  body { padding: 12px; }
+  .xmas-panel { padding: 14px; }
+  .xmas-join-form { flex-wrap: wrap; }
+  .xmas-join-form .xmas-input,
+  .xmas-join-form .xmas-btn { flex: 1 1 100%; }
+}
