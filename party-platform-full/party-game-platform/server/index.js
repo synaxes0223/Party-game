@@ -221,6 +221,14 @@ io.on("connection", (socket) => {
     const game = gameRegistry.getGame(gameId);
     if (!game) return;
 
+    // Switching games must drop the previous game's state: prompt-pipeline
+    // games build it on select, and another game's handlers (e.g. Avalon's
+    // onPlayerLeft) would otherwise read it and crash the whole server.
+    if (room.gameId !== gameId && room.gameState) {
+      const previous = gameRegistry.getGame(room.gameId);
+      if (previous && previous.onReset) previous.onReset(room);
+      room.gameState = null;
+    }
     room.gameId = gameId;
     io.in(room.code).emit("room:game-selected", {
       gameId,
