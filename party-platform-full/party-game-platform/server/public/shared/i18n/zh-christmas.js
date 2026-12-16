@@ -169,6 +169,51 @@ i18n.add({
   "Not joined on a phone yet (needed for this game): {names}": "还没用手机加入（这个游戏需要手机）：{names}",
 });
 
+i18n.add({
+  "🎵 Song library": "🎵 曲库",
+  "Add song pairs here before the game. Everyone hears the first song; the imposter hears the second. Each group's host screen picks from this list.":
+    "游戏前先在这里加好歌曲组合。大家听第一首，卧底听第二首。每一组的主持画面都会从这个列表选歌。",
+  "Name (optional)": "名称（可不填）",
+  "e.g. Jingle Bells vs Last Christmas": "例如：Jingle Bells 对 Last Christmas",
+  "🎶 Everyone's song": "🎶 大家听的歌",
+  "😈 Imposter's song": "😈 卧底听的歌",
+  Source: "来源",
+  "Upload MP3": "上传 MP3",
+  "YouTube link": "YouTube 链接",
+  "MP3 file": "MP3 文件",
+  "Start at second": "从第几秒开始",
+  "Song name (optional)": "歌名（可不填）",
+  "e.g. Jingle Bells": "例如：Jingle Bells",
+  "Add to library": "加入曲库",
+  "No songs yet.": "还没有歌。",
+  "everyone's": "大家听的",
+  "imposter's": "卧底听的",
+  "Add the {which} YouTube link.": "请填{which}歌的 YouTube 链接。",
+  "Choose the {which} MP3 file.": "请选择{which}歌的 MP3 文件。",
+  "Uploading {name}…": "正在上传 {name}…",
+  "Added. You can add the next pair.": "已加入，可以继续加下一组。",
+  "Upload failed.": "上传失败。",
+  "from {time}": "从 {time} 开始",
+  "Open on YouTube ↗": "在 YouTube 打开 ↗",
+  "Preview {name}": "试听 {name}",
+  Delete: "删除",
+  "Delete \"{name}\" from the song library?": "要从曲库删除「{name}」吗？",
+  "🎶 Everyone": "🎶 大家",
+  "😈 Imposter": "😈 卧底",
+  "Add the everyone's song.": "请加上大家听的歌。",
+  "Add the imposter's song.": "请加上卧底听的歌。",
+  "That uploaded file is missing. Upload it again.": "找不到上传的文件，请重新上传。",
+  "Start second must be zero or positive.": "开始秒数必须是 0 或以上。",
+  "The song list is full.": "曲库已满。",
+  "Song pair not found.": "找不到这组歌。",
+  "Only .mp3 and .mp4 files are allowed.": "只能上传 .mp3 或 .mp4 文件。",
+  "File too large": "文件太大了",
+});
+
+i18n.addPatterns([
+  [/^Could not find a video ID in "(.*)"\.$/s, (m) => `在「${m[1]}」里找不到 YouTube 视频编号。`],
+]);
+
 // Notes the server writes on Find the Imposter results, e.g. "R1 A group won".
 i18n.addPatterns([
   [/^R(\d+) ([A-Z]) group won$/, "第 $1 回合 $2 组：平民赢"],

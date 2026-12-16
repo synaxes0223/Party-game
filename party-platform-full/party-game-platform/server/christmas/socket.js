@@ -24,6 +24,7 @@ function attachChristmas(io, store) {
   function broadcast() {
     nsp.emit("xmas:state", snapshot());
     nsp.to(ADMIN_ROOM).emit("xmas:history", { history: store.history() });
+    nsp.to(ADMIN_ROOM).emit("xmas:songs", { pairs: store.songPairs() });
   }
 
   function sendMe(socket) {
@@ -70,6 +71,7 @@ function attachChristmas(io, store) {
       socket.emit("xmas:admin-ok", {});
       socket.emit("xmas:state", snapshot());
       socket.emit("xmas:history", { history: store.history() });
+      socket.emit("xmas:songs", { pairs: store.songPairs() });
     });
 
     function adminAction(event, handler) {
@@ -97,6 +99,8 @@ function attachChristmas(io, store) {
       if (!result.error && result.removedToken) nsp.to(result.removedToken).emit("xmas:me", { player: null });
       return result;
     });
+    adminAction("xmas:admin-add-song-pair", (pair) => store.addSongPair(pair));
+    adminAction("xmas:admin-remove-song-pair", ({ id }) => store.removeSongPair(id));
     adminAction("xmas:admin-rename-game", ({ gameId, name }) => store.renameGame(gameId, name));
     adminAction("xmas:admin-generate-plan", () => store.generatePlan());
     adminAction("xmas:admin-clear-plan", () => store.clearPlan());
@@ -128,7 +132,7 @@ function attachChristmas(io, store) {
     const { planId, round, group } = link;
     const linked = store.setGroupRoom(planId, round, group, room.code);
     if (linked.error) return linked;
-    room.christmas = { planId, round, group, recordedState: null };
+    room.christmas = { planId, round, group, recordedState: null, usedPairs: [] };
     room.onGameFinished = ({ gameState, imposterId, winner }) => {
       if (room.christmas.recordedState === gameState) return;
       room.christmas.recordedState = gameState;

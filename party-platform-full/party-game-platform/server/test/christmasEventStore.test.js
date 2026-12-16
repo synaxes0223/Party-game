@@ -229,3 +229,39 @@ test("players added without a phone can be grouped and scored; their result can'
   assert.strictEqual(plan.rounds[0].groups[0].members.length, 4);
   assert.ok(store.recordGameResult(plan.id, 0, 0, "token-nobody00", "crew").error);
 });
+
+test("song library: add upload and YouTube pairs, validate, remove, survive restart", () => {
+  const file = tmpFile();
+  const store = createStore({ filePath: file, fileExists: (url) => url !== "/uploads/gone.mp3" });
+
+  const added = store.addSongPair({
+    label: " Jingle vs Rock ",
+    normal: { type: "upload", url: "/uploads/abc-123.mp3", name: "Jingle Bells.mp3", startSeconds: 12.7 },
+    imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", startSeconds: 30 },
+  });
+  assert.ok(!added.error, added.error);
+  assert.strictEqual(added.pair.label, "Jingle vs Rock");
+  assert.deepStrictEqual(added.pair.normal, { sourceType: "upload", audioUrl: "/uploads/abc-123.mp3", startSeconds: 12 });
+  assert.deepStrictEqual(added.pair.imposter, { sourceType: "youtube", videoId: "dQw4w9WgXcQ", startSeconds: 30 });
+  assert.strictEqual(added.pair.normalName, "Jingle Bells.mp3");
+  assert.strictEqual(added.pair.imposterName, "YouTube dQw4w9WgXcQ");
+  const named = store.addSongPair({
+    normal: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", name: "Last Christmas" },
+    imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" },
+  });
+  assert.strictEqual(named.pair.normalName, "Last Christmas");
+  store.removeSongPair(named.pair.id);
+
+  assert.ok(store.addSongPair({ normal: { type: "upload", url: "/uploads/gone.mp3" }, imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" } }).error);
+  assert.ok(store.addSongPair({ normal: { type: "upload", url: "/etc/passwd" }, imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" } }).error);
+  assert.ok(store.addSongPair({ normal: { type: "youtube", url: "not a link" }, imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" } }).error);
+  assert.ok(store.addSongPair({ normal: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ", startSeconds: -1 }, imposter: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" } }).error);
+  assert.ok(store.addSongPair({ normal: { type: "youtube", url: "https://youtu.be/dQw4w9WgXcQ" } }).error, "imposter song required");
+
+  const id = added.pair.id;
+  assert.deepStrictEqual(store.getSongPair(id).normal.audioUrl, "/uploads/abc-123.mp3");
+  assert.strictEqual(createStore({ filePath: file }).songPairs().length, 1);
+  assert.deepStrictEqual(store.removeSongPair(id), {});
+  assert.ok(store.removeSongPair(id).error);
+  assert.strictEqual(store.getSongPair(id), null);
+});

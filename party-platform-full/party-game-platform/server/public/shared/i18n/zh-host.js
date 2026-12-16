@@ -239,4 +239,12 @@ i18n.add({
   "🎡 Wheel": "🎡 转盘",
   Spin: "转！",
   "Add a punishment...": "添加一个惩罚…",
+  // ---- Christmas song library tab ----
+  "🎄 Christmas songs": "🎄 圣诞曲库",
+  "Pick a pair to start the round. Everyone hears 🎶, the imposter hears 😈.": "选一组歌就会开始这一回合。大家听 🎶，卧底听 😈。",
+  "No songs in the library yet. Add them on the admin page (Find the Imposter tab → Song library).":
+    "曲库还没有歌。请在管理页面添加（听歌找卧底分页 → 曲库）。",
+  "🔄 Refresh list": "🔄 刷新列表",
+  "Already played in this room": "这个房间已经放过",
+  "Song pair not found.": "找不到这组歌。",
 });

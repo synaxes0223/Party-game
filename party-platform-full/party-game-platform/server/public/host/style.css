@@ -416,3 +416,8 @@ h2 { font-size: 1.3rem; margin: 24px 0 12px; }
   outline: 2px solid #ff5fa2;
   outline-offset: 2px;
 }
+
+/* Christmas song library cards (buttons, so they work with the keyboard) */
+.xmas-song-card { display: block; width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.xmas-song-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#tab-xmas .hint { margin-top: 0; }

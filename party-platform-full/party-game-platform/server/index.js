@@ -32,6 +32,8 @@ const PORT = process.env.PORT || 3000;
 // or is generated once and printed at startup.
 const christmasStore = createChristmasStore({
   filePath: path.join(__dirname, "data", "christmas.json"),
+  // Song-library uploads live in uploads/ next to every other host upload.
+  fileExists: (url) => fs.existsSync(path.join(__dirname, url.replace(/^\/+/, ""))),
 });
 const christmasAdminPassword = christmasStore.ensureAdminPassword(process.env.CHRISTMAS_ADMIN_PASSWORD);
 const christmas = attachChristmas(io, christmasStore);
@@ -373,6 +375,39 @@ io.on("connection", (socket) => {
   // ---- HOST: pick an uploaded-file pair (also starts the round) ----
   socket.on("host:select-upload-pair", ({ code, normalFileId, imposterFileId }) => {
     withHostGame(socket, code, (room, game) => game.onSelectUploadPair(room, io, { normalFileId, imposterFileId }));
+  });
+
+  // ---- HOST (Christmas rooms): the event's song library ----
+  function sendChristmasSongs(room) {
+    socket.emit("game:christmas-songs", {
+      pairs: christmasStore.songPairs().map((p) => ({
+        id: p.id,
+        label: p.label,
+        normalName: p.normalName,
+        imposterName: p.imposterName,
+        normalType: p.normal.sourceType,
+        imposterType: p.imposter.sourceType,
+      })),
+      used: room.christmas.usedPairs,
+    });
+  }
+
+  socket.on("host:get-christmas-songs", ({ code } = {}) => {
+    const room = roomService.getRoom(code);
+    if (!room || room.hostId !== socket.data.token || !room.christmas) return;
+    sendChristmasSongs(room);
+  });
+
+  socket.on("host:select-christmas-pair", ({ code, pairId } = {}) => {
+    withHostGame(socket, code, (room, game) => {
+      if (!room.christmas || !game.onSelectResolvedPair) return { error: "Unknown track pair." };
+      const pair = christmasStore.getSongPair(pairId);
+      if (!pair) return { error: "Song pair not found." };
+      const result = game.onSelectResolvedPair(room, io, pair);
+      if (!result.error && !room.christmas.usedPairs.includes(pairId)) room.christmas.usedPairs.push(pairId);
+      sendChristmasSongs(room);
+      return result;
+    });
   });
 
   // ---- HOST: list the uploaded-file pool ----

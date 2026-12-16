@@ -555,6 +555,130 @@ socket.on("xmas:admin-players-added", ({ added, skipped }) => {
   $("add-players-status").textContent = msg;
 });
 
+// ---- Find the Imposter song library ---------------------------------------
+let songPairsList = [];
+
+socket.on("xmas:songs", ({ pairs }) => {
+  songPairsList = pairs;
+  renderSongs();
+});
+
+// Each side switches between a file picker and a YouTube link box.
+document.querySelectorAll(".song-side").forEach((side) => {
+  side.querySelectorAll('input[type="radio"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      const yt = side.querySelector('input[type="radio"]:checked').value === "youtube";
+      side.querySelector(".song-upload").hidden = yt;
+      side.querySelector(".song-youtube").hidden = !yt;
+    });
+  });
+});
+
+function fmtStart(sec) {
+  const n = Number(sec) || 0;
+  return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
+}
+
+async function uploadSong(file) {
+  const body = new FormData();
+  body.append("audio", file);
+  const res = await fetch("/api/upload-audio", { method: "POST", body });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) throw new Error(tr(data.error || "Upload failed."));
+  return data;
+}
+
+// Reads one side of the form; uploads its file first when it's an MP3.
+async function readSide(sideName, label) {
+  const side = document.querySelector(`.song-side[data-side="${sideName}"]`);
+  const type = side.querySelector('input[type="radio"]:checked').value;
+  const startSeconds = Number(side.querySelector(".song-start-input").value) || 0;
+  const typedName = side.querySelector(".song-name-input").value.trim();
+  if (type === "youtube") {
+    const url = side.querySelector(".song-url").value.trim();
+    if (!url) throw new Error(t("Add the {which} YouTube link.", { which: label }));
+    return { type, url, name: typedName, startSeconds };
+  }
+  const file = side.querySelector(".song-file").files[0];
+  if (!file) throw new Error(t("Choose the {which} MP3 file.", { which: label }));
+  $("song-status").textContent = t("Uploading {name}…", { name: file.name });
+  const uploaded = await uploadSong(file);
+  return { type, url: uploaded.url, name: typedName || file.name.replace(/\.(mp3|mp4)$/i, ""), startSeconds };
+}
+
+$("song-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("btn-add-song");
+  btn.disabled = true;
+  showError("");
+  try {
+    const normal = await readSide("normal", t("everyone's"));
+    const imposter = await readSide("imposter", t("imposter's"));
+    socket.emit("xmas:admin-add-song-pair", { label: $("song-label").value, normal, imposter });
+    $("song-status").textContent = t("Added. You can add the next pair.");
+    $("song-form").reset();
+    document.querySelectorAll(".song-side").forEach((side) => {
+      side.querySelector(".song-upload").hidden = false;
+      side.querySelector(".song-youtube").hidden = true;
+    });
+  } catch (err) {
+    $("song-status").textContent = "";
+    showError(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function trackRow(who, name, track) {
+  const row = el("div", "song-track");
+  row.appendChild(el("span", "who", who));
+  const label = el("span", "", `${name}${track.startSeconds ? ` · ${t("from {time}", { time: fmtStart(track.startSeconds) })}` : ""}`);
+  label.setAttribute("data-no-i18n", "");
+  row.appendChild(label);
+  if (track.sourceType === "youtube") {
+    const a = el("a", "link-btn", t("Open on YouTube ↗"));
+    a.href = `https://www.youtube.com/watch?v=${track.videoId}${track.startSeconds ? `&t=${track.startSeconds}s` : ""}`;
+    a.target = "_blank";
+    a.rel = "noopener";
+    row.appendChild(a);
+  } else {
+    // Preview on this computer only; nothing plays on the phones.
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.preload = "none";
+    audio.src = track.audioUrl + (track.startSeconds ? `#t=${track.startSeconds}` : "");
+    audio.setAttribute("aria-label", t("Preview {name}", { name }));
+    row.appendChild(audio);
+  }
+  return row;
+}
+
+function renderSongs() {
+  const list = $("song-list");
+  list.innerHTML = "";
+  $("songs-empty").hidden = songPairsList.length > 0;
+  for (const pair of songPairsList) {
+    const li = el("li");
+    const head = el("div", "song-row-head");
+    const title = el("strong", "", pair.label);
+    title.setAttribute("data-no-i18n", "");
+    head.append(
+      title,
+      button(t("Delete"), "link-btn danger", () => {
+        if (confirm(t("Delete \"{name}\" from the song library?", { name: pair.label }))) {
+          emit("xmas:admin-remove-song-pair", { id: pair.id });
+        }
+      })
+    );
+    li.append(
+      head,
+      trackRow(t("🎶 Everyone"), pair.normalName, pair.normal),
+      trackRow(t("😈 Imposter"), pair.imposterName, pair.imposter)
+    );
+    list.appendChild(li);
+  }
+}
+
 // ---- history --------------------------------------------------------------
 function renderHistory() {
   const list = $("admin-history");
@@ -597,6 +721,7 @@ function render() {
   if (!$("qr-overlay").hidden) renderOverlayList();
   $("tab-game").hidden = !game;
   $("plan-panel").hidden = !(game && game.kind === "imposter");
+  $("songs-panel").hidden = !(game && game.kind === "imposter");
   if (game) renderGame(game);
   else renderOverall();
   if (game && game.kind === "imposter") renderPlan();

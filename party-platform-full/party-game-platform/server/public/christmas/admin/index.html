@@ -83,6 +83,72 @@
         </table>
       </section>
 
+      <!-- Find the Imposter song library -->
+      <section id="songs-panel" class="xmas-panel" hidden>
+        <h2>🎵 Song library</h2>
+        <p class="hint">Add song pairs here before the game. Everyone hears the first song; the imposter hears the second. Each group's host screen picks from this list.</p>
+
+        <form id="song-form" class="song-form">
+          <label class="song-field song-label-field">
+            <span>Name (optional)</span>
+            <input id="song-label" class="xmas-input" maxlength="60" placeholder="e.g. Jingle Bells vs Last Christmas" />
+          </label>
+          <div class="song-sides">
+            <fieldset class="song-side" data-side="normal">
+              <legend>🎶 Everyone's song</legend>
+              <div class="song-source-switch" role="radiogroup" aria-label="Source">
+                <label><input type="radio" name="normal-type" value="upload" checked /> <span>Upload MP3</span></label>
+                <label><input type="radio" name="normal-type" value="youtube" /> <span>YouTube link</span></label>
+              </div>
+              <label class="song-upload">
+                <span class="visually-hidden">MP3 file</span>
+                <input type="file" accept=".mp3,.mp4,audio/mpeg,video/mp4" class="song-file" />
+              </label>
+              <label class="song-youtube" hidden>
+                <span class="visually-hidden">YouTube link</span>
+                <input type="url" class="xmas-input song-url" placeholder="https://youtube.com/watch?v=..." />
+              </label>
+              <label class="song-start">
+                <span>Song name (optional)</span>
+                <input type="text" maxlength="60" class="xmas-input song-name-input" placeholder="e.g. Jingle Bells" />
+              </label>
+              <label class="song-start">
+                <span>Start at second</span>
+                <input type="number" min="0" step="1" value="0" class="xmas-input song-start-input" />
+              </label>
+            </fieldset>
+            <fieldset class="song-side" data-side="imposter">
+              <legend>😈 Imposter's song</legend>
+              <div class="song-source-switch" role="radiogroup" aria-label="Source">
+                <label><input type="radio" name="imposter-type" value="upload" checked /> <span>Upload MP3</span></label>
+                <label><input type="radio" name="imposter-type" value="youtube" /> <span>YouTube link</span></label>
+              </div>
+              <label class="song-upload">
+                <span class="visually-hidden">MP3 file</span>
+                <input type="file" accept=".mp3,.mp4,audio/mpeg,video/mp4" class="song-file" />
+              </label>
+              <label class="song-youtube" hidden>
+                <span class="visually-hidden">YouTube link</span>
+                <input type="url" class="xmas-input song-url" placeholder="https://youtube.com/watch?v=..." />
+              </label>
+              <label class="song-start">
+                <span>Song name (optional)</span>
+                <input type="text" maxlength="60" class="xmas-input song-name-input" placeholder="e.g. Jingle Bells" />
+              </label>
+              <label class="song-start">
+                <span>Start at second</span>
+                <input type="number" min="0" step="1" value="0" class="xmas-input song-start-input" />
+              </label>
+            </fieldset>
+          </div>
+          <button type="submit" id="btn-add-song" class="xmas-btn">Add to library</button>
+          <p id="song-status" class="hint" role="status"></p>
+        </form>
+
+        <p id="songs-empty" class="hint">No songs yet.</p>
+        <ol id="song-list" class="song-list"></ol>
+      </section>
+
       <!-- Find the Imposter group plan -->
       <section id="plan-panel" class="xmas-panel" hidden>
         <div class="admin-toolbar">

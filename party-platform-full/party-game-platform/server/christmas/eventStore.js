@@ -17,11 +17,15 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { planRounds } = require("./groupPlanner");
+const { parseYouTubeVideoId } = require("../games/audioSourceLogic");
 
 const MAX_NAME_LENGTH = 20;
 const MAX_GAME_NAME_LENGTH = 40;
 const MAX_REASON_LENGTH = 60;
 const MAX_POINTS_PER_CHANGE = 10000;
+const MAX_SONG_LABEL_LENGTH = 60;
+const MAX_SONG_PAIRS = 200;
+const UPLOAD_URL_PATTERN = /^\/uploads\/[A-Za-z0-9_-]+\.(mp3|mp4)$/i;
 const HISTORY_LIMIT = 500;
 
 const IMPOSTER_GAME_ID = "g2";
@@ -40,7 +44,7 @@ function defaultGames() {
 }
 
 function emptyState() {
-  return { games: defaultGames(), players: {}, history: [], plan: null, adminPassword: null };
+  return { games: defaultGames(), players: {}, history: [], plan: null, songPairs: [], adminPassword: null };
 }
 
 // Older save files: players keyed by token with a single `score`. Re-key by
@@ -54,10 +58,12 @@ function migrate(state) {
   }
   state.players = players;
   if (!Array.isArray(state.games) || state.games.length === 0) state.games = defaultGames();
+  if (!Array.isArray(state.songPairs)) state.songPairs = [];
   return state;
 }
 
-function createStore({ filePath, now = () => Date.now(), random = Math.random } = {}) {
+// fileExists(url) lets the server confirm an uploaded song is really on disk.
+function createStore({ filePath, now = () => Date.now(), random = Math.random, fileExists = () => true } = {}) {
   let state = emptyState();
 
   if (filePath && fs.existsSync(filePath)) {
@@ -402,6 +408,75 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
     };
   }
 
+  // ---- Find the Imposter song library ---------------------------------------
+  // Each pair is two songs: everyone hears `normal`, the imposter hears
+  // `imposter`. A song is an uploaded file or a YouTube link, each with an
+  // optional start second (to skip an intro). Stored as the TrackRef shape
+  // the game sends to phones.
+
+  function buildTrack(input, which) {
+    if (!input || typeof input !== "object") return { error: `Add the ${which} song.` };
+    const start = Number(input.startSeconds) || 0;
+    if (!Number.isFinite(start) || start < 0 || start > 3600) return { error: "Start second must be zero or positive." };
+    const startSeconds = Math.floor(start);
+    if (input.type === "upload") {
+      const url = typeof input.url === "string" ? input.url : "";
+      if (!UPLOAD_URL_PATTERN.test(url) || !fileExists(url)) return { error: "That uploaded file is missing. Upload it again." };
+      const name = cleanText(input.name, MAX_SONG_LABEL_LENGTH) || url.split("/").pop();
+      return { track: { sourceType: "upload", audioUrl: url, startSeconds }, name };
+    }
+    if (input.type === "youtube") {
+      const videoId = parseYouTubeVideoId(input.url);
+      if (!videoId) return { error: `Could not find a video ID in "${cleanText(input.url, 200)}".` };
+      const name = cleanText(input.name, MAX_SONG_LABEL_LENGTH) || `YouTube ${videoId}`;
+      return { track: { sourceType: "youtube", videoId, startSeconds }, name };
+    }
+    return { error: `Add the ${which} song.` };
+  }
+
+  function addSongPair({ label, normal, imposter } = {}) {
+    if (state.songPairs.length >= MAX_SONG_PAIRS) return { error: "The song list is full." };
+    const n = buildTrack(normal, "everyone's");
+    if (n.error) return n;
+    const i = buildTrack(imposter, "imposter's");
+    if (i.error) return i;
+    const pair = {
+      id: crypto.randomBytes(6).toString("hex"),
+      label: cleanText(label, MAX_SONG_LABEL_LENGTH) || `${n.name} / ${i.name}`,
+      normal: n.track,
+      normalName: n.name,
+      imposter: i.track,
+      imposterName: i.name,
+      addedAt: now(),
+    };
+    state.songPairs.push(pair);
+    save();
+    return { pair: { ...pair } };
+  }
+
+  function removeSongPair(id) {
+    const index = state.songPairs.findIndex((p) => p.id === id);
+    if (index === -1) return { error: "Song pair not found." };
+    state.songPairs.splice(index, 1);
+    save();
+    return {};
+  }
+
+  // Full detail, for the admin page and linked host screens only — never
+  // players, or they could see which song is the imposter's.
+  function songPairs() {
+    return state.songPairs.map((p) => ({
+      ...p,
+      normal: { ...p.normal },
+      imposter: { ...p.imposter },
+    }));
+  }
+
+  function getSongPair(id) {
+    const pair = state.songPairs.find((p) => p.id === id);
+    return pair ? { normal: { ...pair.normal }, imposter: { ...pair.imposter }, label: pair.label } : null;
+  }
+
   // The admin password is set once (from the environment, or generated) and
   // kept in the file so it survives restarts.
   function ensureAdminPassword(fromEnv) {
@@ -439,6 +514,10 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random } 
     clearPlan,
     setCurrentRound,
     recordResult,
+    addSongPair,
+    removeSongPair,
+    songPairs,
+    getSongPair,
     setGroupRoom,
     recordGameResult,
     getPlan,

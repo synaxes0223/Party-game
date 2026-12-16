@@ -131,6 +131,13 @@ function onSelectUploadPair(room, io, { normalFileId, imposterFileId }) {
   return startRound(room, io, { normal: result.normal, imposter: result.imposter });
 }
 
+// Called with a pair that is already resolved into TrackRefs — the
+// Christmas song library uses this.
+function onSelectResolvedPair(room, io, { normal, imposter }) {
+  if (!normal || !imposter) return { error: "Unknown track pair." };
+  return startRound(room, io, { normal, imposter });
+}
+
 // Called when a player's client confirms audio is preloaded and ready.
 function onPlayerReady(room, io, socketId) {
   const gs = room.gameState;
@@ -362,6 +369,7 @@ function onPlayerRejoined(room, io, playerId) {
 
 module.exports = {
   meta,
+  onSelectResolvedPair,
   getTrackPairs,
   getUploadedFiles,
   onSelectTrackPair,

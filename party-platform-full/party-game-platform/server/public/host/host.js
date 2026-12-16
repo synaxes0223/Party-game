@@ -16,6 +16,69 @@ const XMAS = (() => {
   return { round: Number(m[1]), group: Number(m[2]), planId: Number(params.get("plan")) };
 })();
 const XMAS_GAME_ID = "find-the-imposter";
+
+// Christmas rooms get a first tab on the track-select screen listing the
+// event's song library (managed on the admin page).
+if (XMAS) {
+  const tabs = document.querySelector("#screen-track-select .source-tabs");
+  const tabBtn = document.createElement("button");
+  tabBtn.type = "button";
+  tabBtn.className = "tab-btn";
+  tabBtn.dataset.tab = "xmas";
+  tabBtn.textContent = "🎄 Christmas songs";
+  tabs.prepend(tabBtn);
+  const panel = document.createElement("div");
+  panel.id = "tab-xmas";
+  panel.className = "tab-panel";
+  panel.innerHTML = `
+    <p class="hint">Pick a pair to start the round. Everyone hears 🎶, the imposter hears 😈.</p>
+    <div id="xmas-song-list" class="pair-list"></div>
+    <p id="xmas-song-empty" class="hint" hidden>No songs in the library yet. Add them on the admin page (Find the Imposter tab → Song library).</p>
+    <button type="button" id="btn-xmas-songs-refresh" class="btn-secondary">🔄 Refresh list</button>`;
+  document.getElementById("tab-builtin").before(panel);
+  panel.querySelector("#btn-xmas-songs-refresh").addEventListener("click", () => {
+    socket.emit("host:get-christmas-songs", { code: roomCode });
+  });
+}
+
+let xmasSongs = { pairs: [], used: [] };
+
+function renderXmasSongs() {
+  const list = document.getElementById("xmas-song-list");
+  if (!list) return;
+  list.innerHTML = "";
+  document.getElementById("xmas-song-empty").hidden = xmasSongs.pairs.length > 0;
+  for (const pair of xmasSongs.pairs) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "game-card xmas-song-card";
+    const used = xmasSongs.used.includes(pair.id);
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = (used ? "✓ " : "") + pair.label;
+    const desc = document.createElement("div");
+    desc.className = "desc";
+    desc.textContent = `🎶 ${pair.normalName}   ·   😈 ${pair.imposterName}`;
+    card.append(name, desc);
+    if (used) {
+      const note = document.createElement("div");
+      note.className = "players-req";
+      note.textContent = t("Already played in this room");
+      card.appendChild(note);
+    }
+    card.setAttribute("data-no-i18n", "");
+    card.addEventListener("click", () => {
+      document.getElementById("track-select-error").textContent = "";
+      socket.emit("host:select-christmas-pair", { code: roomCode, pairId: pair.id });
+    });
+    list.appendChild(card);
+  }
+}
+
+socket.on("game:christmas-songs", (data) => {
+  xmasSongs = data;
+  renderXmasSongs();
+});
 const HOST_ROOM_KEY = window.sessionScope ? `party-host-room:${window.sessionScope}` : "party-host-room";
 
 function createRoom() {
@@ -340,8 +403,10 @@ function enterTrackSelect() {
   selectedUploadIds = { normal: null, imposter: null };
   document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-  document.querySelector('.tab-btn[data-tab="builtin"]').classList.add("active");
-  document.getElementById("tab-builtin").classList.add("active");
+  const firstTab = XMAS ? "xmas" : "builtin";
+  document.querySelector(`.tab-btn[data-tab="${firstTab}"]`).classList.add("active");
+  document.getElementById(`tab-${firstTab}`).classList.add("active");
+  if (XMAS) socket.emit("host:get-christmas-songs", { code: roomCode });
   applyYoutubeAvailability();
   showScreen("trackSelect");
 }
@@ -1103,6 +1168,9 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
     if (btn.dataset.tab === "upload") {
       socket.emit("host:list-uploaded-files", { code: roomCode });
+    }
+    if (btn.dataset.tab === "xmas") {
+      socket.emit("host:get-christmas-songs", { code: roomCode });
     }
   });
 });
