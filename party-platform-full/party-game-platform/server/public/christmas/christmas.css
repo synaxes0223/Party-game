@@ -110,6 +110,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .flake { display: none; }
   .xmas-game-card { transition: none; }
+  .xmas-btn { transition: none; }
 }
 
 /* Language switch (injected by /shared/i18n.js) */
@@ -161,7 +162,10 @@ body {
   background: linear-gradient(135deg, var(--red), #b5172a);
   color: #fff;
   cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease;
 }
+.xmas-btn:hover:not(:disabled) { filter: brightness(1.1); }
+.xmas-btn:active:not(:disabled) { transform: translateY(1px); filter: brightness(0.95); }
 .xmas-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .xmas-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .xmas-error { color: #ff9aa2; margin: 8px 0 0; min-height: 1em; }
