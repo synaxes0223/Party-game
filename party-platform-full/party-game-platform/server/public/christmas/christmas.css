@@ -20,6 +20,7 @@ body {
   display: flex;
   justify-content: center;
   padding: 24px;
+  padding-top: 56px; /* clear the fixed 36px .lang-toggle at top: 10px */
   overflow-x: hidden;
 }
 
