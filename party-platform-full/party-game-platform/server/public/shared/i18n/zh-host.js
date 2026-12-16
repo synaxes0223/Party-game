@@ -40,6 +40,10 @@ i18n.add({
   "Upload failed — check your connection.": "上传失败，请检查网络连接。",
   "Uploaded {file}.": "已上传 {file}。",
   "No files uploaded yet.": "还没有上传文件。",
+  "🎲 Random songs from music folder": "🎲 从音乐文件夹随机抽歌",
+  "Drop MP3s into the server's music folder. Songs already played are skipped.": "把 MP3 放进服务器的 music 文件夹，已经玩过的歌会跳过。",
+  "Reset played songs": "清空已玩记录",
+  Played: "已玩过",
   Normal: "普通",
 
   // ---- Find the Imposter: playback / results ----

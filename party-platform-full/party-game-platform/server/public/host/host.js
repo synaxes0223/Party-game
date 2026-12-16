@@ -1282,41 +1282,58 @@ function renderUploadFileList(files) {
     container.innerHTML = `<p class="hint">${t("No files uploaded yet.")}</p>`;
     return;
   }
+  // Rows are built with textContent and button references (no innerHTML,
+  // no attribute selectors): folder song names come straight from the
+  // file system and may contain quotes, # or other characters.
+  const slotButtons = { normal: [], imposter: [] };
+  const highlight = (role) => {
+    slotButtons[role].forEach(({ btn, id }) => btn.classList.toggle("selected", selectedUploadIds[role] === id));
+  };
+
   files.forEach((f) => {
     const row = document.createElement("div");
     row.className = "upload-file-row";
-    row.innerHTML = `
-      <span>${f.originalName}</span>
-      <button type="button" class="btn-secondary btn-slot" data-role="normal" data-id="${f.id}">${t("Normal")}</button>
-      <button type="button" class="btn-secondary btn-slot" data-role="imposter" data-id="${f.id}">${t("Imposter")}</button>
-    `;
+    if (f.played) row.classList.add("played");
+
+    const name = document.createElement("span");
+    name.textContent = f.source === "folder" ? `📁 ${f.originalName}` : f.originalName;
+    row.appendChild(name);
+
+    if (f.source === "folder") {
+      const label = document.createElement("label");
+      label.className = "played-toggle";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = Boolean(f.played);
+      box.addEventListener("change", () => {
+        socket.emit("host:set-music-played", { code: roomCode, songId: f.id, played: box.checked });
+      });
+      label.appendChild(box);
+      label.appendChild(document.createTextNode(` ${t("Played")}`));
+      row.appendChild(label);
+    }
+
+    ["normal", "imposter"].forEach((role) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-secondary btn-slot";
+      btn.textContent = role === "normal" ? t("Normal") : t("Imposter");
+      btn.addEventListener("click", () => {
+        selectedUploadIds[role] = selectedUploadIds[role] === f.id ? null : f.id;
+        highlight(role);
+      });
+      slotButtons[role].push({ btn, id: f.id });
+      row.appendChild(btn);
+    });
+
     container.appendChild(row);
   });
 
-  // Re-apply the current selection's highlight -- this function re-runs
-  // every time the Upload tab is revisited or a new file is uploaded, and
-  // selectedUploadIds persists across those re-renders. Without this, a
-  // previously-selected file would render unhighlighted, and clicking it
-  // again would silently deselect it instead of the (visually implied) select.
-  ["normal", "imposter"].forEach((role) => {
-    const selectedId = selectedUploadIds[role];
-    if (!selectedId) return;
-    const btn = container.querySelector(`.btn-slot[data-role="${role}"][data-id="${selectedId}"]`);
-    if (btn) btn.classList.add("selected");
-  });
-
-  container.querySelectorAll(".btn-slot").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const role = btn.dataset.role;
-      const id = btn.dataset.id;
-      selectedUploadIds[role] = selectedUploadIds[role] === id ? null : id;
-      container.querySelectorAll(`.btn-slot[data-role="${role}"]`).forEach((b) => b.classList.remove("selected"));
-      if (selectedUploadIds[role]) {
-        const activeBtn = container.querySelector(`.btn-slot[data-role="${role}"][data-id="${selectedUploadIds[role]}"]`);
-        if (activeBtn) activeBtn.classList.add("selected");
-      }
-    });
-  });
+  // Re-apply the current selection: this re-runs whenever the tab is
+  // revisited, a file is uploaded or a played mark changes, and
+  // selectedUploadIds persists across those re-renders.
+  highlight("normal");
+  highlight("imposter");
 }
 
 document.getElementById("btn-select-upload").addEventListener("click", () => {
@@ -1326,6 +1343,16 @@ document.getElementById("btn-select-upload").addEventListener("click", () => {
     normalFileId: selectedUploadIds.normal,
     imposterFileId: selectedUploadIds.imposter,
   });
+});
+
+// ---- Music folder: random draw + played list ----
+document.getElementById("btn-random-music").addEventListener("click", () => {
+  document.getElementById("track-select-error").textContent = "";
+  socket.emit("host:select-random-music", { code: roomCode });
+});
+
+document.getElementById("btn-reset-music-played").addEventListener("click", () => {
+  socket.emit("host:reset-music-played", { code: roomCode });
 });
 
 // ---- Slip-Up: setup screen ----

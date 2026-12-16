@@ -17,6 +17,8 @@ const uploadStore = require("./games/uploadStore");
 const promptLogic = require("./games/promptLogic");
 const aiPromptService = require("./games/aiPromptService");
 const wheelLogic = require("./games/wheelLogic");
+const findTheImposter = require("./games/findTheImposter");
+const { createMusicLibrary } = require("./games/musicLibrary");
 const lanInfo = require("./lanInfo");
 const { isValidToken } = require("./sessionToken");
 const { createStore: createChristmasStore } = require("./christmas/eventStore");
@@ -45,6 +47,16 @@ fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/audio", express.static(path.join(__dirname, "audio")));
 app.use("/uploads", express.static(UPLOADS_DIR));
+
+// Find the Imposter's fixed music folder: drop MP3s in, they are picked up
+// on the next scan (no restart). Played songs are tracked in played.txt.
+const MUSIC_DIR = process.env.MUSIC_DIR || path.join(__dirname, "music");
+fs.mkdirSync(MUSIC_DIR, { recursive: true });
+// Only audio is served: played.txt lives in this folder and must stay
+// private (it would tell the host which songs a game used).
+app.use("/music", (req, res, next) => (/\.(mp3|mp4)$/i.test(req.path) ? next() : res.status(404).end()));
+app.use("/music", express.static(MUSIC_DIR));
+findTheImposter.setMusicLibrary(createMusicLibrary({ dir: MUSIC_DIR }));
 
 // Players reach this server by reading an address off the host's screen, and
 // the obvious thing to type is the bare host:port. Without this they land on
@@ -230,6 +242,14 @@ io.on("connection", (socket) => {
     const game = gameRegistry.getGame(gameId);
     if (!game) return;
 
+    // Switching games must drop the previous game's state: prompt-pipeline
+    // games build it on select, and another game's handlers (e.g. Avalon's
+    // onPlayerLeft) would otherwise read it and crash the whole server.
+    if (room.gameId !== gameId && room.gameState) {
+      const previous = gameRegistry.getGame(room.gameId);
+      if (previous && previous.onReset) previous.onReset(room);
+      room.gameState = null;
+    }
     room.gameId = gameId;
     io.in(room.code).emit("room:game-selected", {
       gameId,
@@ -412,6 +432,32 @@ io.on("connection", (socket) => {
         imposterName: drawn.imposterSong.name,
       });
       sendChristmasSongs(room);
+      return result;
+    });
+  });
+
+  // ---- HOST: random pair from the music folder (also starts the round) ----
+  socket.on("host:select-random-music", ({ code }) => {
+    withHostGame(socket, code, (room, game) =>
+      game.onSelectRandomMusic ? game.onSelectRandomMusic(room, io) : { error: "Not supported." }
+    );
+  });
+
+  // ---- HOST: mark/unmark a music-folder song as played, or reset all ----
+  socket.on("host:set-music-played", ({ code, songId, played }) => {
+    withHostGame(socket, code, (room, game) => {
+      if (!game.onSetMusicPlayed) return { error: "Not supported." };
+      const result = game.onSetMusicPlayed(room, io, { songId, played });
+      if (!result.error) socket.emit("game:uploaded-files", { files: game.getUploadedFiles() });
+      return result;
+    });
+  });
+
+  socket.on("host:reset-music-played", ({ code }) => {
+    withHostGame(socket, code, (room, game) => {
+      if (!game.onResetMusicPlayed) return { error: "Not supported." };
+      const result = game.onResetMusicPlayed(room, io);
+      socket.emit("game:uploaded-files", { files: game.getUploadedFiles() });
       return result;
     });
   });
@@ -638,6 +684,7 @@ server.listen(PORT, "0.0.0.0", () => {
   const { joinUrls } = lanInfo.buildJoinInfo(lanInfo.getLanAddresses(), PORT);
   const base = joinUrls.length ? joinUrls[0].replace(/\/player\/?$/, "") : `http://localhost:${PORT}`;
   console.log(`🎄 Christmas (share this): ${base}/christmas/`);
+  console.log(`🎵 Music folder (Find the Imposter): ${MUSIC_DIR}`);
   console.log(`🎄 Christmas admin:        http://localhost:${PORT}/christmas/admin/  (password: ${christmasAdminPassword})`);
   console.log("");
 });
