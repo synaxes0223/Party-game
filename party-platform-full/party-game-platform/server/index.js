@@ -49,6 +49,9 @@ app.use("/uploads", express.static(UPLOADS_DIR));
 // on the next scan (no restart). Played songs are tracked in played.txt.
 const MUSIC_DIR = process.env.MUSIC_DIR || path.join(__dirname, "music");
 fs.mkdirSync(MUSIC_DIR, { recursive: true });
+// Only audio is served: played.txt lives in this folder and must stay
+// private (it would tell the host which songs a game used).
+app.use("/music", (req, res, next) => (/\.(mp3|mp4)$/i.test(req.path) ? next() : res.status(404).end()));
 app.use("/music", express.static(MUSIC_DIR));
 findTheImposter.setMusicLibrary(createMusicLibrary({ dir: MUSIC_DIR }));
 

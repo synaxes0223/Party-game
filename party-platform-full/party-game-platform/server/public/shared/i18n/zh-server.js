@@ -513,6 +513,7 @@ i18n.add({
   "Unknown track pair.": "未知的曲目组合。",
   "Not enough unplayed songs in the music folder (need at least 2).": "音乐文件夹里没玩过的歌不够了（至少要 2 首）。",
   "Unknown song.": "找不到这首歌。",
+  "Couldn't save the played-songs list.": "已玩歌单保存失败。",
   "Not ready to play.": "还没准备好播放。",
   "Not all players are ready yet.": "还有玩家没准备好。",
   "Nothing is playing right now.": "现在没有在播放。",

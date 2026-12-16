@@ -150,12 +150,33 @@ function onSelectUploadPair(room, io, { normalFileId, imposterFileId }) {
   const result = pickUploadPair(pool, normalFileId, imposterFileId);
   if (result.error) return { error: result.error };
   const started = startRound(room, io, { normal: result.normal, imposter: result.imposter });
-  if (!started.error && musicLibrary) {
+  if (!started.error) {
     const chosenUrls = new Set([result.normal.audioUrl, result.imposter.audioUrl]);
-    const chosenFolder = folderSongs.filter((s) => chosenUrls.has(s.url)).map((s) => s.relPath);
-    if (chosenFolder.length) musicLibrary.markPlayed(chosenFolder);
+    rememberDrawn(room, folderSongs.filter((s) => chosenUrls.has(s.url)).map((s) => s.relPath));
   }
   return started;
+}
+
+// Songs drawn this game are kept on the game state and only written to
+// played.txt when the game ends: the host is also a player, and a mid-game
+// played mark in the host's file list would reveal the other song.
+function rememberDrawn(room, relPaths) {
+  const gs = room.gameState;
+  if (!gs || relPaths.length === 0) return;
+  if (!gs.drawnMusic) gs.drawnMusic = [];
+  for (const rel of relPaths) if (!gs.drawnMusic.includes(rel)) gs.drawnMusic.push(rel);
+}
+
+function flushDrawn(room) {
+  const gs = room.gameState;
+  if (!gs || !gs.drawnMusic || gs.drawnMusic.length === 0) return;
+  if (musicLibrary) musicLibrary.markPlayed(gs.drawnMusic);
+  gs.drawnMusic = [];
+}
+
+// Host left the game (back to lobby): the songs were heard, record them.
+function onReset(room) {
+  flushDrawn(room);
 }
 
 // Host pressed "random songs from music folder": draw two different
@@ -163,10 +184,11 @@ function onSelectUploadPair(room, io, { normalFileId, imposterFileId }) {
 // player count), so the host -- who is also playing -- never learns them.
 function onSelectRandomMusic(room, io) {
   if (!musicLibrary) return { error: NOT_ENOUGH_MUSIC };
-  const pick = musicLibrary.pickRandomPair();
+  const drawn = (room.gameState && room.gameState.drawnMusic) || [];
+  const pick = musicLibrary.pickRandomPair(drawn);
   if (pick.error) return { error: pick.error };
   const started = startRound(room, io, { normal: pick.normal, imposter: pick.imposter });
-  if (!started.error) musicLibrary.markPlayed(pick.relPaths);
+  if (!started.error) rememberDrawn(room, pick.relPaths);
   return started;
 }
 
@@ -176,8 +198,7 @@ function onSetMusicPlayed(room, io, { songId, played } = {}) {
 }
 
 function onResetMusicPlayed() {
-  if (musicLibrary) musicLibrary.resetPlayed();
-  return {};
+  return musicLibrary ? musicLibrary.resetPlayed() : {};
 }
 
 // Called when a player's client confirms audio is preloaded and ready.
@@ -323,6 +344,7 @@ function resolveRoundAndAdvance(room, io) {
 
 function revealFinalResults(room, io, winner) {
   const gs = room.gameState;
+  flushDrawn(room);
   room.state = "results";
   const imposterPlayer = room.players.get(gs.imposterId);
 
@@ -410,6 +432,7 @@ module.exports = {
   onSelectRandomMusic,
   onSetMusicPlayed,
   onResetMusicPlayed,
+  onReset,
   onSelectTrackPair,
   onSelectYoutubePair,
   onSelectUploadPair,

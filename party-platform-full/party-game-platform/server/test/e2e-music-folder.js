@@ -103,10 +103,21 @@ async function main() {
       assertTrue(status === 200, `GET ${u} returned ${status}`);
     }
 
-    const playedLines = fs.readFileSync(path.join(dir, "played.txt"), "utf8").split("\n").filter(Boolean);
-    assertTrue(playedLines.length === 2, `played.txt should have 2 lines, has ${playedLines.length}`);
+    const eventsAtDraw = hostEvents.length;
 
-    const hostDump = JSON.stringify(hostEvents);
+    // The host is also a player: mid-game, neither the host's file list nor
+    // the played list may reveal which songs were just drawn.
+    const midList = once(host, "game:uploaded-files");
+    host.emit("host:list-uploaded-files", { code: roomCode });
+    const { files: midFiles } = await midList;
+    assertTrue(
+      midFiles.filter((f) => f.source === "folder").every((f) => !f.played),
+      "host list must not mark drawn songs played mid-game"
+    );
+    const playedStatus = await httpStatus(`${URL}/music/played.txt`);
+    assertTrue(playedStatus === 404, `/music/played.txt must not be served, got ${playedStatus}`);
+
+    const hostDump = JSON.stringify(hostEvents.slice(0, eventsAtDraw));
     for (const u of urls) {
       assertTrue(!hostDump.includes(u), "host must not receive the drawn URL");
       const base = decodeURIComponent(u.split("/").pop());

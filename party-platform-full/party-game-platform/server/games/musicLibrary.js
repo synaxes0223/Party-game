@@ -10,6 +10,7 @@ const path = require("path");
 const AUDIO_EXT = /\.(mp3|mp4)$/i;
 const ID_PREFIX = "music:";
 const NOT_ENOUGH = "Not enough unplayed songs in the music folder (need at least 2).";
+const SAVE_FAILED = "Couldn't save the played-songs list.";
 
 function normalizeRel(line) {
   return line.trim().replace(/\\/g, "/");
@@ -52,9 +53,17 @@ function createMusicLibrary({ dir }) {
     return list;
   }
 
+  // Returns {} or { error } -- a locked or read-only played.txt must not
+  // throw inside a socket handler and take the server down mid-party.
   function writePlayed(list) {
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(playedPath, list.length ? list.join("\n") + "\n" : "", "utf8");
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(playedPath, list.length ? list.join("\n") + "\n" : "", "utf8");
+      return {};
+    } catch (err) {
+      console.error(`[music] could not write ${playedPath}: ${err.message}`);
+      return { error: SAVE_FAILED };
+    }
   }
 
   function toUrl(relPath) {
@@ -78,30 +87,33 @@ function createMusicLibrary({ dir }) {
     const list = readPlayed();
     const have = new Set(list);
     let changed = false;
-    for (const rel of relPaths) {
+    // Sorted so the file never records which song was normal vs imposter.
+    for (const rel of [...relPaths].sort()) {
       if (!have.has(rel)) {
         have.add(rel);
         list.push(rel);
         changed = true;
       }
     }
-    if (changed) writePlayed(list);
+    return changed ? writePlayed(list) : {};
   }
 
   function setPlayed(songId, played) {
     const song = scan().find((s) => s.id === songId);
     if (!song) return { error: "Unknown song." };
-    if (played) markPlayed([song.relPath]);
-    else writePlayed(readPlayed().filter((rel) => rel !== song.relPath));
-    return {};
+    if (played) return markPlayed([song.relPath]);
+    return writePlayed(readPlayed().filter((rel) => rel !== song.relPath));
   }
 
   function resetPlayed() {
-    writePlayed([]);
+    return writePlayed([]);
   }
 
-  function pickRandomPair() {
-    const unplayed = scan().filter((s) => !s.played);
+  // exclude: extra relPaths to skip (songs already drawn in the current
+  // game, which are only written to played.txt when that game ends).
+  function pickRandomPair(exclude = []) {
+    const skip = new Set(exclude);
+    const unplayed = scan().filter((s) => !s.played && !skip.has(s.relPath));
     if (unplayed.length < 2) return { error: NOT_ENOUGH };
     const i = Math.floor(Math.random() * unplayed.length);
     let j = Math.floor(Math.random() * (unplayed.length - 1));
@@ -118,4 +130,4 @@ function createMusicLibrary({ dir }) {
   return { dir, scan, setPlayed, markPlayed, resetPlayed, pickRandomPair };
 }
 
-module.exports = { createMusicLibrary, NOT_ENOUGH };
+module.exports = { createMusicLibrary, NOT_ENOUGH, SAVE_FAILED };
