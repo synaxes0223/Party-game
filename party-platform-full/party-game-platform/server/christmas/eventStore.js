@@ -17,6 +17,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { planRounds } = require("./groupPlanner");
+const { createVoting } = require("./voting");
 const { parseYouTubeVideoId } = require("../games/audioSourceLogic");
 
 const MAX_NAME_LENGTH = 20;
@@ -46,7 +47,7 @@ function defaultGames() {
 }
 
 function emptyState() {
-  return { games: defaultGames(), players: {}, history: [], plan: null, songs: [], adminPassword: null };
+  return { games: defaultGames(), players: {}, history: [], plan: null, songs: [], adminPassword: null, votes: { sessions: [] }, scoresVisible: false };
 }
 
 // Older save files: players keyed by token with a single `score`. Re-key by
@@ -144,6 +145,31 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
       p.rank = rank;
     });
     return list;
+  }
+
+  // Guests' phones don't see points or ranks until the admin shows them
+  // (a surprise for the end of the party). While hidden, guests get names
+  // only, in join order so the order gives nothing away.
+  function scoresVisible() {
+    return Boolean(state.scoresVisible);
+  }
+
+  function setScoresVisible(visible) {
+    state.scoresVisible = Boolean(visible);
+    save();
+    return {};
+  }
+
+  function publicPlayer(view) {
+    if (!view || scoresVisible()) return view;
+    return { id: view.id, name: view.name, joinedAt: view.joinedAt, hasPhone: view.hasPhone };
+  }
+
+  function publicLeaderboard() {
+    if (scoresVisible()) return leaderboard();
+    return leaderboard()
+      .sort((a, b) => a.joinedAt - b.joinedAt || a.name.localeCompare(b.name))
+      .map(publicPlayer);
   }
 
   function games() {
@@ -323,6 +349,7 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
       into.scores[gameId] = (into.scores[gameId] || 0) + pts;
     }
     for (const h of state.history) if (h.playerId === from.publicId) h.playerId = into.publicId;
+    voting.movePlayer(from.publicId, into.publicId);
     const moved = total(from);
     into.name = from.name;
     if (!into.token && from.token) into.token = from.token;
@@ -357,6 +384,7 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
     state.players = {};
     state.history = [];
     state.plan = null;
+    voting.clearAll();
     save();
     return tokens;
   }
@@ -367,10 +395,14 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
 
   // ---- Find the Imposter group plan ---------------------------------------
 
-  // Plans every player who has joined so far. Regenerating replaces the old
-  // plan; points already given stay (they're in the scores/history).
-  function generatePlan() {
+  // Plans every player who has joined so far, or only the ones in
+  // options.playerIds (the admin's roulette picks; unknown ids are ignored).
+  // Everyone planned plays every round. Regenerating replaces the old plan;
+  // points already given stay (they're in the scores/history).
+  function generatePlan(options = {}) {
+    const picked = Array.isArray(options.playerIds) ? new Set(options.playerIds.map(String)) : null;
     const ids = Object.values(state.players)
+      .filter((p) => !picked || picked.has(p.publicId))
       .sort((a, b) => a.joinedAt - b.joinedAt)
       .map((p) => p.publicId);
     if (ids.length < 3) return { error: "Need at least 3 players to make groups." };
@@ -632,7 +664,17 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
     return a.length === b.length && crypto.timingSafeEqual(a, b);
   }
 
+  const voting = createVoting({
+    getState: () => state,
+    save,
+    now,
+    findByToken,
+    findByPublicId,
+    allPlayers: () => Object.values(state.players),
+  });
+
   return {
+    ...voting,
     join,
     addPlayers,
     unlinkPhone,
@@ -645,6 +687,10 @@ function createStore({ filePath, now = () => Date.now(), random = Math.random, f
     resetScores,
     removeAll,
     leaderboard,
+    publicLeaderboard,
+    publicPlayer,
+    scoresVisible,
+    setScoresVisible,
     games,
     history,
     generatePlan,

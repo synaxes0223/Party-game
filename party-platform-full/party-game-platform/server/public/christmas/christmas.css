@@ -263,3 +263,55 @@ body {
   .xmas-join-form .xmas-input,
   .xmas-join-form .xmas-btn { flex: 1 1 100%; }
 }
+
+/* Vote card on the guest page */
+.xmas-vote { border: 2px solid var(--gold); }
+.xmas-vote.is-open { box-shadow: 0 0 0 4px rgba(244, 201, 93, 0.15), 0 0 30px rgba(244, 201, 93, 0.25); }
+.xmas-vote-kicker { margin: 0; color: var(--gold); font-weight: 700; }
+.xmas-vote h2 { margin: 4px 0 6px; }
+.xmas-vote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+.xmas-vote-option {
+  padding: 14px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.xmas-vote-option.chosen { border-color: var(--gold); background: rgba(244, 201, 93, 0.25); }
+.xmas-vote-option.chosen::before { content: "✓ "; color: var(--gold); }
+.xmas-vote-option:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.xmas-vote-wait { font-size: 20px; font-weight: 700; text-align: center; margin: 12px 0; }
+.xmas-vote-me-won { font-size: 20px; font-weight: 800; color: var(--gold); text-align: center; }
+.xmas-vote-results { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.xmas-vote-results li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
+.xmas-vote-results li.top { background: rgba(244, 201, 93, 0.2); font-weight: 800; }
+.xmas-vote-results li.is-me { outline: 1px solid var(--gold); }
+.xmas-vote-results .rank { width: 34px; text-align: center; }
+.xmas-vote-results .name { flex: 1; }
+.xmas-vote-results .score { color: var(--gold); font-size: 14px; }
+
+/* Points & ranks hidden until the host reveals them */
+.xmas-secret { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px dashed rgba(244, 201, 93, 0.5); text-align: center; }
+.xmas-board-secret { text-align: center; padding: 18px 10px; }
+.xmas-board-secret .lock { display: inline-block; font-size: 52px; animation: xmas-lock-wiggle 2.4s ease-in-out infinite; }
+.xmas-board-secret p { margin: 8px 0 0; color: var(--text-dim); font-weight: 600; letter-spacing: 0.04em; }
+@keyframes xmas-lock-wiggle {
+  0%, 70%, 100% { transform: rotate(0); }
+  75% { transform: rotate(-12deg); }
+  85% { transform: rotate(12deg); }
+}
+.xmas-board-reveal { margin: 0 0 10px; padding: 10px; border-radius: 12px; text-align: center; font-size: 20px; font-weight: 800; color: #1a1205; background: linear-gradient(90deg, var(--gold), #ffe9a8, var(--gold)); animation: xmas-banner 0.8s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes xmas-banner { from { transform: scale(0.3); opacity: 0; } }
+.xmas-leaderboard li.revealing { opacity: 0; animation: xmas-row-in 0.6s ease-out forwards; }
+@keyframes xmas-row-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+.xmas-me-stats.revealing { animation: xmas-banner 0.9s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .xmas-board-secret .lock, .xmas-board-reveal, .xmas-me-stats.revealing { animation: none; }
+  .xmas-leaderboard li.revealing { opacity: 1; animation: none; }
+}

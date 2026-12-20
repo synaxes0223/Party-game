@@ -20,14 +20,24 @@ function attachChristmas(io, store, { folderSongs = () => [] } = {}) {
   const nsp = io.of("/christmas");
   let failures = [];
 
-  function snapshot() {
-    return { players: store.leaderboard(), games: store.games(), plan: store.getPlan() };
+  // Admins get every score; guests get them only once the admin has made
+  // them visible (store.publicLeaderboard strips them otherwise).
+  function snapshot({ admin = false } = {}) {
+    return {
+      players: admin ? store.leaderboard() : store.publicLeaderboard(),
+      scoresVisible: store.scoresVisible(),
+      games: store.games(),
+      plan: store.getPlan(),
+      vote: store.voteView(),
+    };
   }
 
   function broadcast() {
-    nsp.emit("xmas:state", snapshot());
+    nsp.except(ADMIN_ROOM).emit("xmas:state", snapshot());
+    nsp.to(ADMIN_ROOM).emit("xmas:state", snapshot({ admin: true }));
     nsp.to(ADMIN_ROOM).emit("xmas:history", { history: store.history() });
     nsp.to(ADMIN_ROOM).emit("xmas:songs", songsPayload());
+    nsp.to(ADMIN_ROOM).emit("xmas:votes", { votes: store.voteList() });
   }
 
   function songsPayload() {
@@ -42,7 +52,8 @@ function attachChristmas(io, store, { folderSongs = () => [] } = {}) {
   }
 
   function sendMe(socket) {
-    socket.emit("xmas:me", { player: store.getByToken(socket.data.token) });
+    socket.emit("xmas:me", { player: store.publicPlayer(store.getByToken(socket.data.token)) });
+    socket.emit("xmas:my-vote", store.myVote(socket.data.token));
   }
 
   nsp.on("connection", (socket) => {
@@ -68,6 +79,18 @@ function attachChristmas(io, store, { folderSongs = () => [] } = {}) {
       broadcast();
     });
 
+    // A guest's own ballot goes back only to their own devices.
+    socket.on("xmas:vote", ({ candidateId } = {}) => {
+      if (!socket.data.token) return;
+      const result = store.castVote(socket.data.token, candidateId);
+      if (result.error) {
+        socket.emit("xmas:vote-error", { error: result.error });
+        return;
+      }
+      nsp.to(socket.data.token).emit("xmas:my-vote", result);
+      broadcast();
+    });
+
     // ---- admin ----
     socket.on("xmas:admin-login", ({ password } = {}) => {
       const t = Date.now();
@@ -84,9 +107,10 @@ function attachChristmas(io, store, { folderSongs = () => [] } = {}) {
       socket.data.isAdmin = true;
       socket.join(ADMIN_ROOM);
       socket.emit("xmas:admin-ok", {});
-      socket.emit("xmas:state", snapshot());
+      socket.emit("xmas:state", snapshot({ admin: true }));
       socket.emit("xmas:history", { history: store.history() });
       socket.emit("xmas:songs", songsPayload());
+      socket.emit("xmas:votes", { votes: store.voteList() });
     });
 
     function adminAction(event, handler) {
@@ -124,8 +148,30 @@ function attachChristmas(io, store, { folderSongs = () => [] } = {}) {
     adminAction("xmas:admin-update-song", ({ id, name, category }) => store.updateSong(id, { name, category }));
     adminAction("xmas:admin-remove-song", ({ id }) => store.removeSong(id));
     adminAction("xmas:admin-rename-game", ({ gameId, name }) => store.renameGame(gameId, name));
-    adminAction("xmas:admin-generate-plan", () => store.generatePlan());
+    // The admin who rolled gets the new plan directly, to play the roulette.
+    adminAction("xmas:admin-generate-plan", ({ playerIds }) => {
+      const result = store.generatePlan({ playerIds });
+      if (!result.error) socket.emit("xmas:admin-plan-rolled", { plan: result.plan });
+      return result;
+    });
     adminAction("xmas:admin-clear-plan", () => store.clearPlan());
+
+    // Votes. Ending one, or asking to replay a past reveal, sends the full
+    // results to this admin screen only; the reveal marks it revealed when it
+    // reaches the winner, and only then do phones get the ranking.
+    adminAction("xmas:admin-vote-start", ({ title }) => store.startVote(title));
+    adminAction("xmas:admin-vote-end", () => {
+      const result = store.endVote();
+      if (!result.error) socket.emit("xmas:admin-vote-results", result);
+      return result;
+    });
+    adminAction("xmas:admin-vote-results", ({ id }) => {
+      const result = store.voteResults(id);
+      if (!result.error) socket.emit("xmas:admin-vote-results", result);
+      return result;
+    });
+    adminAction("xmas:admin-vote-revealed", ({ id }) => store.markVoteRevealed(id));
+    adminAction("xmas:admin-vote-delete", ({ id }) => store.deleteVote(id));
     adminAction("xmas:admin-set-round", ({ round }) => store.setCurrentRound(round));
     adminAction("xmas:admin-record-result", ({ round, group, imposterId, winner }) =>
       store.recordResult(Number(round), Number(group), imposterId, winner === undefined ? null : winner)
@@ -147,6 +193,7 @@ function attachChristmas(io, store, { folderSongs = () => [] } = {}) {
       return result;
     });
     adminAction("xmas:admin-reset-scores", () => store.resetScores());
+    adminAction("xmas:admin-set-scores-visible", ({ visible }) => store.setScoresVisible(visible === true));
     adminAction("xmas:admin-remove-all", () => {
       for (const token of store.removeAll()) nsp.to(token).emit("xmas:me", { player: null });
     });

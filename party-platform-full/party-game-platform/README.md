@@ -138,6 +138,24 @@ A separate festive page for a Christmas party, with its own points table.
   same category name; songs directly in `music/` are "Uncategorized". Folder
   songs already in `music/played.txt` are drawn last, and the songs a game
   draws are added to it when that game ends.
+- **Game 2 groups** (Find the Imposter tab → Groups): tick who plays, then
+  **Spin the wheel**. The server makes 5 rounds where every picked player
+  plays every round, in groups of 4 (pick 4, 8, 12… for exact fours), mixed
+  so people play with as many others as possible; a full-screen wheel then
+  draws each round's groups name by name. **Who plays when** below the group
+  cards lists each player's group per round, games played and how many of the
+  others they shared a group with.
+- **Points are secret by default**: guests' phones show no points, ranks or
+  leaderboard (the server doesn't send them) until the admin reveals them.
+  On the Overall tab, **Reveal on the big screen** steps through the
+  standings from the bottom up on a full-screen view (drumroll and confetti
+  for first place); reaching first place also shows everyone their points.
+  **Reveal to everyone / Hide again** switches it directly.
+- **Vote tab**: start a vote with a title (e.g. "Tonight's MVP"); guests pick
+  one other guest on their phones and may change their pick until it ends.
+  Only the number of voters shows while it runs. **End voting & reveal**
+  plays the results on a full-screen reveal; phones get the ranking once the
+  winner is shown. Ballots stay secret, and votes don't add points.
 
 ## Swapping in real songs
 

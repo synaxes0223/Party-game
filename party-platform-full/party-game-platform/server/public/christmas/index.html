@@ -30,11 +30,20 @@
 
     <section id="xmas-me" class="xmas-panel xmas-me" hidden>
       <p class="xmas-greeting">👋 <span>Hi,</span> <strong id="xmas-me-name" data-no-i18n></strong></p>
-      <div class="xmas-me-stats">
+      <p id="xmas-me-secret" class="xmas-secret" hidden>🤫 Points and ranks are a secret for now — the host will reveal them later!</p>
+      <div id="xmas-me-stats" class="xmas-me-stats">
         <div><span class="xmas-stat-label">Total points</span><span id="xmas-me-score" class="xmas-stat-value">0</span></div>
         <div><span class="xmas-stat-label">My rank</span><span id="xmas-me-rank" class="xmas-stat-value">–</span></div>
       </div>
       <ul id="xmas-me-breakdown" class="xmas-breakdown"></ul>
+    </section>
+
+    <section id="xmas-vote" class="xmas-panel xmas-vote" hidden aria-live="polite">
+      <p class="xmas-vote-kicker" id="xmas-vote-kicker"></p>
+      <h2 id="xmas-vote-title" data-no-i18n></h2>
+      <p id="xmas-vote-hint" class="hint"></p>
+      <div id="xmas-vote-body"></div>
+      <p id="xmas-vote-error" class="xmas-error" role="alert"></p>
     </section>
 
     <section class="xmas-panel">
@@ -44,6 +53,11 @@
 
     <section class="xmas-panel">
       <h2>🏆 Leaderboard</h2>
+      <p id="xmas-board-reveal" class="xmas-board-reveal" hidden>🎉 The rankings are out!</p>
+      <div id="xmas-board-secret" class="xmas-board-secret" hidden>
+        <span class="lock" aria-hidden="true">🔒</span>
+        <p>Top secret until the host reveals it…</p>
+      </div>
       <ol id="xmas-leaderboard" class="xmas-leaderboard" data-no-i18n></ol>
       <p id="xmas-leaderboard-empty" class="hint">No one has joined yet.</p>
     </section>

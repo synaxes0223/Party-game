@@ -100,6 +100,24 @@ test("generatePlan makes 5 rounds where everyone plays every round in groups of 
   assert.ok(store.setCurrentRound(5).error);
 });
 
+test("generatePlan with playerIds plans only the picked players, each playing all 5 rounds in groups of 4", () => {
+  const store = createStore();
+  const players = withPlayers(store, 10);
+  const picked = players.slice(0, 8).map((p) => p.id);
+  const plan = store.generatePlan({ playerIds: picked.concat(["no-such-id", picked[0]]) }).plan;
+  assert.strictEqual(plan.rounds.length, 5);
+  const plays = new Map();
+  for (const round of plan.rounds) {
+    assert.deepStrictEqual(round.groups.map((g) => g.members.length), [4, 4]);
+    for (const g of round.groups) for (const m of g.members) plays.set(m.id, (plays.get(m.id) || 0) + 1);
+  }
+  assert.deepStrictEqual([...plays.keys()].sort(), picked.slice().sort());
+  for (const n of plays.values()) assert.strictEqual(n, 5);
+  assert.ok(store.generatePlan({ playerIds: picked.slice(0, 2) }).error, "needs at least 3 picked players");
+  assert.ok(store.generatePlan({ playerIds: ["x", "y", "z"] }).error, "unknown ids do not count");
+  assert.strictEqual(store.getPlan().id, plan.id, "a failed roll keeps the old plan");
+});
+
 test("recordResult gives points, and re-recording or clearing takes the old points back", () => {
   const store = createStore();
   withPlayers(store, 4);
@@ -384,4 +402,26 @@ test("music-folder songs pool with library songs by category, and played ones ar
     assert.deepStrictEqual(d.relPaths, ["Fast/a.mp3"]);
   }
   assert.ok(store.drawSongPair("Uncategorized", [], folder).error, "one song is not enough");
+});
+
+test("scores and ranks are hidden from guests until the admin shows them", () => {
+  const store = createStore();
+  const [a, b] = withPlayers(store, 2);
+  store.addPoints(b.id, "g1", 5, "");
+  assert.strictEqual(store.scoresVisible(), false, "hidden by default");
+  const hidden = store.publicLeaderboard();
+  assert.deepStrictEqual(hidden.map((p) => p.name), ["P0", "P1"], "join order, so the order gives nothing away");
+  for (const p of hidden) {
+    assert.strictEqual(p.total, undefined);
+    assert.strictEqual(p.rank, undefined);
+    assert.strictEqual(p.scores, undefined);
+  }
+  assert.strictEqual(store.publicPlayer(store.getByToken("token-00000001")).total, undefined);
+  assert.strictEqual(store.leaderboard()[0].total, 5, "the admin still sees everything");
+
+  store.setScoresVisible(true);
+  assert.strictEqual(store.scoresVisible(), true);
+  assert.deepStrictEqual(store.publicLeaderboard().map((p) => [p.name, p.total, p.rank]), [["P1", 5, 1], ["P0", 0, 2]]);
+  assert.strictEqual(store.publicPlayer(store.getByToken("token-00000001")).total, 5);
+  assert.ok(a);
 });

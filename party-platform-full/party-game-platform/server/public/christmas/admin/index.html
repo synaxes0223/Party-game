@@ -53,6 +53,13 @@
       <!-- Overall: totals across all games -->
       <section id="tab-overall" class="xmas-panel admin-tab-panel" role="tabpanel">
         <h2>🏆 Overall <span id="admin-count" class="admin-count"></span></h2>
+        <div id="scores-visibility" class="scores-visibility">
+          <p id="scores-visibility-status"></p>
+          <div class="scores-visibility-buttons">
+            <button type="button" id="btn-board-reveal" class="xmas-btn">🖥️ Reveal on the big screen</button>
+            <button type="button" id="btn-scores-visibility" class="link-btn"></button>
+          </div>
+        </div>
         <p id="admin-empty" class="hint">No one has joined yet. Share the /christmas link with your guests.</p>
         <table id="overall-table" class="admin-table overall-table">
           <thead><tr id="overall-head"></tr></thead>
@@ -133,16 +140,58 @@
         <div id="song-categories" class="song-categories"></div>
       </section>
 
+      <!-- Votes (MVP etc.) -->
+      <section id="vote-panel" class="xmas-panel admin-tab-panel" role="tabpanel" hidden>
+        <div class="admin-toolbar">
+          <h2>🗳️ Vote</h2>
+          <button type="button" id="btn-vote-qr" class="link-btn">📱 Show join QR</button>
+        </div>
+        <p class="hint">Guests vote on their phones at the Christmas page (same QR as joining). Nobody can vote for themselves, and the counts stay secret until you reveal them on the big screen.</p>
+
+        <form id="vote-start-form" class="vote-start">
+          <label for="vote-title" class="visually-hidden">Vote title</label>
+          <input id="vote-title" class="xmas-input" maxlength="60" placeholder="e.g. Tonight's MVP" required />
+          <button type="submit" class="xmas-btn">▶ Start voting</button>
+          <div class="vote-ideas" id="vote-ideas"></div>
+        </form>
+
+        <div id="vote-live" class="vote-live" hidden>
+          <p class="vote-live-kicker">🔴 Voting now</p>
+          <h3 id="vote-live-title" data-no-i18n></h3>
+          <div class="vote-progress"><div id="vote-progress-bar"></div></div>
+          <p id="vote-live-count" class="vote-live-count"></p>
+          <p id="vote-live-waiting" class="hint" data-no-i18n></p>
+          <div class="vote-live-buttons">
+            <button type="button" id="btn-vote-end" class="xmas-btn">🔒 End voting &amp; reveal</button>
+            <button type="button" id="btn-vote-cancel" class="link-btn">Cancel this vote</button>
+          </div>
+        </div>
+
+        <h3 class="vote-past-title">Past votes</h3>
+        <p id="vote-past-empty" class="hint">No votes yet.</p>
+        <ul id="vote-past" class="vote-past"></ul>
+      </section>
+
       <!-- Find the Imposter group plan -->
       <section id="plan-panel" class="xmas-panel" hidden>
         <div class="admin-toolbar">
           <h2>🎧 Groups</h2>
           <div class="plan-actions">
             <a href="/host/" target="_blank" rel="noopener" class="link-btn">Open host screen ↗</a>
-            <button type="button" id="btn-generate-plan" class="xmas-btn">Make groups</button>
+            <button type="button" id="btn-replay-roll" class="link-btn" hidden>▶ Replay wheel</button>
+            <button type="button" id="btn-generate-plan" class="xmas-btn">🎡 Spin the wheel</button>
           </div>
         </div>
-        <p class="hint">Splits everyone into groups of about 4 for 5 rounds, mixing people so everyone plays with as many different people as possible. Each group needs its own host screen; players join with the room code shown there.</p>
+        <p class="hint">Pick who plays, then spin: the wheel splits them into groups of 4 for 5 rounds. Everyone picked plays all 5 rounds, mixed so they play with as many different people as possible. Each group needs its own host screen; players join with the room code shown there.</p>
+        <div class="roll-picker">
+          <div class="roll-picker-head">
+            <strong id="roll-count" data-no-i18n></strong>
+            <button type="button" id="btn-roll-all" class="link-btn">Select all</button>
+            <button type="button" id="btn-roll-none" class="link-btn">Clear</button>
+          </div>
+          <div id="roll-players" class="roll-players" data-no-i18n></div>
+          <p id="roll-warning" class="hint roll-warning" hidden></p>
+        </div>
         <p id="plan-empty" class="hint">No groups yet.</p>
         <p id="plan-no-phone" class="xmas-error" hidden></p>
         <div id="plan-rounds" class="plan-round-tabs" role="tablist" aria-label="Rounds"></div>
@@ -188,6 +237,49 @@
       <div class="qr-overlay-side">
         <h3><span>Joined</span> <span id="qr-overlay-count"></span></h3>
         <ul id="qr-overlay-list" class="qr-overlay-list" data-no-i18n></ul>
+      </div>
+    </div>
+
+    <!-- Vote reveal: the host steps through the ranking from the bottom up;
+         the winner gets a drumroll and confetti. Made for a TV. -->
+    <div id="reveal-overlay" class="reveal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="reveal-title">
+      <canvas id="reveal-confetti" class="reveal-confetti" aria-hidden="true"></canvas>
+      <button type="button" id="btn-reveal-close" class="qr-overlay-close" aria-label="Close">✕</button>
+      <div class="reveal-top">
+        <p id="reveal-kicker" class="reveal-kicker" data-no-i18n></p>
+        <h2 id="reveal-title" data-no-i18n></h2>
+        <p id="reveal-sub" class="reveal-sub" data-no-i18n></p>
+      </div>
+      <div id="reveal-stage" class="reveal-stage" data-no-i18n></div>
+      <ol id="reveal-list" class="reveal-list" data-no-i18n></ol>
+      <div class="reveal-controls">
+        <button type="button" id="btn-reveal-sound" class="link-btn" data-no-i18n></button>
+        <button type="button" id="btn-reveal-jump" class="link-btn reveal-jump" hidden>⏩ Skip to the top 3</button>
+        <button type="button" id="btn-reveal-next" class="xmas-btn reveal-next"></button>
+      </div>
+    </div>
+
+    <!-- Group roulette: spins a wheel of the picked players and draws each
+         round's groups one name at a time. Big enough to show on a TV. -->
+    <div id="roll-overlay" class="roll-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="roll-title">
+      <div class="roll-top">
+        <h2 id="roll-title" data-no-i18n></h2>
+        <div class="roll-top-buttons">
+          <button type="button" id="btn-roll-sound" class="link-btn" data-no-i18n></button>
+          <button type="button" id="btn-roll-skip" class="xmas-btn">⏩ Skip</button>
+          <button type="button" id="btn-roll-close" class="qr-overlay-close roll-close" aria-label="Close">✕</button>
+        </div>
+      </div>
+      <div class="roll-body">
+        <div class="roll-wheel-wrap">
+          <div class="roll-pointer" aria-hidden="true">▼</div>
+          <canvas id="roll-wheel" width="640" height="640"></canvas>
+          <p id="roll-picked" class="roll-picked" data-no-i18n aria-live="polite"></p>
+        </div>
+        <div class="roll-side">
+          <div id="roll-groups" class="roll-groups" data-no-i18n></div>
+          <div id="roll-history" class="roll-history" data-no-i18n></div>
+        </div>
       </div>
     </div>
 

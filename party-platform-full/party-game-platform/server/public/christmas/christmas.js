@@ -8,6 +8,11 @@ let me = null; // { id, name } once joined
 let board = [];
 let games = [];
 let plan = null;
+let scoresVisible = false;
+let justRevealed = false; // scores went from hidden to shown while this page was open
+let gotState = false;
+let vote = null; // the latest vote (results only once revealed on the big screen)
+let myVote = { voteId: null, candidateId: null };
 
 const $ = (id) => document.getElementById(id);
 
@@ -27,7 +32,31 @@ socket.on("xmas:state", (state) => {
   board = state.players;
   games = state.games;
   plan = state.plan;
+  const visible = state.scoresVisible !== false;
+  if (gotState && visible && !scoresVisible) {
+    justRevealed = true;
+    // Let the drop-in play once, then settle (later updates re-render plainly).
+    clearTimeout(window.revealTimer);
+    window.revealTimer = setTimeout(() => {
+      justRevealed = false;
+      render();
+    }, (state.players.length * 0.35 + 4) * 1000);
+  }
+  if (!visible) justRevealed = false;
+  scoresVisible = visible;
+  gotState = true;
+  vote = state.vote || null;
   render();
+});
+
+socket.on("xmas:my-vote", (data) => {
+  myVote = data || { voteId: null, candidateId: null };
+  $("xmas-vote-error").textContent = "";
+  renderVote();
+});
+
+socket.on("xmas:vote-error", ({ error }) => {
+  $("xmas-vote-error").textContent = tr(error);
 });
 
 $("xmas-join-form").addEventListener("submit", (e) => {
@@ -67,6 +96,11 @@ function renderMe() {
   if (!joined) return;
   const entry = myEntry() || me;
   $("xmas-me-name").textContent = entry.name;
+  $("xmas-me-secret").hidden = scoresVisible;
+  $("xmas-me-stats").hidden = !scoresVisible;
+  $("xmas-me-breakdown").hidden = !scoresVisible;
+  $("xmas-me-stats").classList.toggle("revealing", justRevealed);
+  if (!scoresVisible) return;
   $("xmas-me-score").textContent = entry.total ?? 0;
   $("xmas-me-rank").textContent = entry.rank ? `#${entry.rank}` : "–";
   const list = $("xmas-me-breakdown");
@@ -81,17 +115,34 @@ function renderMe() {
 function renderLeaderboard() {
   const list = $("xmas-leaderboard");
   list.innerHTML = "";
-  $("xmas-leaderboard-empty").hidden = board.length > 0;
-  for (const p of board) {
-    const li = el("li");
-    if (me && p.id === me.id) li.classList.add("is-me");
-    const medal = p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : p.rank === 3 ? "🥉" : String(p.rank);
-    const name = el("span", "name", p.name);
-    const detail = el("span", "detail", games.map((g) => p.scores[g.id] || 0).join(" · "));
-    name.appendChild(detail);
-    li.append(el("span", "rank", medal), name, el("span", "score", String(p.total)));
-    list.appendChild(li);
+  $("xmas-board-secret").hidden = scoresVisible;
+  $("xmas-board-reveal").hidden = !justRevealed;
+  if (!scoresVisible) {
+    $("xmas-leaderboard-empty").hidden = true;
+    return;
   }
+  $("xmas-leaderboard-empty").hidden = board.length > 0;
+  // Right after the reveal, rows drop in from the bottom of the table up,
+  // so first place lands last.
+  board.forEach((p, i) => {
+    const li = renderBoardRow(p);
+    if (justRevealed) {
+      li.classList.add("revealing");
+      li.style.animationDelay = `${(board.length - 1 - i) * 0.35 + (p.rank === 1 ? 0.8 : 0)}s`;
+    }
+    list.appendChild(li);
+  });
+}
+
+function renderBoardRow(p) {
+  const li = el("li");
+  if (me && p.id === me.id) li.classList.add("is-me");
+  const medal = p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : p.rank === 3 ? "🥉" : String(p.rank);
+  const name = el("span", "name", p.name);
+  const detail = el("span", "detail", games.map((g) => p.scores[g.id] || 0).join(" · "));
+  name.appendChild(detail);
+  li.append(el("span", "rank", medal), name, el("span", "score", String(p.total)));
+  return li;
 }
 
 // Find the Imposter: one line per round showing who I'm grouped with.
@@ -163,7 +214,7 @@ function renderGames() {
     const box = el("section", "xmas-game");
     const head = el("div", "xmas-game-head");
     head.append(el("span", "num", String(i + 1)), el("h3", "", gameName(g)));
-    if (entry) head.appendChild(el("span", "my-pts", t("{n} pts", { n: entry.scores[g.id] || 0 })));
+    if (entry && scoresVisible && entry.scores) head.appendChild(el("span", "my-pts", t("{n} pts", { n: entry.scores[g.id] || 0 })));
     box.appendChild(head);
     if (g.kind === "imposter") {
       box.appendChild(el("p", "", t("Everyone listens to the same song on earphones — except one imposter. Find them!")));
@@ -202,8 +253,77 @@ function startSnow() {
   }
 }
 
+// The vote card: pick someone while it's open; after the host's reveal on
+// the big screen, the ranking.
+function renderVote() {
+  const box = $("xmas-vote");
+  box.hidden = !vote;
+  if (!vote) return;
+  box.classList.toggle("is-open", vote.status === "open");
+  $("xmas-vote-title").textContent = vote.title;
+  const body = $("xmas-vote-body");
+  body.innerHTML = "";
+  const hint = $("xmas-vote-hint");
+  hint.textContent = "";
+
+  if (vote.status === "open") {
+    $("xmas-vote-kicker").textContent = t("🗳️ Vote now!");
+    if (!me) {
+      hint.textContent = t("Join above to vote.");
+      return;
+    }
+    const mine = myVote.voteId === vote.id ? myVote.candidateId : null;
+    const chosen = mine && board.find((p) => p.id === mine);
+    hint.textContent = chosen
+      ? t("✅ You voted for {name}. You can change it until voting ends.", { name: chosen.name })
+      : t("Tap one person. You can't vote for yourself.");
+    const grid = el("div", "xmas-vote-grid");
+    grid.setAttribute("data-no-i18n", "");
+    const others = board.filter((p) => p.id !== me.id).sort((a, b) => a.name.localeCompare(b.name));
+    for (const p of others) {
+      const b = el("button", `xmas-vote-option${p.id === mine ? " chosen" : ""}`, p.name);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(p.id === mine));
+      b.addEventListener("click", () => {
+        $("xmas-vote-error").textContent = "";
+        socket.emit("xmas:vote", { candidateId: p.id });
+      });
+      grid.appendChild(b);
+    }
+    body.appendChild(grid);
+    return;
+  }
+
+  if (!vote.revealed) {
+    $("xmas-vote-kicker").textContent = t("🔒 Voting closed");
+    body.appendChild(el("p", "xmas-vote-wait", t("🥁 Look at the big screen for the results!")));
+    return;
+  }
+
+  $("xmas-vote-kicker").textContent = t("🏆 Results");
+  const results = vote.results || [];
+  if (results.length === 0) {
+    body.appendChild(el("p", "", t("Nobody voted this time.")));
+    return;
+  }
+  if (me && results.some((r) => r.rank === 1 && r.id === me.id)) {
+    body.appendChild(el("p", "xmas-vote-me-won", t("🎉 Congratulations, that's you!")));
+  }
+  const list = el("ol", "xmas-vote-results");
+  list.setAttribute("data-no-i18n", "");
+  for (const r of results) {
+    const li = el("li", r.rank === 1 ? "top" : "");
+    if (me && r.id === me.id) li.classList.add("is-me");
+    const medal = r.rank === 1 ? "🥇" : r.rank === 2 ? "🥈" : r.rank === 3 ? "🥉" : `#${r.rank}`;
+    li.append(el("span", "rank", medal), el("span", "name", r.name), el("span", "score", t("{n} votes", { n: r.votes })));
+    list.appendChild(li);
+  }
+  body.appendChild(list);
+}
+
 function render() {
   renderMe();
+  renderVote();
   renderGames();
   renderLeaderboard();
   renderCountdown();
