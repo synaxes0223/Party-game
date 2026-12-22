@@ -89,7 +89,7 @@ function fillRole({ characterId, alignment }) {
   const info = CHARACTERS[characterId] || { label: characterId, hint: "" };
   document.getElementById("botc-role-name").textContent = CHARACTERS[characterId] ? t(info.label) : tr(info.label);
   const alignmentEl = document.getElementById("botc-role-alignment");
-  alignmentEl.textContent = alignment === "evil" ? t("Evil") : t("Good");
+  alignmentEl.textContent = alignment === "evil" ? t("🗡️ Evil") : t("🛡️ Good");
   alignmentEl.className = "botc-role-alignment" + (alignment === "evil" ? " evil" : "");
   document.getElementById("botc-role-hint").textContent = info.hint ? t(info.hint) : "";
 }
@@ -108,7 +108,7 @@ function showInfoToast(text) {
 }
 
 function fillEnded({ winner, reason }) {
-  const winnerLabel = winner === "good" ? t("Good wins!") : t("Evil wins!");
+  const winnerLabel = winner === "good" ? t("🛡️ Good wins!") : t("🗡️ Evil wins!");
   document.getElementById("botc-ended-text").textContent = `${winnerLabel} (${tr(reason)})`;
 }
 

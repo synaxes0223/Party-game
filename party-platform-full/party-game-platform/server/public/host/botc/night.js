@@ -66,7 +66,7 @@ function renderCandidates(step) {
     const randomBtn = document.createElement("button");
     randomBtn.type = "button";
     randomBtn.className = "btn-secondary";
-    randomBtn.textContent = t("Pick a true one at random");
+    randomBtn.textContent = t("🎲 Pick a true one at random");
     randomBtn.addEventListener("click", () => {
       const pick = trueCandidates[Math.floor(Math.random() * trueCandidates.length)];
       store.socket.emit("host:botc-night-candidate", { code: store.roomCode, candidateId: pick.id, verbal: isVerbal() });
@@ -78,7 +78,7 @@ function renderCandidates(step) {
     const row = document.createElement("div");
     row.className = "botc-candidate-row";
     const label = document.createElement("span");
-    label.textContent = `${c.truthful ? t("True") : t("False")} — ${tr(c.label)}`;
+    label.textContent = `${c.truthful ? t("✅ True") : t("❌ False")} — ${tr(c.label)}`;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn-secondary";

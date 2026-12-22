@@ -107,8 +107,7 @@ socket.on("xmas:admin-login-failed", ({ error }) => {
 socket.on("xmas:admin-error", ({ error }) => showError(tr(error)));
 
 socket.on("xmas:state", (state) => {
-  // The first state after login is the guest view, which leaves scores out.
-  players = state.players.map((p) => ({ scores: {}, total: 0, ...p }));
+  players = state.players;
   games = state.games;
   plan = state.plan;
   scoresVisible = state.scoresVisible === true;
@@ -134,9 +133,9 @@ function emit(event, payload) {
 function renderTabs() {
   const nav = $("admin-tabs");
   nav.innerHTML = "";
-  const tabs = [{ id: "overall", label: t("Overall") }]
+  const tabs = [{ id: "overall", label: t("🏆 Overall") }]
     .concat(games.map((g, i) => ({ id: g.id, label: `${i + 1}. ${gameName(g)}` })))
-    .concat([{ id: "vote", label: t("Vote") }]);
+    .concat([{ id: "vote", label: t("🗳️ Vote") }]);
   if (!tabs.some((tab) => tab.id === activeTab)) activeTab = "overall";
   for (const tab of tabs) {
     const b = button(tab.label, "admin-tab", () => {
@@ -159,9 +158,9 @@ function renderTabs() {
 function renderOverall() {
   $("scores-visibility").classList.toggle("shown", scoresVisible);
   $("scores-visibility-status").textContent = scoresVisible
-    ? t("Guests can see their points and ranks.")
-    : t("Points and ranks are hidden on guests' phones (only you can see them).");
-  $("btn-scores-visibility").textContent = scoresVisible ? t("Hide again") : t("Reveal to everyone");
+    ? t("👀 Guests can see their points and ranks.")
+    : t("🙈 Points and ranks are hidden on guests' phones (only you can see them).");
+  $("btn-scores-visibility").textContent = scoresVisible ? t("🙈 Hide again") : t("🎉 Reveal to everyone");
   $("admin-count").textContent = players.length ? `(${players.length})` : "";
   $("admin-empty").hidden = players.length > 0;
   $("overall-table").hidden = players.length === 0;
@@ -186,8 +185,8 @@ function renderOverall() {
     const phone = el("td");
     phone.appendChild(
       p.hasPhone
-        ? el("span", "phone-badge on", t("Joined"))
-        : el("span", "phone-badge off", t("Name only"))
+        ? el("span", "phone-badge on", t("📱 Joined"))
+        : el("span", "phone-badge off", t("✏️ Name only"))
     );
     row.append(el("td", "col-rank", String(p.rank)), name, phone);
     for (const g of games) row.appendChild(el("td", "num", String(p.scores[g.id] || 0)));
@@ -315,7 +314,7 @@ function renderPlan() {
     "Points: if the group catches the imposter, everyone else in the group gets +{crew}. If the imposter wins, the imposter gets +{imp}.",
     { crew: CREW_WIN_POINTS, imp: IMPOSTER_WIN_POINTS }
   );
-  $("btn-generate-plan").textContent = plan ? t("Spin again") : t("Spin the wheel");
+  $("btn-generate-plan").textContent = plan ? t("🎡 Spin again") : t("🎡 Spin the wheel");
   $("btn-replay-roll").hidden = !plan;
   renderRollPicker();
   $("plan-empty").hidden = Boolean(plan);
@@ -331,7 +330,7 @@ function renderPlan() {
   const shown = viewedRound === null ? plan.current : Math.min(viewedRound, plan.rounds.length - 1);
   plan.rounds.forEach((round, r) => {
     const done = round.groups.filter((g) => g.result).length;
-    const label = `${t("Round {n}", { n: r + 1 })} ${done === round.groups.length ? "✓" : `${done}/${round.groups.length}`}`;
+    const label = `${t("Round {n}", { n: r + 1 })} ${done === round.groups.length ? "✅" : `${done}/${round.groups.length}`}`;
     const b = button("", "plan-round-tab", () => {
       viewedRound = r;
       renderPlan();
@@ -378,7 +377,7 @@ function renderPlan() {
     }
     const key = hostKey(shown, gi);
     card.appendChild(
-      button(hostFrames.has(key) ? t("Show host screen") : t("Host this group"), "xmas-btn host-btn", () =>
+      button(hostFrames.has(key) ? t("🎮 Show host screen") : t("🎮 Host this group"), "xmas-btn host-btn", () =>
         openHost(shown, gi)
       )
     );
@@ -402,8 +401,8 @@ function renderPlan() {
     };
     const buttons = el("div", "result-buttons");
     buttons.append(
-      button(t("Group won"), "pt-btn", () => record("crew")),
-      button(t("Imposter won"), "pt-btn minus", () => record("imposter"))
+      button(t("🙌 Group won"), "pt-btn", () => record("crew")),
+      button(t("😈 Imposter won"), "pt-btn minus", () => record("imposter"))
     );
     card.appendChild(buttons);
 
@@ -431,7 +430,7 @@ function renderPlan() {
 // they play, and how many of the others they share a group with at least once.
 function renderPlayerSchedule() {
   const wrap = el("div", "schedule");
-  wrap.appendChild(el("h3", "", t("Who plays when")));
+  wrap.appendChild(el("h3", "", t("📋 Who plays when")));
   const rows = new Map(); // id -> { name, groups: [letter|null per round], met: Set }
   plan.rounds.forEach((round, r) => {
     round.groups.forEach((group, gi) => {
@@ -481,8 +480,8 @@ function renderPlayerSchedule() {
       "p",
       `hint schedule-summary${everyoneFull ? " ok" : ""}`,
       everyoneFull
-        ? t("All {n} players play all {r} rounds.", { n: rows.size, r: plan.rounds.length })
-        : t("Not everyone plays every round — check the Games column.")
+        ? t("✅ All {n} players play all {r} rounds.", { n: rows.size, r: plan.rounds.length })
+        : t("⚠ Not everyone plays every round — check the Games column.")
     )
   );
   return wrap;
@@ -507,7 +506,7 @@ $("btn-generate-plan").addEventListener("click", () => {
 // wheel then "draws" it name by name on a full-screen view for the room.
 
 const ROLL_EXCLUDED_KEY = "xmas-roll-excluded";
-const WHEEL_COLORS = ["#cf2238", "#ffc72e", "#0b6b45", "#ffe3ea"]; // red and green carry white text
+const WHEEL_COLORS = ["#c62f3b", "#1f7a47", "#d9a52e", "#2b5f8a", "#8e3b8a", "#2a9d8f"];
 
 // Unticked players (so someone who joins later is ticked by default).
 const rollExcluded = new Set(readRollExcluded());
@@ -555,7 +554,7 @@ function renderRollPicker() {
       saveRollExcluded();
       renderRollPicker();
     });
-    label.append(box2, document.createTextNode(` ${p.name}${p.hasPhone ? "" : ""}`));
+    label.append(box2, document.createTextNode(` ${p.name}${p.hasPhone ? "" : " ⏳"}`));
     if (!box2.checked) label.classList.add("off");
     box.appendChild(label);
   }
@@ -644,13 +643,6 @@ const rollSound = (() => {
   };
 })();
 
-function showSoundState(id) {
-  const b = $(id);
-  b.dataset.ico = rollSound.on ? "volume-2" : "volume-x";
-  b.textContent = rollSound.on ? t("Sound on") : t("Sound off");
-  b.setAttribute("aria-pressed", String(rollSound.on));
-}
-
 const wheel = {
   names: [], // [{ id, name }]
   angle: 0, // canvas radians; slice i starts at angle + i * slice
@@ -677,19 +669,18 @@ function drawWheel() {
     g.moveTo(0, 0);
     g.arc(0, 0, r, start, start + slice);
     g.closePath();
-    const colour = i === wheel.highlight ? "#0c3325" : WHEEL_COLORS[(n % WHEEL_COLORS.length === 1 && i === n - 1 ? i + 1 : i) % WHEEL_COLORS.length];
-    g.fillStyle = colour;
+    g.fillStyle = i === wheel.highlight ? "#fdf8ef" : WHEEL_COLORS[(n % WHEEL_COLORS.length === 1 && i === n - 1 ? i + 1 : i) % WHEEL_COLORS.length];
     g.fill();
-    g.strokeStyle = "#ffffff";
-    g.lineWidth = 4;
+    g.strokeStyle = "rgba(0,0,0,0.35)";
+    g.lineWidth = 2;
     g.stroke();
     g.save();
     g.rotate(start + slice / 2);
     g.textAlign = "right";
     g.textBaseline = "middle";
-    g.fillStyle = ["#ffc72e", "#ffe3ea"].includes(colour) ? "#0c3325" : "#fff";
+    g.fillStyle = i === wheel.highlight ? "#7a1520" : "#fff";
     const fontSize = Math.max(16, Math.min(40, (r * slice) / 2.2));
-    g.font = `700 ${fontSize}px Rubik, "PingFang SC", "Microsoft YaHei", sans-serif`;
+    g.font = `700 ${fontSize}px system-ui, sans-serif`;
     let label = wheel.names[i].name || "?";
     while (label.length > 1 && g.measureText(label).width > r * 0.72) label = label.slice(0, -1);
     if (label !== (wheel.names[i].name || "?")) label += "…";
@@ -698,17 +689,15 @@ function drawWheel() {
   }
   g.beginPath();
   g.arc(0, 0, r * 0.14, 0, Math.PI * 2);
-  g.fillStyle = "#ffffff";
+  g.fillStyle = "#0f1a14";
   g.fill();
-  g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const d = r * (i % 2 ? 0.045 : 0.1);
-    g.lineTo(Math.cos(a) * d, Math.sin(a) * d);
-  }
-  g.closePath();
-  g.fillStyle = "#cf2238";
-  g.fill();
+  g.strokeStyle = "#f4c95d";
+  g.lineWidth = 6;
+  g.stroke();
+  g.font = `${Math.round(r * 0.14)}px system-ui, sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText("🎄", 0, 2);
   g.restore();
 }
 
@@ -812,7 +801,7 @@ function showRollDone(rolled) {
   renderRollHistory(rolled, rolled.rounds.length);
   $("roll-history").classList.add("done");
   const n = new Set(rolled.rounds[0].groups.flatMap((g) => g.members.map((m) => m.id))).size;
-  setRollTitle(t("All {r} rounds drawn! {n} players, everyone plays {r} times.", { r: rolled.rounds.length, n }));
+  setRollTitle(t("🎉 All {r} rounds drawn! {n} players, everyone plays {r} times.", { r: rolled.rounds.length, n }));
   $("roll-picked").textContent = "";
   $("btn-roll-skip").hidden = true;
 }
@@ -827,7 +816,7 @@ async function playRoll(rolled) {
   try {
     for (let r = 0; r < rolled.rounds.length; r++) {
       const round = rolled.rounds[r];
-      setRollTitle(t("Round {n} of {total}", { n: r + 1, total: rolled.rounds.length }));
+      setRollTitle(t("🎡 Round {n} of {total}", { n: r + 1, total: rolled.rounds.length }));
       const everyone = round.groups.flatMap((g) => g.members);
       // Start each round from the same order so the wheel looks familiar.
       wheel.names = everyone.slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
@@ -879,7 +868,7 @@ async function playRoll(rolled) {
 
 function openRoll(rolled) {
   $("roll-overlay").hidden = false;
-  showSoundState("btn-roll-sound");
+  $("btn-roll-sound").textContent = rollSound.on ? "🔊" : "🔇";
   $("btn-roll-skip").focus();
   if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
     document.documentElement.requestFullscreen().catch(() => {});
@@ -910,7 +899,7 @@ $("btn-roll-close").addEventListener("click", closeRoll);
 $("btn-roll-sound").addEventListener("click", () => {
   rollSound.toggle();
   rollSound.unlock();
-  showSoundState("btn-roll-sound");
+  $("btn-roll-sound").textContent = rollSound.on ? "🔊" : "🔇";
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("roll-overlay").hidden) closeRoll();
@@ -976,17 +965,15 @@ function renderHostPanel(visible) {
     tab.setAttribute("role", "tab");
     tab.setAttribute("aria-selected", String(key === activeHostKey));
     tab.setAttribute("data-no-i18n", "");
-    const close = el("button", "host-tab-close");
-    close.type = "button";
-    close.dataset.ico = "x";
-    close.setAttribute("aria-label", `${t("Close")}: ${hostLabel(entry.round, entry.group)}`);
-    close.addEventListener("click", () => {
+    const close = el("span", "host-tab-close", "✕");
+    close.setAttribute("role", "button");
+    close.setAttribute("aria-label", t("Close"));
+    close.addEventListener("click", (e) => {
+      e.stopPropagation();
       if (confirm(t("Close this host screen? The game room stays open; you can open it again."))) closeHost(key);
     });
-    const pair = el("span", "host-tab");
-    pair.setAttribute("role", "presentation");
-    pair.append(tab, close);
-    tabs.appendChild(pair);
+    tab.appendChild(close);
+    tabs.appendChild(tab);
     entry.iframe.hidden = key !== activeHostKey;
   }
 }
@@ -1036,9 +1023,7 @@ function renderOverlayList() {
   $("qr-overlay-count").textContent = `${joined}/${players.length}`;
   const sorted = players.slice().sort((a, b) => Number(b.hasPhone) - Number(a.hasPhone) || a.joinedAt - b.joinedAt);
   for (const p of sorted) {
-    const li = el("li", p.hasPhone ? "" : "off", p.name);
-    li.dataset.ico = p.hasPhone ? "smartphone" : "clock";
-    list.appendChild(li);
+    list.appendChild(el("li", p.hasPhone ? "" : "off", `${p.hasPhone ? "📱" : "⏳"} ${p.name}`));
   }
 }
 
@@ -1205,7 +1190,7 @@ function songPreview(song) {
 
 function renderSongs() {
   const toggle = $("btn-toggle-song-names");
-  toggle.textContent = showSongNames ? t("Hide song names") : t("Show song names");
+  toggle.textContent = showSongNames ? t("🙈 Hide song names") : t("👁 Show song names");
   toggle.setAttribute("aria-pressed", String(showSongNames));
 
   const groups = songCategoriesFromList();
@@ -1228,11 +1213,7 @@ function renderSongs() {
 
     if (!showSongNames) {
       const masked = el("div", "song-masked");
-      songs.forEach((song, i) => {
-        const chip = el("span", "", String(i + 1));
-        chip.dataset.ico = song.fromFolder ? "folder" : "music";
-        masked.appendChild(chip);
-      });
+      songs.forEach((song, i) => masked.appendChild(el("span", "", `${song.fromFolder ? "📁" : "🎵"} ${i + 1}`)));
       section.appendChild(masked);
     } else {
       const rows = el("ul", "song-rows");
@@ -1246,8 +1227,8 @@ function renderSongs() {
 
         if (song.fromFolder) {
           // Lives in the music folder: move or delete it there.
-          li.appendChild(el("span", "meta", t("music folder")));
-          if (song.played) li.appendChild(el("span", "meta", t("played")));
+          li.appendChild(el("span", "meta", t("📁 music folder")));
+          if (song.played) li.appendChild(el("span", "meta", t("✓ played")));
           rows.appendChild(li);
           continue;
         }
@@ -1352,7 +1333,7 @@ window.addEventListener("i18n:change", () => {
 
 // ---- Votes (MVP etc.) -------------------------------------------------------
 
-const VOTE_IDEAS = ["Tonight's MVP", "Best performance", "Best dressed", "Funniest person", "Most Christmas spirit"];
+const VOTE_IDEAS = ["🏆 Tonight's MVP", "🎤 Best performance", "👗 Best dressed", "😂 Funniest person", "🎅 Most Christmas spirit"];
 
 function openVote() {
   return votes[0] && votes[0].status === "open" ? votes[0] : null;
@@ -1361,7 +1342,7 @@ function openVote() {
 function winnersText(v) {
   if (!v.results || v.results.length === 0) return t("No votes");
   const top = v.results.filter((r) => r.rank === 1);
-  return t("{names} ({n} votes)", { names: top.map((r) => r.name).join(" & "), n: top[0].votes });
+  return t("🏆 {names} ({n} votes)", { names: top.map((r) => r.name).join(" & "), n: top[0].votes });
 }
 
 function formatTime(ms) {
@@ -1392,7 +1373,7 @@ function renderVotes() {
     $("vote-progress-bar").style.width = total ? `${Math.round((live.voterCount / total) * 100)}%` : "0%";
     const voted = new Set(live.votedIds);
     const waiting = players.filter((p) => p.hasPhone && !voted.has(p.id)).map((p) => p.name);
-    $("vote-live-waiting").textContent = waiting.length ? t("Not voted yet: {names}", { names: waiting.join(", ") }) : t("Everyone has voted!");
+    $("vote-live-waiting").textContent = waiting.length ? t("Not voted yet: {names}", { names: waiting.join(", ") }) : t("🎉 Everyone has voted!");
   }
 
   const past = votes.filter((v) => v.status === "closed");
@@ -1404,13 +1385,13 @@ function renderVotes() {
     const info = el("div", "vote-past-info");
     const title = el("strong", "", v.title);
     title.setAttribute("data-no-i18n", "");
-    info.append(title, el("span", "hint", ` · ${formatTime(v.endedAt || v.startedAt)} · ${t(v.voterCount === 1 ? "{n} vote" : "{n} votes", { n: v.voterCount })}`));
-    const result = el("div", "vote-past-result", v.revealed ? winnersText(v) : t("Not revealed yet"));
+    info.append(title, el("span", "hint", ` · ${formatTime(v.endedAt || v.startedAt)} · ${t("{n} votes", { n: v.voterCount })}`));
+    const result = el("div", "vote-past-result", v.revealed ? winnersText(v) : t("🤫 Not revealed yet"));
     result.setAttribute("data-no-i18n", "");
     info.appendChild(result);
     const actions = el("div", "vote-past-actions");
     actions.append(
-      button(v.revealed ? t("Replay reveal") : t("Reveal"), v.revealed ? "link-btn" : "xmas-btn", () => {
+      button(v.revealed ? t("▶ Replay reveal") : t("🎉 Reveal"), v.revealed ? "link-btn" : "xmas-btn", () => {
         rollSound.unlock();
         emit("xmas:admin-vote-results", { id: v.id });
       }),
@@ -1471,17 +1452,17 @@ function buildTiers(results) {
 }
 
 function medalFor(rank) {
-  return `#${rank}`;
+  return rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`;
 }
 
 function voteShow(vote) {
   const results = vote.results || [];
   return {
     title: vote.title,
-    kicker: t("And the votes are in…"),
+    kicker: t("🏆 And the votes are in…"),
     sub: t("{n} votes cast", { n: results.reduce((sum, r) => sum + r.votes, 0) }),
     results,
-    unit: (n) => t(n === 1 ? "{n} vote" : "{n} votes", { n: n }),
+    unit: (n) => t("{n} votes", { n }),
     tied: (n) => t("Tied with {n} votes each!", { n }),
     restLabel: t("Also got votes: {names}"),
     maxTiers: REVEAL_TIERS,
@@ -1507,13 +1488,13 @@ function openReveal(show) {
   $("reveal-kicker").textContent = show.kicker;
   $("reveal-title").textContent = show.title;
   $("reveal-sub").textContent = show.sub;
-  showSoundState("btn-reveal-sound");
+  $("btn-reveal-sound").textContent = rollSound.on ? "🔊" : "🔇";
 
   const stage = $("reveal-stage");
   stage.innerHTML = "";
   const box = el("div", "reveal-box");
-  box.setAttribute("aria-hidden", "true");
-  box.innerHTML = Cast.mascot("gift");
+  box.appendChild(el("span", "reveal-gift", "🎁"));
+  box.appendChild(el("span", "reveal-q", "?"));
   stage.appendChild(box);
 
   const list = $("reveal-list");
@@ -1523,7 +1504,7 @@ function openReveal(show) {
     const tier = shown[i];
     const li = el("li", "reveal-row");
     li.dataset.tier = String(i);
-    li.appendChild(el("span", `reveal-rank rank-${tier.rank}`, medalFor(tier.rank)));
+    li.appendChild(el("span", "reveal-rank", medalFor(tier.rank)));
     const card = el("span", "reveal-card");
     card.appendChild(el("span", "front", "???"));
     const back = el("span", "back");
@@ -1553,10 +1534,10 @@ function updateRevealButton() {
   $("btn-reveal-jump").hidden = !(reveal.phase === "steps" && reveal.next >= 1 && reveal.shown[reveal.next].rank > 3);
   const b = $("btn-reveal-next");
   b.disabled = reveal.phase === "drumroll";
-  if (reveal.phase === "done") b.textContent = t("Done");
-  else if (reveal.phase === "intro") b.textContent = t("Start the reveal");
-  else if (reveal.next >= 1) b.textContent = t("Reveal {medal}", { medal: medalFor(reveal.shown[reveal.next].rank) });
-  else b.textContent = t("Reveal the winner!");
+  if (reveal.phase === "done") b.textContent = t("✓ Done");
+  else if (reveal.phase === "intro") b.textContent = t("▶ Start the reveal");
+  else if (reveal.next >= 1) b.textContent = t("▶ Reveal {medal}", { medal: medalFor(reveal.shown[reveal.next].rank) });
+  else b.textContent = t("🥁 Reveal the winner!");
 }
 
 function revealNext() {
@@ -1591,7 +1572,6 @@ function revealWinner() {
   updateRevealButton();
   const overlay = $("reveal-overlay");
   overlay.classList.add("drumroll");
-  $("reveal-stage").firstChild.innerHTML = Cast.mascot("gift", "shock");
   const fast = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wait = fast ? 600 : 3600;
   rollSound.drumroll(wait);
@@ -1603,14 +1583,7 @@ function revealWinner() {
     const stage = $("reveal-stage");
     stage.innerHTML = "";
     const win = el("div", "reveal-winner");
-    const crown = el("div", "crown");
-    crown.setAttribute("aria-hidden", "true");
-    for (const e of top.entries.slice(0, 4)) {
-      const face = el("span", "face");
-      face.innerHTML = Cast.face(e.name);
-      crown.appendChild(face);
-    }
-    win.appendChild(crown);
+    win.appendChild(el("div", "crown", "👑"));
     win.appendChild(el("div", "who", top.entries.map((e) => e.name).join(" & ")));
     win.appendChild(
       el("div", "count", top.entries.length > 1 ? current.show.tied(top.votes) : current.show.unit(top.votes))
@@ -1665,8 +1638,8 @@ const BOARD_REVEAL_TIERS = 10;
 $("btn-board-reveal").addEventListener("click", () => {
   rollSound.unlock();
   openReveal({
-    title: t("Christmas champion"),
-    kicker: t("Final standings"),
+    title: t("🎄 Christmas champion"),
+    kicker: t("🏆 Final standings"),
     sub: t("{n} players · {g} games", { n: players.length, g: games.length }),
     results: players.map((p) => ({ id: p.id, name: p.name, votes: p.total, rank: p.rank })),
     unit: (n) => t("{n} pts", { n }),
@@ -1685,7 +1658,7 @@ $("btn-reveal-close").addEventListener("click", closeReveal);
 $("btn-reveal-sound").addEventListener("click", () => {
   rollSound.toggle();
   rollSound.unlock();
-  showSoundState("btn-reveal-sound");
+  $("btn-reveal-sound").textContent = rollSound.on ? "🔊" : "🔇";
 });
 document.addEventListener("keydown", (e) => {
   if ($("reveal-overlay").hidden) return;
@@ -1706,7 +1679,7 @@ function startConfetti() {
   const g = canvas.getContext("2d");
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
-  const colors = ["#cf2238", "#0b6b45", "#ffc72e", "#ffffff", "#ff8fab"];
+  const colors = ["#e63946", "#2a9d5c", "#f4c95d", "#fdf8ef", "#7fb7e6"];
   const pieces = Array.from({ length: 220 }, () => ({
     x: canvas.width / 2 + (Math.random() - 0.5) * 200,
     y: canvas.height * 0.45,

@@ -4,69 +4,52 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Party Game Platform — Host</title>
-<meta name="theme-color" content="#ffb720" />
-<link rel="stylesheet" href="/shared/icons.css" />
-<link rel="stylesheet" href="/shared/party.css" />
 <link rel="stylesheet" href="/host/style.css" />
 <link rel="stylesheet" href="/host/botc/botc.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="lead"><span id="topbar-room" class="chip chip-code" hidden><span>Room Code</span> <b id="topbar-code" data-no-i18n></b></span></div>
-    <button type="button" id="btn-rules" class="chip" data-ico="circle-help" hidden><span>Rules</span></button>
-    <button type="button" id="btn-wheel-toggle" class="chip" data-ico="loader-pinwheel"><span>Punishment Wheel</span></button>
-    <button type="button" id="btn-quit-game" class="chip" data-ico="log-out" hidden><span>Quit game</span></button>
-  </header>
-
-  <main id="app">
+  <div id="app">
 
     <section id="screen-start" class="screen active">
-      <h1>Right, who's playing?</h1>
-      <p class="subtitle">Open a room, put this on the big screen, and let people scan their way in.</p>
+      <h1>🎉 Party Game Platform</h1>
+      <p class="subtitle">Host a room for your party</p>
       <button id="btn-create-room" class="btn-primary">Create Room</button>
     </section>
 
     <section id="screen-lobby" class="screen">
       <div id="lobby-game-running" class="game-running-notice" role="status" hidden>
         <p id="lobby-game-running-text"></p>
-        <button type="button" id="btn-end-running-game" class="btn-secondary">End that game and go back to the lobby</button>
+        <button type="button" id="btn-end-running-game" class="btn-secondary">End that game and bring everyone back to the lobby</button>
       </div>
 
-      <div class="lobby-grid">
-        <div class="lobby-side">
-          <div class="room-code-box">
-            <div id="join-qr" class="join-qr"></div>
-            <span class="label">Room Code</span>
-            <span id="room-code" class="room-code" data-no-i18n>----</span>
-            <span id="join-url" class="join-url" data-no-i18n></span>
-            <p id="join-url-alt" class="join-url-alt"></p>
-          </div>
-
-          <div class="players-panel">
-            <h2><span>Players</span> (<span id="player-count">0</span>)</h2>
-            <ul id="player-list" class="player-list" data-no-i18n></ul>
-            <p id="player-empty-hint" class="hint">Nobody yet. Wave that QR code around.</p>
-          </div>
-        </div>
-
-        <div class="lobby-main">
-          <h2>What are we playing?</h2>
-          <div id="game-list" class="game-list"></div>
-          <div class="start-bar">
-            <p id="game-detail" role="status" hidden></p>
-            <button id="btn-start-game" class="btn-primary" disabled>Continue to Round 1</button>
-            <p id="start-btn-hint" class="hint" role="status"></p>
-            <p id="lobby-error" class="error" role="alert"></p>
-          </div>
-        </div>
+      <div class="room-code-box">
+        <span class="label">Room Code</span>
+        <span id="room-code" class="room-code" data-no-i18n>----</span>
+        <span id="join-url" class="join-url" data-no-i18n></span>
+        <div id="join-qr" class="join-qr"></div>
+        <p id="join-url-alt" class="join-url-alt"></p>
       </div>
+
+      <div class="players-panel">
+        <h2><span>Players</span> (<span id="player-count">0</span>)</h2>
+        <ul id="player-list" class="player-list" data-no-i18n></ul>
+        <p id="player-empty-hint" class="hint">Waiting for players to join…</p>
+      </div>
+
+      <div class="game-select-panel">
+        <h2>Choose a game</h2>
+        <div id="game-list" class="game-list"></div>
+      </div>
+
+      <button id="btn-start-game" class="btn-primary" disabled>Continue to Round 1</button>
+      <p id="start-btn-hint" class="hint"></p>
+      <p id="lobby-error" class="error"></p>
     </section>
 
     <section id="screen-track-select" class="screen">
       <h2 id="round-title">Round 1</h2>
       <p class="subtitle"><span id="active-count">0</span> players still in</p>
 
-      <div class="panel">
       <div class="source-tabs">
         <button type="button" class="tab-btn active" data-tab="builtin">Built-in</button>
         <button type="button" class="tab-btn" data-tab="youtube">YouTube</button>
@@ -97,26 +80,24 @@
       </div>
 
       <div id="tab-upload" class="tab-panel">
-        <button type="button" id="btn-random-music" data-ico="dices" class="btn-primary">Random songs from music folder</button>
+        <button type="button" id="btn-random-music" class="btn-primary">🎲 Random songs from music folder</button>
         <p class="hint">Drop MP3s into the server's music folder. Songs already played are skipped.</p>
         <button type="button" id="btn-reset-music-played" class="btn-secondary">Reset played songs</button>
         <label for="upload-file-input">Choose an MP3 or MP4 file</label>
         <input id="upload-file-input" type="file" accept=".mp3,.mp4" />
         <button type="button" id="btn-upload-file" class="btn-secondary">Upload</button>
-        <p id="upload-status" role="status" class="hint"></p>
+        <p id="upload-status" class="hint"></p>
         <div id="upload-file-list" class="upload-file-list"></div>
         <button type="button" id="btn-select-upload" class="btn-primary">Use Selected Files</button>
       </div>
-      </div>
 
-      <p id="track-select-error" class="error" role="alert"></p>
+      <p id="track-select-error" class="error"></p>
     </section>
 
     <section id="screen-setup" class="screen">
       <h2>Set up Slip-Up</h2>
       <p class="subtitle">Uncheck any built-in entry to leave it out, or add your own.</p>
 
-      <div class="panel">
       <div id="entry-checklist" class="entry-checklist"></div>
 
       <div class="custom-entry-form">
@@ -130,11 +111,10 @@
         <button type="button" id="btn-add-custom-entry" class="btn-secondary">Add</button>
       </div>
       <ul id="custom-entry-list" class="custom-entry-list"></ul>
-      </div>
 
       <button id="btn-slipup-start" class="btn-primary">Start Game</button>
       <button type="button" id="btn-slipup-back-to-lobby" class="btn-secondary">Back to Lobby</button>
-      <p id="slipup-setup-error" class="error" role="alert"></p>
+      <p id="slipup-setup-error" class="error"></p>
     </section>
 
     <section id="screen-referee" class="screen">
@@ -145,14 +125,13 @@
       <ul id="slipup-scoreboard" class="results-list"></ul>
 
       <button id="btn-slipup-end" class="btn-primary">End Game</button>
-      <p id="slipup-referee-error" class="error" role="alert"></p>
+      <p id="slipup-referee-error" class="error"></p>
     </section>
 
     <section id="screen-word-select" class="screen">
       <h2 id="word-round-title">Round 1</h2>
       <p class="subtitle"><span id="word-active-count">0</span> players still in</p>
 
-      <div class="panel">
       <div class="source-tabs">
         <button type="button" class="tab-btn active" data-tab="auto">Auto</button>
         <button type="button" class="tab-btn" data-tab="custom">Custom</button>
@@ -171,9 +150,8 @@
         </label>
         <button type="button" id="btn-select-custom-pair" class="btn-primary">Start Round</button>
       </div>
-      </div>
 
-      <p id="word-select-error" class="error" role="alert"></p>
+      <p id="word-select-error" class="error"></p>
     </section>
 
     <section id="screen-avalon-setup" class="screen">
@@ -181,19 +159,19 @@
       <p class="subtitle"><span id="avalon-player-count">0</span> players joined — Avalon needs 5-10.</p>
       <button type="button" id="btn-avalon-start" class="btn-primary">Start Game</button>
       <button type="button" id="btn-avalon-back-to-lobby" class="btn-secondary">Back to Lobby</button>
-      <p id="avalon-setup-error" class="error" role="alert"></p>
+      <p id="avalon-setup-error" class="error"></p>
     </section>
 
     <section id="screen-avalon-role-reveal" class="screen">
       <h2>Avalon</h2>
-      <p class="subtitle">Everyone is reading their secret role and acting natural.</p>
+      <p class="subtitle">Players are viewing their secret roles.</p>
       <button type="button" id="btn-avalon-begin" class="btn-primary">Begin Quests</button>
     </section>
 
     <section id="screen-avalon-progress" class="screen">
       <h2 id="avalon-progress-title">Avalon</h2>
       <div class="progress-box">
-        <p id="avalon-progress-status" role="status">Waiting…</p>
+        <p id="avalon-progress-status">Waiting…</p>
       </div>
       <p id="avalon-quest-track" class="hint"></p>
       <ul id="avalon-vote-breakdown" class="results-list"></ul>
@@ -210,7 +188,7 @@
     <section id="screen-word-round" class="screen">
       <h2 id="word-round-title-active"></h2>
       <div class="progress-box">
-        <p id="word-round-status" role="status">Ready when you are.</p>
+        <p id="word-round-status">Ready when you are.</p>
       </div>
       <button type="button" id="btn-reveal-words" class="btn-primary">Reveal Words</button>
     </section>
@@ -218,13 +196,12 @@
     <section id="screen-wwt-prompt-select" class="screen">
       <h2 id="wwt-round-title">Round 1</h2>
 
-      <div class="panel">
       <div class="spice-picker">
         <span class="field-label">Spice level</span>
         <div class="spice-tabs">
-          <button type="button" class="spice-btn" data-spice="1">Chill</button>
-          <button type="button" class="spice-btn active" data-spice="2">Spicy</button>
-          <button type="button" class="spice-btn" data-spice="3">玩真的</button>
+          <button type="button" class="spice-btn" data-spice="1">😇 Chill</button>
+          <button type="button" class="spice-btn active" data-spice="2">🌶️ Spicy</button>
+          <button type="button" class="spice-btn" data-spice="3">🔥 玩真的</button>
         </div>
       </div>
       <p class="hint"><span id="wwt-submission-count">0</span> player-submitted prompts waiting</p>
@@ -257,16 +234,15 @@
           <button type="button" id="btn-approve-prompts" class="btn-primary" style="display:none;">Approve Selected</button>
         </div>
       </div>
-      </div>
 
-      <p id="wwt-prompt-select-error" class="error" role="alert"></p>
+      <p id="wwt-prompt-select-error" class="error"></p>
     </section>
 
     <section id="screen-wwt-answering" class="screen">
       <h2 id="wwt-answering-title"></h2>
       <p id="wwt-answering-prompt" class="prompt-text"></p>
       <div class="progress-box">
-        <p id="wwt-answer-progress-text" role="status">0 / 0 players answered</p>
+        <p id="wwt-answer-progress-text">0 / 0 players answered</p>
       </div>
       <button type="button" id="btn-force-answers" class="btn-secondary">Start Guessing Now</button>
     </section>
@@ -275,7 +251,7 @@
       <h2 id="wwt-answer-counter"></h2>
       <p id="wwt-current-answer" class="prompt-text" data-no-i18n></p>
       <div class="progress-box">
-        <p id="wwt-vote-progress-text" role="status">0 / 0 players voted</p>
+        <p id="wwt-vote-progress-text">0 / 0 players voted</p>
       </div>
     </section>
 
@@ -303,13 +279,12 @@
     <section id="screen-xp-prompt-select" class="screen">
       <h2 id="xp-round-title">Round 1</h2>
 
-      <div class="panel">
       <div class="spice-picker">
         <span class="field-label">Spice level</span>
         <div class="spice-tabs">
-          <button type="button" class="spice-btn" data-spice="1">Chill</button>
-          <button type="button" class="spice-btn active" data-spice="2">Spicy</button>
-          <button type="button" class="spice-btn" data-spice="3">玩真的</button>
+          <button type="button" class="spice-btn" data-spice="1">😇 Chill</button>
+          <button type="button" class="spice-btn active" data-spice="2">🌶️ Spicy</button>
+          <button type="button" class="spice-btn" data-spice="3">🔥 玩真的</button>
         </div>
       </div>
       <p class="hint"><span id="xp-submission-count">0</span> player-submitted questions waiting</p>
@@ -342,16 +317,15 @@
           <button type="button" id="btn-xp-approve-prompts" class="btn-primary" style="display:none;">Approve Selected</button>
         </div>
       </div>
-      </div>
 
-      <p id="xp-prompt-select-error" class="error" role="alert"></p>
+      <p id="xp-prompt-select-error" class="error"></p>
     </section>
 
     <section id="screen-xp-answering" class="screen">
       <h2 id="xp-answering-title"></h2>
       <p id="xp-answering-prompt" class="prompt-text"></p>
       <div class="progress-box">
-        <p id="xp-answer-progress-text" role="status">0 / 0 players answered</p>
+        <p id="xp-answer-progress-text">0 / 0 players answered</p>
       </div>
       <button type="button" id="btn-xp-force-answers" class="btn-secondary">Reveal Now</button>
     </section>
@@ -377,13 +351,12 @@
     <section id="screen-ptb-prompt-select" class="screen">
       <h2 id="ptb-round-title">Round 1</h2>
 
-      <div class="panel">
       <div class="spice-picker">
         <span class="field-label">Spice level</span>
         <div class="spice-tabs">
-          <button type="button" class="spice-btn" data-spice="1">Chill</button>
-          <button type="button" class="spice-btn active" data-spice="2">Spicy</button>
-          <button type="button" class="spice-btn" data-spice="3">玩真的</button>
+          <button type="button" class="spice-btn" data-spice="1">😇 Chill</button>
+          <button type="button" class="spice-btn active" data-spice="2">🌶️ Spicy</button>
+          <button type="button" class="spice-btn" data-spice="3">🔥 玩真的</button>
         </div>
       </div>
       <p class="hint"><span id="ptb-submission-count">0</span> player-submitted categories waiting</p>
@@ -416,9 +389,8 @@
           <button type="button" id="btn-ptb-approve-prompts" class="btn-primary" style="display:none;">Approve Selected</button>
         </div>
       </div>
-      </div>
 
-      <p id="ptb-prompt-select-error" class="error" role="alert"></p>
+      <p id="ptb-prompt-select-error" class="error"></p>
     </section>
 
     <section id="screen-ptb-ticking" class="screen">
@@ -428,7 +400,7 @@
     </section>
 
     <section id="screen-ptb-boom" class="screen">
-      <h2>BOOM!</h2>
+      <h2>💥 BOOM!</h2>
       <p id="ptb-boom-text" class="imposter-reveal"></p>
       <h2>Boom Tally</h2>
       <ul id="ptb-boom-tally" class="results-list"></ul>
@@ -446,13 +418,12 @@
     <section id="screen-sm-setup" class="screen">
       <h2>Secret Mission Bingo — Setup</h2>
 
-      <div class="panel">
       <div class="spice-picker">
         <span class="field-label">Spice level</span>
         <div class="spice-tabs">
-          <button type="button" class="spice-btn" data-spice="1">Chill</button>
-          <button type="button" class="spice-btn" data-spice="2">Spicy</button>
-          <button type="button" class="spice-btn active" data-spice="3">玩真的</button>
+          <button type="button" class="spice-btn" data-spice="1">😇 Chill</button>
+          <button type="button" class="spice-btn" data-spice="2">🌶️ Spicy</button>
+          <button type="button" class="spice-btn active" data-spice="3">🔥 玩真的</button>
         </div>
       </div>
 
@@ -467,9 +438,8 @@
           <button type="button" id="btn-sm-approve-prompts" class="btn-primary" style="display:none;">Approve Selected</button>
         </div>
       </div>
-      </div>
 
-      <p id="sm-setup-error" class="error" role="alert"></p>
+      <p id="sm-setup-error" class="error"></p>
       <button type="button" id="btn-sm-start-night" class="btn-primary">Start The Night</button>
       <button type="button" id="btn-sm-back-to-lobby" class="btn-secondary">Back to Lobby</button>
     </section>
@@ -495,14 +465,14 @@
     <section id="screen-game" class="screen">
       <h2 id="game-title-active"></h2>
       <div id="game-progress" class="progress-box">
-        <p id="progress-text" role="status">Loading audio on all devices…</p>
+        <p id="progress-text">Loading audio on all devices…</p>
         <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
       </div>
       <div id="playback-controls" class="playback-controls">
-        <button id="btn-play" data-ico="play" class="btn-primary">Play</button>
-        <button id="btn-pause" data-ico="pause" class="btn-secondary">Pause</button>
-        <button id="btn-resume" data-ico="play" class="btn-primary">Resume</button>
-        <button id="btn-restart" data-ico="rotate-ccw" class="btn-secondary">Restart</button>
+        <button id="btn-play" class="btn-primary">▶ Play</button>
+        <button id="btn-pause" class="btn-secondary">⏸ Pause</button>
+        <button id="btn-resume" class="btn-primary">▶ Resume</button>
+        <button id="btn-restart" class="btn-secondary">⟲ Restart</button>
       </div>
     </section>
 
@@ -533,13 +503,13 @@
       <div id="botc-manual-deal-rows" class="botc-manual-deal-rows"></div>
       <button type="button" id="btn-botc-manual-deal" class="btn-secondary">Deal These Characters</button>
 
-      <p id="botc-setup-error" class="error" role="alert"></p>
+      <p id="botc-setup-error" class="error"></p>
     </section>
 
     <section id="screen-botc-grimoire" class="screen">
       <div class="botc-grimoire-header">
         <h2 id="botc-phase-title">Blood on the Clocktower</h2>
-        <button type="button" id="btn-botc-cover" data-ico="eye-off" class="btn-secondary">Cover</button>
+        <button type="button" id="btn-botc-cover" class="btn-secondary">🙈 Cover</button>
       </div>
 
       <div id="botc-ended-banner" class="botc-ended-banner" hidden></div>
@@ -604,40 +574,25 @@
       </div>
     </section>
 
-  </main>
+  </div>
 
+  <button id="btn-wheel-toggle" class="wheel-floating-btn">🎡 Wheel</button>
   <div id="wheel-panel" class="wheel-panel hidden">
     <div class="wheel-panel-header">
       <h2>Punishment Wheel</h2>
-      <button id="btn-wheel-close" class="wheel-close-btn" data-ico="x" aria-label="Close"></button>
+      <button id="btn-wheel-close" class="wheel-close-btn">×</button>
     </div>
     <div class="wheel-pointer"></div>
     <canvas id="wheel-canvas" width="280" height="280"></canvas>
-    <button id="btn-wheel-spin" data-ico="loader-pinwheel" class="btn-primary">Spin</button>
-    <div id="wheel-result" role="status"></div>
+    <button id="btn-wheel-spin" class="btn-primary">Spin</button>
+    <div id="wheel-result"></div>
     <div class="wheel-add-row">
-      <label for="wheel-add-input" class="visually-hidden">Add a punishment...</label>
       <input id="wheel-add-input" type="text" placeholder="Add a punishment..." />
       <button id="btn-wheel-add" class="btn-primary">Add</button>
     </div>
-    <p id="wheel-add-error" class="error" role="alert"></p>
+    <p id="wheel-add-error" class="error"></p>
     <ul id="wheel-item-list" data-no-i18n></ul>
   </div>
-
-  <dialog id="rules-sheet" class="sheet" aria-labelledby="rules-title">
-    <h2 id="rules-title" data-no-i18n></h2>
-    <ol data-no-i18n></ol>
-    <button type="button" class="btn-primary" data-close>Got it</button>
-  </dialog>
-
-  <dialog id="quit-sheet" class="sheet" aria-labelledby="quit-title">
-    <h2 id="quit-title">Quit this game?</h2>
-    <p>Everyone goes back to the lobby and stays in the room. This game's scores are lost.</p>
-    <div class="sheet-actions">
-      <button type="button" id="btn-quit-confirm" class="btn-primary">Quit game</button>
-      <button type="button" class="btn-secondary" data-close>Keep playing</button>
-    </div>
-  </dialog>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/shared/session.js"></script>
@@ -647,8 +602,6 @@
   <script src="/shared/i18n/zh-host.js"></script>
   <script src="/shared/i18n/zh-player.js"></script>
   <script src="/shared/i18n/zh-botc.js"></script>
-  <script src="/shared/cast.js"></script>
-  <script src="/shared/party-ui.js"></script>
   <script src="/host/host.js"></script>
   <script type="module" src="/host/botc/main.js"></script>
 </body>

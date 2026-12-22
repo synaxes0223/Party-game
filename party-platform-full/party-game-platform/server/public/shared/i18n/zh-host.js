@@ -4,16 +4,16 @@
 // Shared terms (game names, roles, Round, Start Game…) live in zh-common.js.
 i18n.add({
   // ---- page / lobby ----
-  "A game of {game} is still open from before this page reloaded. Its screen can't be restored here.":
-    "页面刷新前的「{game}」还没有结束，这里无法恢复它的画面。",
-  "End that game and go back to the lobby": "结束那局游戏，回到大厅",
+  "⚠️ A game of {game} is still open from before this page reloaded. Its screen can't be restored here.":
+    "⚠️ 页面刷新前的「{game}」还没有结束，这里无法恢复它的画面。",
+  "End that game and bring everyone back to the lobby": "结束那局游戏，让大家回到大厅",
   "Party Game Platform — Host": "派对游戏平台 — 主持人",
-  "Right, who's playing?": "来来来，谁要玩？",
-  "Open a room, put this on the big screen, and let people scan their way in.": "开个房间，把画面放上大屏幕，大家扫码就能进来。",
+  "🎉 Party Game Platform": "🎉 派对游戏平台",
+  "Host a room for your party": "开个房间，派对开玩！",
   "Create Room": "创建房间",
   "Room Code": "房间号",
-  "Nobody yet. Wave that QR code around.": "还没有人，快叫大家来扫码！",
-  "What are we playing?": "玩哪个？",
+  "Waiting for players to join…": "等玩家加入中…",
+  "Choose a game": "选个游戏",
   "Continue to Round 1": "进入第 1 回合",
   "Continue to Setup": "进入设置",
   "If that does not work, try: {urls}": "连不上的话，试试：{urls}",
@@ -43,7 +43,7 @@ i18n.add({
   "Upload failed — check your connection.": "上传失败，请检查网络连接。",
   "Uploaded {file}.": "已上传 {file}。",
   "No files uploaded yet.": "还没有上传文件。",
-  "Random songs from music folder": "从音乐文件夹随机抽歌",
+  "🎲 Random songs from music folder": "🎲 从音乐文件夹随机抽歌",
   "Drop MP3s into the server's music folder. Songs already played are skipped.": "把 MP3 放进服务器的 music 文件夹，已经玩过的歌会跳过。",
   "Reset played songs": "清空已玩记录",
   Played: "已玩过",
@@ -55,10 +55,10 @@ i18n.add({
   "Loading audio on {count} devices…": "{count} 台设备正在加载音频…",
   "{ready} / {total} devices ready": "{ready} / {total} 台设备已就绪",
   "Everyone's ready — hit Play when you are.": "大家都准备好了，随时按播放！",
-  "Play": "播放",
-  "Pause": "暂停",
-  "Resume": "继续",
-  "Restart": "重播",
+  "▶ Play": "▶ 播放",
+  "⏸ Pause": "⏸ 暂停",
+  "▶ Resume": "▶ 继续",
+  "⟲ Restart": "⟲ 重播",
   "{voted} / {total} players voted": "{voted} / {total} 位玩家已投票",
   "0 / 0 players voted": "0 / 0 位玩家已投票",
   "Round Results": "回合结果",
@@ -68,8 +68,8 @@ i18n.add({
   "{name} was voted out — they were NOT the {role}. {count} players remain.":
     "{name} 被投出局，但 TA 不是{role}！还剩 {count} 位玩家。",
   "No one was eliminated this round. {count} players remain.": "这回合没人出局。还剩 {count} 位玩家。",
-  "Busted! The crew caught the {role}.": "露馅了！大家抓到{role}了！",
-  "Fooled you all! The {role} got away.": "全都被骗了！{role}成功逃脱！",
+  "🕵️ The crew caught the {role}!": "🕵️ 大家抓到{role}了！",
+  "{emoji} The {role} got away with it!": "{emoji} {role}成功逃脱了！",
   "{result} It was {name}.": "{result} 卧底就是 {name}。",
   eliminated: "出局",
   survived: "存活",
@@ -89,7 +89,7 @@ i18n.add({
   "End Game": "结束游戏",
   "Caught!": "抓到了！",
   "{count} caught": "被抓 {count} 次",
-  "{name} wins with the fewest catches!": "{name} 被抓最少次，赢了！",
+  "🏆 {name} wins with the fewest catches!": "🏆 {name} 被抓最少次，赢了！",
   "No players left to rank.": "没有玩家可以排名。",
 
   // ---- Word Wolf ----
@@ -105,12 +105,12 @@ i18n.add({
   "Reveal Words": "公布词语",
   "Round {n} — Word Wolf": "第 {n} 回合 — 谁是卧底",
   "{count} players in this round. Ready when you are.": "这回合有 {count} 位玩家。准备好就开始吧。",
-  "The words are out. Talk it over, then vote on your phones.": "词语发出去了。聊一聊，再用手机投票。",
+  "Words revealed — players are discussing and voting.": "词语已公布，玩家正在讨论和投票。",
 
   // ---- Avalon ----
   "Set up Avalon": "设置阿瓦隆",
   "players joined — Avalon needs 5-10.": "位玩家已加入 — 阿瓦隆需要 5-10 人。",
-  "Everyone is reading their secret role and acting natural.": "大家正在看自己的秘密身份，还要假装若无其事。",
+  "Players are viewing their secret roles.": "玩家正在查看自己的秘密身份。",
   "Begin Quests": "开始任务",
   "Waiting…": "等待中…",
   "Next Quest": "下一个任务",
@@ -123,20 +123,20 @@ i18n.add({
   "The Assassin is deciding Merlin's fate…": "刺客正在决定梅林的命运…",
   "no quests completed yet": "还没有完成任何任务",
   "Quests so far: {track}": "任务进度：{track}",
-  "approve": "赞成",
-  "reject": "反对",
+  "✅ approve": "✅ 赞成",
+  "❌ reject": "❌ 反对",
   "Team approved!": "队伍通过！",
   "Team rejected — next leader is up.": "队伍被否决，换下一位队长。",
-  "Quest succeeded!": "任务成功！✓",
-  "Quest failed!": "任务失败！✗",
-  "Game interrupted — a player disconnected.": "游戏中断 — 有玩家断线了。",
-  "Good wins! The quests were completed.": "正义方胜利！任务全部完成。",
-  "Evil wins!": "邪恶方胜利！",
+  "Quest succeeded! ✓": "任务成功！✓",
+  "Quest failed! ✗": "任务失败！✗",
+  "⚠️ Game interrupted — a player disconnected.": "⚠️ 游戏中断 — 有玩家断线了。",
+  "🛡️ Good wins! The quests were completed.": "🛡️ 正义方胜利！任务全部完成。",
+  "🗡️ Evil wins!": "🗡️ 邪恶方胜利！",
 
   // ---- prompt pickers (Who Wrote That / X People / Pass the Bomb) ----
   "Spice level": "刺激程度",
-  "Chill": "轻松",
-  "Spicy": "刺激",
+  "😇 Chill": "😇 轻松",
+  "🌶️ Spicy": "🌶️ 刺激",
   Draw: "抽题",
   "AI Generate": "AI 生成",
   Topic: "主题",
@@ -177,8 +177,8 @@ i18n.add({
   "Written by {name}. Correctly guessed by: {guessers}. Fooled {fooled} — +{bonus} bonus.":
     "作者是 {name}。猜对的人：{guessers}。骗倒了 {fooled} 人 — 加 {bonus} 分。",
   "Final Scores": "最终得分",
-  "It's a tie: {names}!": "平手：{names}！",
-  "{names} wins!": "{names} 赢了！",
+  "🏆 It's a tie: {names}!": "🏆 平手：{names}！",
+  "🏆 {names} wins!": "🏆 {names} 赢了！",
 
   // ---- X People In This Room ----
   "Round {n} — X People In This Room": "第 {n} 回合 — 这房间里有几个人",
@@ -189,12 +189,12 @@ i18n.add({
 
   // ---- Pass the Bomb ----
   "Round {n} — Pass The Bomb": "第 {n} 回合 — 传炸弹",
-  "{name} was holding the bomb. A moment of silence, please.": "炸弹在 {name} 手上爆了，默哀三秒。",
-  "BOOM!": "爆炸啦！",
+  "{name} was holding the bomb!": "炸弹在 {name} 手上爆了！",
+  "💥 BOOM!": "💥 爆炸啦！",
   "Boom Tally": "爆炸次数",
   "Final Booms": "最终爆炸次数",
-  "Tied fewest booms: {names}!": "并列最少爆炸：{names}！",
-  "{names} had the fewest booms!": "{names} 爆得最少！",
+  "🏆 Tied fewest booms: {names}!": "🏆 并列最少爆炸：{names}！",
+  "🏆 {names} had the fewest booms!": "🏆 {names} 爆得最少！",
 
   // ---- Secret Mission Bingo ----
   "Secret Mission Bingo — Setup": "秘密任务 — 设置",
@@ -209,10 +209,10 @@ i18n.add({
   open: "进行中",
   claimed: "已完成",
   busted: "被识破",
-  "{accuser} correctly busted {target}!": "{accuser} 成功识破了 {target}！",
-  "{accuser} accused {target} and missed.": "{accuser} 指认 {target}，可惜猜错了。",
-  "Tied: {names}!": "平手：{names}！",
-  "{names} wins the night!": "{names} 是今晚的赢家！",
+  "🎯 {accuser} correctly busted {target}!": "🎯 {accuser} 成功识破了 {target}！",
+  "❌ {accuser} accused {target} and missed.": "❌ {accuser} 指认 {target}，可惜猜错了。",
+  "🏆 Tied: {names}!": "🏆 平手：{names}！",
+  "🏆 {names} wins the night!": "🏆 {names} 是今晚的赢家！",
 
   // ---- Blood on the Clocktower (static setup / grimoire markup) ----
   "Set up Blood on the Clocktower": "设置血染钟楼",
@@ -221,7 +221,7 @@ i18n.add({
   "Deal Randomly": "随机发角色",
   "Or assign manually": "或者手动分配",
   "Deal These Characters": "按这些角色发牌",
-  "Cover": "遮住",
+  "🙈 Cover": "🙈 遮住",
   "Verbal (don't push to phone)": "口头告知（不推送到手机）",
   "Begin Night": "开始夜晚",
   nominates: "提名",
@@ -243,32 +243,32 @@ i18n.add({
   "Reveal Grimoire": "显示魔典",
 
   // ---- Punishment Wheel ----
-  "Wheel": "转盘",
+  "🎡 Wheel": "🎡 转盘",
   Spin: "转！",
   "Add a punishment...": "添加一个惩罚…",
   // ---- Christmas song library tab ----
-  "Christmas songs": "圣诞曲库",
+  "🎄 Christmas songs": "🎄 圣诞曲库",
   "Pick a category to start the round. Everyone gets one random song from it; the imposter gets a different one. Song names stay hidden.":
     "选一个分类就会开始这一回合。大家会听到分类里随机的一首歌，卧底听另一首。歌名会隐藏。",
   "No categories with 2+ songs yet. Add them on the admin page (Find the Imposter tab → Song library).":
     "还没有至少 2 首歌的分类。请在管理页面添加（找卧底分页 → 曲库）。",
   "{count} songs · {used} played here": "{count} 首 · 这里放过 {used} 首",
   "Category:": "分类：",
-  "Show songs": "显示歌曲",
-  "Hide songs": "隐藏歌曲",
+  "👁 Show songs": "👁 显示歌曲",
+  "🙈 Hide songs": "🙈 隐藏歌曲",
   Everyone: "大家",
   Imposter: "卧底",
   "This category needs at least 2 songs.": "这个分类至少需要 2 首歌。",
   "No songs in the library yet. Add them on the admin page (Find the Imposter tab → Song library).":
     "曲库还没有歌。请在管理页面添加（听歌找卧底分页 → 曲库）。",
-  "Refresh list": "刷新列表",
+  "🔄 Refresh list": "🔄 刷新列表",
   "Already played in this room": "这个房间已经放过",
   "Song pair not found.": "找不到这组歌。",
 });
 
 // Lobby: offline players
 i18n.add({
-  "offline": "离线",
+  "💤 offline": "💤 离线",
   Uncategorized: "未分类",
   "Remove {name}": "移除 {name}",
   "Remove {name} from the room?": "要把 {name} 移出房间吗？",

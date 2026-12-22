@@ -36,12 +36,7 @@ function buildJoinInfo(addresses, port) {
 
 function buildQrSvg(url) {
   if (!url) return null;
-  // The library draws at a fixed size with no viewBox, so any smaller box
-  // would crop the code instead of shrinking it.
-  return new QRCode({ content: url, width: 240, height: 240, padding: 1, ecl: "M" }).svg().replace(
-    /<svg([^>]*?) width="(\d+)" height="(\d+)"/,
-    '<svg$1 width="$2" height="$3" viewBox="0 0 $2 $3"'
-  );
+  return new QRCode({ content: url, width: 240, height: 240, padding: 1, ecl: "M" }).svg();
 }
 
 module.exports = { getLanAddresses, buildJoinInfo, buildQrSvg };

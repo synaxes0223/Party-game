@@ -4,26 +4,21 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Christmas Mini Games</title>
-<meta name="theme-color" content="#cf2238" />
-<link rel="stylesheet" href="/shared/icons.css" />
-<link rel="stylesheet" href="/shared/party.css" />
 <link rel="stylesheet" href="/christmas/christmas.css" />
 </head>
-<body class="xmas-page">
+<body>
   <div id="snow" aria-hidden="true"></div>
 
   <main id="app">
     <header class="xmas-header">
-      <div class="xmas-cast roaming" data-mascot="santa" aria-hidden="true"></div>
-      <div class="xmas-label">
-        <h1>Christmas Mini Games</h1>
-        <p class="subtitle">Games, points and one very suspicious imposter.</p>
-        <p id="xmas-countdown" class="xmas-countdown"></p>
-      </div>
+      <p class="xmas-kicker">🎄 Merry Christmas 🎄</p>
+      <h1>Christmas Mini Games</h1>
+      <p class="subtitle">Festive little games for your Christmas party. Pick one to play!</p>
+      <p id="xmas-countdown" class="xmas-countdown" aria-live="polite"></p>
     </header>
 
     <section id="xmas-join" class="xmas-panel" hidden>
-      <h2>Put your name on the tag</h2>
+      <h2>🎅 Join the fun</h2>
       <p class="hint">Enter your name to take part. If the host already added you, type the same name. Your points from every game add up here.</p>
       <form id="xmas-join-form" class="xmas-join-form">
         <label for="xmas-name" class="visually-hidden">Your name</label>
@@ -34,8 +29,8 @@
     </section>
 
     <section id="xmas-me" class="xmas-panel xmas-me" hidden>
-      <p class="xmas-greeting"><span>Hi,</span> <strong id="xmas-me-name" data-no-i18n></strong></p>
-      <p id="xmas-me-secret" class="xmas-secret" hidden>Your points are wrapped up. No peeking until the host opens them!</p>
+      <p class="xmas-greeting">👋 <span>Hi,</span> <strong id="xmas-me-name" data-no-i18n></strong></p>
+      <p id="xmas-me-secret" class="xmas-secret" hidden>🤫 Points and ranks are a secret for now — the host will reveal them later!</p>
       <div id="xmas-me-stats" class="xmas-me-stats">
         <div><span class="xmas-stat-label">Total points</span><span id="xmas-me-score" class="xmas-stat-value">0</span></div>
         <div><span class="xmas-stat-label">My rank</span><span id="xmas-me-rank" class="xmas-stat-value">–</span></div>
@@ -44,27 +39,26 @@
     </section>
 
     <section id="xmas-vote" class="xmas-panel xmas-vote" hidden aria-live="polite">
-      <h2 id="xmas-vote-title" data-no-i18n></h2>
       <p class="xmas-vote-kicker" id="xmas-vote-kicker"></p>
+      <h2 id="xmas-vote-title" data-no-i18n></h2>
       <p id="xmas-vote-hint" class="hint"></p>
       <div id="xmas-vote-body"></div>
       <p id="xmas-vote-error" class="xmas-error" role="alert"></p>
     </section>
 
-    <section id="xmas-games-panel" class="xmas-panel">
-      <h2>Tonight's games</h2>
+    <section class="xmas-panel">
+      <h2>🎁 Games</h2>
       <div id="xmas-game-list" class="xmas-games"></div>
     </section>
 
-    <section id="xmas-board-panel" class="xmas-panel">
-      <h2>Leaderboard</h2>
-      <p id="xmas-board-reveal" class="xmas-board-reveal" hidden>Unwrapped! Here are the rankings.</p>
+    <section class="xmas-panel">
+      <h2>🏆 Leaderboard</h2>
+      <p id="xmas-board-reveal" class="xmas-board-reveal" hidden>🎉 The rankings are out!</p>
       <div id="xmas-board-secret" class="xmas-board-secret" hidden>
-        <svg class="xmas-bow" viewBox="0 0 170 80" aria-hidden="true"><path d="M85 44C60 6 14-6 8 22s34 40 77 26zM85 44c25-38 71-50 77-22s-34 40-77 26z" fill="#ffc72e"/><path d="M85 46C66 26 34 14 30 26s24 24 55 20zM85 46c19-20 51-32 55-20s-24 24-55 20z" fill="#e59f00"/><path d="M78 46L46 80h22l22-32zM92 46l32 34h-22L80 48z" fill="#ffc72e"/><circle cx="85" cy="44" r="14" fill="#ffd968"/></svg>
-        <p>Do not open until the host says so.</p>
+        <span class="lock" aria-hidden="true">🔒</span>
+        <p>Top secret until the host reveals it…</p>
       </div>
       <ol id="xmas-leaderboard" class="xmas-leaderboard" data-no-i18n></ol>
-      <div id="xmas-tear" class="xmas-tear" aria-hidden="true" hidden><i></i><i></i></div>
       <p id="xmas-leaderboard-empty" class="hint">No one has joined yet.</p>
     </section>
 
@@ -78,7 +72,6 @@
   <script src="/shared/i18n.js"></script>
   <script src="/shared/i18n/zh-common.js"></script>
   <script src="/shared/i18n/zh-christmas.js"></script>
-  <script src="/shared/cast.js"></script>
   <script src="/christmas/christmas.js"></script>
 </body>
 </html>
