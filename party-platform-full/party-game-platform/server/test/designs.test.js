@@ -82,3 +82,16 @@ test("a cached file from one design is never reused for the other", async () => 
 test("silly mode does not expose files outside the page folders", async () => {
   assert.notEqual((await get("/..%2findex.js", SILLY)).status, 200);
 });
+
+for (const dir of [classicDir, sillyDir]) {
+  for (const [page, panelId] of PAGES) {
+    test(`${path.basename(dir)}/${page} has the design switch on its first panel only`, () => {
+      const html = read(dir, `${page}/index.html`);
+      assert.equal(html.split("data-design-switch").length - 1, 1);
+      const panel = html.slice(html.indexOf(`id="${panelId}"`)).split("</section>")[0];
+      assert.match(panel, /data-design-switch/);
+      const i18nAt = html.indexOf('src="/shared/i18n.js"');
+      assert.ok(i18nAt > 0 && html.indexOf('src="/shared/design-switch.js"') > i18nAt);
+    });
+  }
+}

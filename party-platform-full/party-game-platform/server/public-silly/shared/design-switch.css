@@ -1,0 +1,14 @@
+/* The Classic / Silly switch, in silly colours. public/ has the classic one. */
+.design-switch {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  margin-top: 24px; font-weight: 600;
+}
+.design-switch button {
+  min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
+  background: var(--panel); color: var(--text); font: 600 1rem/1 var(--body); cursor: pointer;
+  transition: transform 0.3s var(--squish);
+}
+.xmas-panel .design-switch button { background: var(--soft); }
+.design-switch button:active { transform: scale(1.06, 0.88); }
+.design-switch button[aria-pressed="true"],
+.xmas-panel .design-switch button[aria-pressed="true"] { background: var(--btn); color: var(--on-btn); cursor: default; }

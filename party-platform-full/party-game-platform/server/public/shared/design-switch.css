@@ -1,0 +1,12 @@
+/* The Classic / Silly switch, in classic colours. public-silly/ has its own. */
+.design-switch {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  margin-top: 24px; color: var(--text-dim); font-size: 0.95rem;
+}
+.design-switch button {
+  min-height: 44px; padding: 0 16px; border: 1px solid var(--text-dim); border-radius: 999px;
+  background: transparent; color: var(--text); font: inherit; cursor: pointer;
+}
+.design-switch button[aria-pressed="true"] {
+  border-color: var(--text); background: var(--text); color: var(--bg); font-weight: 600; cursor: default;
+}

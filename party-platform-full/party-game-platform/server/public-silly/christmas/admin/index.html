@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/shared/party.css" />
 <link rel="stylesheet" href="/christmas/christmas.css" />
 <link rel="stylesheet" href="/christmas/admin/admin.css" />
+<link rel="stylesheet" href="/shared/design-switch.css" />
 </head>
 <body class="xmas-page admin-page">
   <main id="app" class="admin-app">
@@ -27,6 +28,7 @@
         <button type="submit" class="xmas-btn">Log in</button>
       </form>
       <p id="admin-login-error" class="xmas-error" role="alert"></p>
+      <div class="design-switch" data-design-switch></div>
     </section>
 
     <div id="admin-main" hidden>
@@ -293,6 +295,7 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/shared/i18n.js"></script>
+  <script src="/shared/design-switch.js"></script>
   <script src="/shared/i18n/zh-common.js"></script>
   <script src="/shared/i18n/zh-christmas.js"></script>
   <script src="/shared/cast.js"></script>

@@ -6,6 +6,7 @@
 <title>Join Party Game</title>
 <link rel="stylesheet" href="/player/style.css" />
 <link rel="stylesheet" href="/player/botc/botc.css" />
+<link rel="stylesheet" href="/shared/design-switch.css" />
 </head>
 <body>
   <div id="app">
@@ -21,6 +22,7 @@
       <input id="input-nickname" class="input-field" placeholder="Your name" maxlength="20" />
       <button id="btn-join" class="btn-primary">Join Room</button>
       <p id="join-error" class="error"></p>
+      <div class="design-switch" data-design-switch></div>
     </section>
 
     <section id="screen-waiting" class="screen">
@@ -313,6 +315,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="/shared/session.js"></script>
   <script src="/shared/i18n.js"></script>
+  <script src="/shared/design-switch.js"></script>
   <script src="/shared/i18n/zh-common.js"></script>
   <script src="/shared/i18n/zh-server.js"></script>
   <script src="/shared/i18n/zh-host.js"></script>

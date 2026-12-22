@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/shared/party.css" />
 <link rel="stylesheet" href="/host/style.css" />
 <link rel="stylesheet" href="/host/botc/botc.css" />
+<link rel="stylesheet" href="/shared/design-switch.css" />
 </head>
 <body>
   <header class="topbar">
@@ -24,6 +25,7 @@
       <h1>Right, who's playing?</h1>
       <p class="subtitle">Open a room, put this on the big screen, and let people scan their way in.</p>
       <button id="btn-create-room" class="btn-primary">Create Room</button>
+      <div class="design-switch" data-design-switch></div>
     </section>
 
     <section id="screen-lobby" class="screen">
@@ -642,6 +644,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="/shared/session.js"></script>
   <script src="/shared/i18n.js"></script>
+  <script src="/shared/design-switch.js"></script>
   <script src="/shared/i18n/zh-common.js"></script>
   <script src="/shared/i18n/zh-server.js"></script>
   <script src="/shared/i18n/zh-host.js"></script>
