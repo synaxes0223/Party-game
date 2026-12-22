@@ -25,7 +25,7 @@ if (XMAS) {
   tabBtn.type = "button";
   tabBtn.className = "tab-btn";
   tabBtn.dataset.tab = "xmas";
-  tabBtn.textContent = "🎄 Christmas songs";
+  tabBtn.textContent = "Christmas songs";
   tabs.prepend(tabBtn);
   const panel = document.createElement("div");
   panel.id = "tab-xmas";
@@ -34,7 +34,7 @@ if (XMAS) {
     <p class="hint">Pick a category to start the round. Everyone gets one random song from it; the imposter gets a different one. Song names stay hidden.</p>
     <div id="xmas-song-list" class="pair-list"></div>
     <p id="xmas-song-empty" class="hint" hidden>No categories with 2+ songs yet. Add them on the admin page (Find the Imposter tab → Song library).</p>
-    <button type="button" id="btn-xmas-songs-refresh" class="btn-secondary">🔄 Refresh list</button>`;
+    <button type="button" id="btn-xmas-songs-refresh" class="btn-secondary">Refresh list</button>`;
   document.getElementById("tab-builtin").before(panel);
   panel.querySelector("#btn-xmas-songs-refresh").addEventListener("click", () => {
     socket.emit("host:get-christmas-songs", { code: roomCode });
@@ -104,7 +104,7 @@ function renderXmasNowPlaying() {
   toggle.type = "button";
   toggle.className = "btn-secondary";
   toggle.setAttribute("aria-pressed", String(xmasRevealed));
-  toggle.textContent = xmasRevealed ? t("🙈 Hide songs") : t("👁 Show songs");
+  toggle.textContent = xmasRevealed ? t("Hide songs") : t("Show songs");
   toggle.addEventListener("click", () => {
     xmasRevealed = !xmasRevealed;
     renderXmasNowPlaying();
@@ -112,15 +112,16 @@ function renderXmasNowPlaying() {
   box.appendChild(toggle);
   if (xmasRevealed) {
     for (const [icon, label, song] of [
-      ["🎶", t("Everyone"), xmasNowPlaying.normalName],
-      ["😈", t("Imposter"), xmasNowPlaying.imposterName],
+      ["headphones", t("Everyone"), xmasNowPlaying.normalName],
+      ["triangle-alert", t("Imposter"), xmasNowPlaying.imposterName],
     ]) {
       const line = document.createElement("p");
       line.className = "xmas-song-line";
       const nameEl = document.createElement("span");
       nameEl.textContent = song;
       nameEl.setAttribute("data-no-i18n", "");
-      line.append(`${icon} ${label}: `, nameEl);
+      line.dataset.ico = icon;
+      line.append(`${label}: `, nameEl);
       box.appendChild(line);
     }
   }
@@ -204,7 +205,8 @@ function roleLabel() {
 
 function showScreen(name) {
   document.querySelectorAll(".error").forEach((el) => (el.textContent = ""));
-  Object.values(screens).forEach((s) => s.classList.remove("active"));
+  // Includes the Clocktower screens, which are not in the list above.
+  document.querySelectorAll(".screen.active").forEach((s) => s.classList.remove("active"));
   screens[name].classList.add("active");
 }
 
@@ -329,7 +331,7 @@ function showRunningGameNotice(gameId) {
   if (!gameId) return;
   const game = gamesById[gameId];
   document.getElementById("lobby-game-running-text").textContent = t(
-    "⚠️ A game of {game} is still open from before this page reloaded. Its screen can't be restored here.",
+    "A game of {game} is still open from before this page reloaded. Its screen can't be restored here.",
     { game: game ? tr(game.name) : gameId }
   );
 }
@@ -365,7 +367,7 @@ function renderPlayers(players) {
       li.classList.add("offline");
       const tag = document.createElement("span");
       tag.className = "offline-tag";
-      tag.textContent = t("💤 offline");
+      tag.textContent = t("offline");
       li.appendChild(tag);
       const remove = document.createElement("button");
       remove.type = "button";
@@ -398,25 +400,34 @@ function renderGameList(games) {
   const container = document.getElementById("game-list");
   container.innerHTML = "";
   games.forEach((g) => {
-    const card = document.createElement("div");
-    card.className = "game-card" + (g.id === selectedGameId ? " selected" : "");
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "game-card game-tile" + (g.id === selectedGameId ? " selected" : "");
     card.dataset.gameId = g.id;
+    card.setAttribute("aria-pressed", String(g.id === selectedGameId));
     card.innerHTML = `
-      <div class="name">${tr(g.name)}</div>
-      <div class="desc">${tr(g.description)}</div>
-      <div class="players-req">${t("{min}-{max} players", { min: g.minPlayers, max: g.maxPlayers })}</div>
+      <span class="name">${tr(g.name)}</span>
+      <span class="players-req">${t("{min}-{max} players", { min: g.minPlayers, max: g.maxPlayers })}</span>
+      <span class="tile-cast" aria-hidden="true">${Cast.gameMascot(g.id)}</span>
     `;
     card.addEventListener("click", () => {
       // Picking another game ends the open one on the server.
       if (runningGameId && g.id !== runningGameId) showRunningGameNotice(null);
       selectedGameId = g.id;
-      document.querySelectorAll(".game-card").forEach((c) => c.classList.remove("selected"));
-      card.classList.add("selected");
+      markSelectedGame();
       socket.emit("host:select-game", { code: roomCode, gameId: g.id });
       setStartButtonLabel();
       updateStartButton();
     });
     container.appendChild(card);
+  });
+}
+
+function markSelectedGame() {
+  document.querySelectorAll(".game-tile").forEach((c) => {
+    const on = c.dataset.gameId === selectedGameId;
+    c.classList.toggle("selected", on);
+    c.setAttribute("aria-pressed", String(on));
   });
 }
 
@@ -438,6 +449,9 @@ function updateStartButton() {
   const hint = document.getElementById("start-btn-hint");
   const playerCount = document.querySelectorAll("#player-list li").length;
   const selectedGame = gamesById[selectedGameId];
+  const detail = document.getElementById("game-detail");
+  detail.hidden = !selectedGame;
+  detail.textContent = selectedGame ? tr(selectedGame.description) : "";
   const enabled = !!(selectedGame && playerCount >= selectedGame.minPlayers && playerCount <= selectedGame.maxPlayers);
   btn.disabled = !enabled;
   if (!enabled && selectedGame) {
@@ -447,11 +461,31 @@ function updateStartButton() {
       count: playerCount,
     });
   } else {
-    hint.textContent = "";
+    hint.textContent = enabled ? "" : t("Pick a game to get going.");
   }
 }
 
+// ---- top bar: room code for latecomers, and a way out of any game ----
+function updateTopbar() {
+  const active = document.querySelector(".screen.active");
+  const inGame = Boolean(roomCode && active && !["screen-start", "screen-lobby"].includes(active.id));
+  document.getElementById("topbar-room").hidden = !inGame;
+  document.getElementById("topbar-code").textContent = roomCode || "";
+  document.getElementById("btn-quit-game").hidden = !inGame;
+  document.getElementById("btn-wheel-toggle").hidden = !roomCode;
+}
+new MutationObserver(updateTopbar).observe(document.getElementById("app"), { subtree: true, attributes: true, attributeFilter: ["class"] });
+updateTopbar();
+
+document.getElementById("btn-quit-game").addEventListener("click", () => document.getElementById("quit-sheet").showModal());
+document.getElementById("btn-quit-confirm").addEventListener("click", () => {
+  document.getElementById("quit-sheet").close();
+  selectedGameId = null;
+  socket.emit("host:reset-room", { code: roomCode });
+});
+
 document.getElementById("btn-start-game").addEventListener("click", () => {
+  Cast.setGame(selectedGameId);
   document.getElementById("lobby-error").textContent = "";
   if (selectedGameId === "slip-up") {
     enterSlipUpSetup();
@@ -524,7 +558,8 @@ function renderPairList(pairs) {
   const container = document.getElementById("pair-list");
   container.innerHTML = "";
   pairs.forEach((pair) => {
-    const card = document.createElement("div");
+    const card = document.createElement("button");
+    card.type = "button";
     card.className = "game-card";
     card.innerHTML = `<div class="name">${tr(pair.label)}</div>`;
     card.addEventListener("click", () => {
@@ -567,7 +602,7 @@ document.getElementById("btn-select-custom-pair").addEventListener("click", () =
 
 document.getElementById("btn-reveal-words").addEventListener("click", () => {
   socket.emit("host:reveal-words", { code: roomCode });
-  document.getElementById("word-round-status").textContent = t("Words revealed — players are discussing and voting.");
+  document.getElementById("word-round-status").textContent = t("The words are out. Talk it over, then vote on your phones.");
   document.getElementById("btn-reveal-words").style.display = "none";
 });
 
@@ -829,6 +864,7 @@ socket.on("game:count-reveal", ({ round, yesCount, playerCount, results, scores 
   predictionList.innerHTML = "";
   results.forEach((r) => {
     const li = document.createElement("li");
+    li.dataset.name = r.nickname;
     li.innerHTML = `<span>${t("{name} guessed {n}", { name: r.nickname, n: r.prediction })}</span><span>+${r.points}</span>`;
     predictionList.appendChild(li);
   });
@@ -917,7 +953,8 @@ function renderPtbRing() {
   ptbRing.forEach((p) => {
     const el = document.createElement("div");
     el.className = "ptb-ring-member" + (p.id === ptbHolderId ? " holding" : "");
-    el.textContent = (p.id === ptbHolderId ? "🧨 " : "") + p.nickname;
+    el.textContent = p.nickname;
+    if (p.id === ptbHolderId) el.dataset.ico = "bomb";
     el.dataset.playerId = p.id;
     container.appendChild(el);
   });
@@ -945,13 +982,13 @@ function renderPtbTally(listEl, booms) {
     .sort((a, b) => a.count - b.count)
     .forEach((b) => {
       const li = document.createElement("li");
-      li.innerHTML = `<span>${b.nickname}</span><span>${b.count} 💥</span>`;
+      li.innerHTML = `<span>${b.nickname}</span><span>${b.count} ${t("booms")}</span>`;
       listEl.appendChild(li);
     });
 }
 
 socket.on("game:bomb-exploded", ({ holderNickname, booms }) => {
-  document.getElementById("ptb-boom-text").textContent = t("{name} was holding the bomb!", { name: holderNickname });
+  document.getElementById("ptb-boom-text").textContent = t("{name} was holding the bomb. A moment of silence, please.", { name: holderNickname });
   renderPtbTally(document.getElementById("ptb-boom-tally"), booms);
   showScreen("ptbBoom");
 });
@@ -1020,11 +1057,10 @@ document.getElementById("btn-sm-back-to-lobby").addEventListener("click", () => 
 
 function renderSmBoard(listEl, missions) {
   listEl.innerHTML = "";
-  const icons = { open: "⬜", claimed: "✅", busted: "💥" };
   missions.forEach((m) => {
     const row = document.createElement("div");
     row.className = `sm-board-row status-${m.status}`;
-    row.innerHTML = `<span>${icons[m.status] || "⬜"} ${tr(m.text)}</span><span class="status">${t(m.status)}</span>`;
+    row.innerHTML = `<span>${tr(m.text)}</span><span class="status">${t(m.status)}</span>`;
     listEl.appendChild(row);
   });
 }
@@ -1039,8 +1075,8 @@ socket.on("game:mission-board", ({ missions, scores }) => {
 socket.on("game:accusation-result", ({ accuserNickname, targetNickname, hit }) => {
   if (selectedGameId !== "secret-missions") return;
   document.getElementById("sm-accusation-toast").textContent = hit
-    ? t("🎯 {accuser} correctly busted {target}!", { accuser: accuserNickname, target: targetNickname })
-    : t("❌ {accuser} accused {target} and missed.", { accuser: accuserNickname, target: targetNickname });
+    ? t("{accuser} correctly busted {target}!", { accuser: accuserNickname, target: targetNickname })
+    : t("{accuser} accused {target} and missed.", { accuser: accuserNickname, target: targetNickname });
 });
 
 document.getElementById("btn-sm-end-game").addEventListener("click", () => {
@@ -1164,8 +1200,8 @@ socket.on("game:results", (payload) => {
     const winnerNames = winners.map((w) => w.nickname).join(", ");
     document.getElementById("sm-winner-text").textContent =
       winners.length > 1
-        ? t("🏆 Tied: {names}!", { names: winnerNames })
-        : t("🏆 {names} wins the night!", { names: winnerNames });
+        ? t("Tied: {names}!", { names: winnerNames })
+        : t("{names} wins the night!", { names: winnerNames });
     const revealList = document.getElementById("sm-reveal-list");
     revealList.innerHTML = "";
     reveal.forEach((m) => {
@@ -1183,8 +1219,8 @@ socket.on("game:results", (payload) => {
     const winnerNames = winners.map((w) => w.nickname).join(", ");
     document.getElementById("ptb-winner-text").textContent =
       winners.length > 1
-        ? t("🏆 Tied fewest booms: {names}!", { names: winnerNames })
-        : t("🏆 {names} had the fewest booms!", { names: winnerNames });
+        ? t("Tied fewest booms: {names}!", { names: winnerNames })
+        : t("{names} had the fewest booms!", { names: winnerNames });
     renderPtbTally(document.getElementById("ptb-final-tally"), booms);
     showScreen("ptbResults");
     return;
@@ -1194,8 +1230,8 @@ socket.on("game:results", (payload) => {
     const winnerNames = winners.map((w) => w.nickname).join(", ");
     document.getElementById("xp-winner-text").textContent =
       winners.length > 1
-        ? t("🏆 It's a tie: {names}!", { names: winnerNames })
-        : t("🏆 {names} wins!", { names: winnerNames });
+        ? t("It's a tie: {names}!", { names: winnerNames })
+        : t("{names} wins!", { names: winnerNames });
     renderXpScoreboard(document.getElementById("xp-final-scoreboard"), scores);
     showScreen("xpResults");
     return;
@@ -1205,8 +1241,8 @@ socket.on("game:results", (payload) => {
     const winnerNames = winners.map((w) => w.nickname).join(", ");
     document.getElementById("wwt-winner-text").textContent =
       winners.length > 1
-        ? t("🏆 It's a tie: {names}!", { names: winnerNames })
-        : t("🏆 {names} wins!", { names: winnerNames });
+        ? t("It's a tie: {names}!", { names: winnerNames })
+        : t("{names} wins!", { names: winnerNames });
     renderWwtScoreboard(document.getElementById("wwt-final-scoreboard"), scores);
     showScreen("wwtResults");
     return;
@@ -1214,10 +1250,10 @@ socket.on("game:results", (payload) => {
 
   const { imposter, winner, results } = payload;
   const role = roleLabel();
-  const emoji = role === "wolf" ? "🐺" : "🎭";
+  const roleTag = `<em class="tag">${t(role === "wolf" ? "Wolf" : "Imposter")}</em>`;
   const winnerText = winner === "crew"
-    ? t("🕵️ The crew caught the {role}!", { role: t(role) })
-    : t("{emoji} The {role} got away with it!", { emoji, role: t(role) });
+    ? t("Busted! The crew caught the {role}.", { role: t(role) })
+    : t("Fooled you all! The {role} got away.", { role: t(role) });
   document.getElementById("imposter-reveal").textContent = imposter
     ? t("{result} It was {name}.", { result: winnerText, name: imposter.nickname })
     : winnerText;
@@ -1228,7 +1264,7 @@ socket.on("game:results", (payload) => {
     const li = document.createElement("li");
     if (r.wasImposter) li.classList.add("was-imposter");
     const status = r.eliminated ? t("eliminated") : t("survived");
-    li.innerHTML = `<span>${r.nickname}${r.wasImposter ? ` ${emoji}` : ""}</span><span>${status}</span>`;
+    li.innerHTML = `<span>${r.nickname}${r.wasImposter ? roleTag : ""}</span><span>${status}</span>`;
     list.appendChild(li);
   });
 
@@ -1264,7 +1300,7 @@ socket.on("room:reset", ({ room }) => {
     if (btn) btn.classList.add("active");
   });
   renderPlayers(room.players);
-  document.querySelectorAll(".game-card").forEach((c) => c.classList.remove("selected"));
+  markSelectedGame();
   showScreen("lobby");
 });
 
@@ -1351,7 +1387,7 @@ function renderUploadFileList(files) {
     if (f.played) row.classList.add("played");
 
     const name = document.createElement("span");
-    name.textContent = f.source === "folder" ? `📁 ${f.originalName}` : f.originalName;
+    name.textContent = f.source === "folder" ? `${f.originalName}` : f.originalName;
     row.appendChild(name);
 
     if (f.source === "folder") {
@@ -1500,7 +1536,7 @@ socket.on("game:avalon-team-vote-result", ({ approved, votes }) => {
   list.innerHTML = "";
   votes.forEach((v) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span>${v.nickname}</span><span>${v.approve ? t("✅ approve") : t("❌ reject")}</span>`;
+    li.innerHTML = `<span>${v.nickname}</span><span>${v.approve ? t("approve") : t("reject")}</span>`;
     list.appendChild(li);
   });
   document.getElementById("avalon-progress-status").textContent =
@@ -1509,7 +1545,7 @@ socket.on("game:avalon-team-vote-result", ({ approved, votes }) => {
 
 socket.on("game:avalon-quest-result", ({ outcome }) => {
   document.getElementById("avalon-progress-status").textContent =
-    outcome === "success" ? t("Quest succeeded! ✓") : t("Quest failed! ✗");
+    outcome === "success" ? t("Quest succeeded!") : t("Quest failed!");
 });
 
 document.getElementById("btn-avalon-play-again").addEventListener("click", () => {
@@ -1519,10 +1555,10 @@ document.getElementById("btn-avalon-play-again").addEventListener("click", () =>
 socket.on("game:avalon-results", ({ winner, roles }) => {
   const winnerText =
     winner === null
-      ? t("⚠️ Game interrupted — a player disconnected.")
+      ? t("Game interrupted — a player disconnected.")
       : winner === "good"
-        ? t("🛡️ Good wins! The quests were completed.")
-        : t("🗡️ Evil wins!");
+        ? t("Good wins! The quests were completed.")
+        : t("Evil wins!");
   document.getElementById("avalon-winner-text").textContent = winnerText;
 
   const list = document.getElementById("avalon-role-list");
@@ -1541,7 +1577,7 @@ function renderEntryChecklist() {
   slipUpEntryPool.forEach((entry) => {
     const row = document.createElement("label");
     row.className = "entry-row";
-    const icon = entry.type === "action" ? "🤸" : "🗣️";
+    const icon = `<i data-ico="${entry.type === "action" ? "person-standing" : "mic"}" aria-hidden="true"></i>`;
     row.innerHTML = `
       <input type="checkbox" checked data-id="${entry.id}" />
       <span>${icon} ${tr(entry.text)}</span>
@@ -1563,7 +1599,7 @@ function renderCustomEntryList() {
   list.innerHTML = "";
   slipUpCustomEntries.forEach((entry, index) => {
     const li = document.createElement("li");
-    const icon = entry.type === "action" ? "🤸" : "🗣️";
+    const icon = `<i data-ico="${entry.type === "action" ? "person-standing" : "mic"}" aria-hidden="true"></i>`;
     li.innerHTML = `<span>${icon} ${entry.text}</span>`;
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
@@ -1604,7 +1640,7 @@ socket.on("game:referee-view", ({ players }) => {
   players.forEach((p) => {
     const row = document.createElement("div");
     row.className = "referee-row";
-    const icon = p.entry.type === "action" ? "🤸" : "🗣️";
+    const icon = `<i data-ico="${p.entry.type === "action" ? "person-standing" : "mic"}" aria-hidden="true"></i>`;
     row.innerHTML = `
       <span>${p.nickname}</span>
       <span>${icon} ${tr(p.entry.text)}</span>
@@ -1639,7 +1675,7 @@ document.getElementById("btn-slipup-end").addEventListener("click", () => {
 socket.on("game:final-results", ({ results }) => {
   document.getElementById("imposter-reveal").textContent =
     results.length > 0
-      ? t("🏆 {name} wins with the fewest catches!", { name: results[0].nickname })
+      ? t("{name} wins with the fewest catches!", { name: results[0].nickname })
       : t("No players left to rank.");
   const list = document.getElementById("results-list");
   list.innerHTML = "";
@@ -1658,7 +1694,7 @@ let wheelSpinning = false;
 const wheelPanel = document.getElementById("wheel-panel");
 const wheelCanvas = document.getElementById("wheel-canvas");
 const wheelCtx = wheelCanvas.getContext("2d");
-const wheelColors = ["#ff5fa2", "#7c5cff", "#4ade80", "#facc15", "#38bdf8", "#f97316"];
+const wheelColors = ["#ff97cd", "#ffd21f", "#74b4ff", "#ff9d4d", "#5fdca6", "#b69dff"];
 
 document.getElementById("btn-wheel-toggle").addEventListener("click", () => {
   wheelPanel.classList.toggle("hidden");
@@ -1707,6 +1743,7 @@ function renderWheelList() {
     label.textContent = item.nickname ? `${item.text} (${item.nickname})` : wheelItemText(item);
     const removeBtn = document.createElement("button");
     removeBtn.textContent = "×";
+    removeBtn.setAttribute("aria-label", t("Remove {name}", { name: item.text }));
     removeBtn.dataset.removeId = item.id;
     li.appendChild(label);
     li.appendChild(removeBtn);
@@ -1747,8 +1784,8 @@ function drawWheel(rotation, items = wheelItems) {
     wheelCtx.save();
     wheelCtx.rotate(start + sliceAngle / 2);
     wheelCtx.textAlign = "right";
-    wheelCtx.fillStyle = "#16121f";
-    wheelCtx.font = "11px sans-serif";
+    wheelCtx.fillStyle = "#21153a";
+    wheelCtx.font = "600 12px Rubik, system-ui, sans-serif";
     const full = wheelItemText(item);
     const label = full.length > 18 ? full.slice(0, 17) + "…" : full;
     wheelCtx.fillText(label, radius - 6, 4);

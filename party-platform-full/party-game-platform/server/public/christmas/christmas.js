@@ -40,7 +40,7 @@ socket.on("xmas:state", (state) => {
     window.revealTimer = setTimeout(() => {
       justRevealed = false;
       render();
-    }, (state.players.length * 0.35 + 4) * 1000);
+    }, (state.players.length * 0.35 + 5) * 1000);
   }
   if (!visible) justRevealed = false;
   scoresVisible = visible;
@@ -117,6 +117,7 @@ function renderLeaderboard() {
   list.innerHTML = "";
   $("xmas-board-secret").hidden = scoresVisible;
   $("xmas-board-reveal").hidden = !justRevealed;
+  $("xmas-tear").hidden = !justRevealed;
   if (!scoresVisible) {
     $("xmas-leaderboard-empty").hidden = true;
     return;
@@ -128,7 +129,7 @@ function renderLeaderboard() {
     const li = renderBoardRow(p);
     if (justRevealed) {
       li.classList.add("revealing");
-      li.style.animationDelay = `${(board.length - 1 - i) * 0.35 + (p.rank === 1 ? 0.8 : 0)}s`;
+      li.style.animationDelay = `${1.1 + (board.length - 1 - i) * 0.35 + (p.rank === 1 ? 0.8 : 0)}s`;
     }
     list.appendChild(li);
   });
@@ -137,11 +138,10 @@ function renderLeaderboard() {
 function renderBoardRow(p) {
   const li = el("li");
   if (me && p.id === me.id) li.classList.add("is-me");
-  const medal = p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : p.rank === 3 ? "🥉" : String(p.rank);
   const name = el("span", "name", p.name);
   const detail = el("span", "detail", games.map((g) => p.scores[g.id] || 0).join(" · "));
   name.appendChild(detail);
-  li.append(el("span", "rank", medal), name, el("span", "score", String(p.total)));
+  li.append(el("span", `rank rank-${p.rank}`, String(p.rank)), name, el("span", "score", String(p.total)));
   return li;
 }
 
@@ -196,7 +196,7 @@ function renderSchedule(container) {
   const myGroup = current && current.groups.find((g) => g.members.some((m) => m.id === me.id));
   const room = myGroup && myGroup.room;
   if (room && room.status === "playing") {
-    const play = el("a", "xmas-btn xmas-play-btn", t("🎧 Join the game (room {code})", { code: room.code }));
+    const play = el("a", "xmas-btn xmas-play-btn", t("Join the game (room {code})", { code: room.code }));
     play.href = `/player/?name=${encodeURIComponent(me.name)}&code=${encodeURIComponent(room.code)}&from=christmas`;
     container.appendChild(play);
   } else if (myGroup && myGroup.result) {
@@ -233,9 +233,9 @@ function renderCountdown() {
   let xmas = new Date(now.getFullYear(), 11, 25);
   if (today > xmas) xmas = new Date(now.getFullYear() + 1, 11, 25);
   const days = Math.round((xmas - today) / 86400000);
-  if (days === 0) node.textContent = t("🎄 It's Christmas Day!");
-  else if (days === 1) node.textContent = t("⏳ 1 day to Christmas");
-  else node.textContent = t("⏳ {days} days to Christmas", { days });
+  if (days === 0) node.textContent = t("It's Christmas Day!");
+  else if (days === 1) node.textContent = t("1 day to Christmas");
+  else node.textContent = t("{days} days to Christmas", { days });
 }
 
 function startSnow() {
@@ -243,9 +243,9 @@ function startSnow() {
   const box = $("snow");
   const count = window.innerWidth < 600 ? 25 : 45;
   for (let i = 0; i < count; i++) {
-    const f = el("span", "flake", Math.random() < 0.7 ? "❄" : "•");
+    const f = el("span", "flake");
     f.style.left = Math.random() * 100 + "vw";
-    f.style.fontSize = 8 + Math.random() * 14 + "px";
+    f.style.width = f.style.height = 5 + Math.random() * 9 + "px";
     f.style.animationDuration = 8 + Math.random() * 10 + "s";
     f.style.animationDelay = -Math.random() * 18 + "s";
     f.style.setProperty("--drift", (Math.random() * 80 - 40).toFixed(0) + "px");
@@ -267,7 +267,7 @@ function renderVote() {
   hint.textContent = "";
 
   if (vote.status === "open") {
-    $("xmas-vote-kicker").textContent = t("🗳️ Vote now!");
+    $("xmas-vote-kicker").textContent = t("Vote now!");
     if (!me) {
       hint.textContent = t("Join above to vote.");
       return;
@@ -275,7 +275,7 @@ function renderVote() {
     const mine = myVote.voteId === vote.id ? myVote.candidateId : null;
     const chosen = mine && board.find((p) => p.id === mine);
     hint.textContent = chosen
-      ? t("✅ You voted for {name}. You can change it until voting ends.", { name: chosen.name })
+      ? t("You voted for {name}. You can change it until voting ends.", { name: chosen.name })
       : t("Tap one person. You can't vote for yourself.");
     const grid = el("div", "xmas-vote-grid");
     grid.setAttribute("data-no-i18n", "");
@@ -295,27 +295,26 @@ function renderVote() {
   }
 
   if (!vote.revealed) {
-    $("xmas-vote-kicker").textContent = t("🔒 Voting closed");
-    body.appendChild(el("p", "xmas-vote-wait", t("🥁 Look at the big screen for the results!")));
+    $("xmas-vote-kicker").textContent = t("Voting closed");
+    body.appendChild(el("p", "xmas-vote-wait", t("Look at the big screen for the results!")));
     return;
   }
 
-  $("xmas-vote-kicker").textContent = t("🏆 Results");
+  $("xmas-vote-kicker").textContent = t("Results");
   const results = vote.results || [];
   if (results.length === 0) {
     body.appendChild(el("p", "", t("Nobody voted this time.")));
     return;
   }
   if (me && results.some((r) => r.rank === 1 && r.id === me.id)) {
-    body.appendChild(el("p", "xmas-vote-me-won", t("🎉 Congratulations, that's you!")));
+    body.appendChild(el("p", "xmas-vote-me-won", t("That's you! Act surprised.")));
   }
   const list = el("ol", "xmas-vote-results");
   list.setAttribute("data-no-i18n", "");
   for (const r of results) {
     const li = el("li", r.rank === 1 ? "top" : "");
     if (me && r.id === me.id) li.classList.add("is-me");
-    const medal = r.rank === 1 ? "🥇" : r.rank === 2 ? "🥈" : r.rank === 3 ? "🥉" : `#${r.rank}`;
-    li.append(el("span", "rank", medal), el("span", "name", r.name), el("span", "score", t("{n} votes", { n: r.votes })));
+    li.append(el("span", `rank rank-${r.rank}`, String(r.rank)), el("span", "name", r.name), el("span", "score", t(r.votes === 1 ? "{n} vote" : "{n} votes", { n: r.votes })));
     list.appendChild(li);
   }
   body.appendChild(list);

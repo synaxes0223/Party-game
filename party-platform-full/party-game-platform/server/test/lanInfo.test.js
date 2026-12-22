@@ -52,3 +52,8 @@ test("buildQrSvg renders an SVG for the given URL", () => {
 test("buildQrSvg returns null when there is no URL to encode", () => {
   assert.equal(lanInfo.buildQrSvg(null), null);
 });
+
+test("buildQrSvg scales to its box instead of being cropped", () => {
+  const svg = lanInfo.buildQrSvg("http://192.168.0.10:3000/player/");
+  assert.match(svg, /<svg[^>]* width="240" height="240" viewBox="0 0 240 240"/);
+});

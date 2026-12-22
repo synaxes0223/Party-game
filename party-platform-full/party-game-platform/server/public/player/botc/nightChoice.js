@@ -41,6 +41,7 @@ function renderNightChoice({ choiceType, targets }) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "vote-btn";
+      btn.dataset.name = target.nickname;
       btn.textContent = target.nickname + (target.alive ? "" : " " + t("(dead)"));
       btn.addEventListener("click", () => {
         if (picked.has(target.seatId)) picked.delete(target.seatId);
@@ -61,6 +62,7 @@ function renderNightChoice({ choiceType, targets }) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "vote-btn";
+    btn.dataset.name = target.nickname;
     btn.textContent = target.nickname + (target.alive ? "" : " " + t("(dead)"));
     btn.addEventListener("click", () => {
       container.querySelectorAll("button").forEach((b) => (b.disabled = true));

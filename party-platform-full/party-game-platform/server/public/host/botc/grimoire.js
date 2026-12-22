@@ -156,7 +156,7 @@ function renderInfoLog() {
     entries.forEach((e) => {
       const row = document.createElement("div");
       row.className = "botc-infolog-row";
-      row.textContent = `${t("N{night}", { night: e.night })} ${e.truthful ? "✅" : "❌"} — ${tr(e.text)}`;
+      row.textContent = `${t("N{night}", { night: e.night })} ${e.truthful ? t("True") : t("False")} — ${tr(e.text)}`;
       group.appendChild(row);
     });
     body.appendChild(group);

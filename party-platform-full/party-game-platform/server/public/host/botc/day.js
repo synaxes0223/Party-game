@@ -204,7 +204,7 @@ function renderEndedBanner() {
     return;
   }
   banner.hidden = false;
-  const winnerLabel = state.ended.winner === "good" ? t("🛡️ Good wins!") : t("🗡️ Evil wins!");
+  const winnerLabel = state.ended.winner === "good" ? t("Good wins!") : t("Evil wins!");
   banner.textContent = `${winnerLabel} (${tr(state.ended.reason)})`;
 }
 

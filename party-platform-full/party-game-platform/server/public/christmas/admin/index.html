@@ -4,18 +4,22 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Christmas Admin</title>
+<meta name="theme-color" content="#0b5c3c" />
+<link rel="stylesheet" href="/shared/icons.css" />
+<link rel="stylesheet" href="/shared/party.css" />
 <link rel="stylesheet" href="/christmas/christmas.css" />
 <link rel="stylesheet" href="/christmas/admin/admin.css" />
 </head>
-<body>
+<body class="xmas-page admin-page">
   <main id="app" class="admin-app">
     <header class="xmas-header">
-      <p class="xmas-kicker">🎄 Admin</p>
-      <h1>Christmas Scores</h1>
+      <div class="xmas-cast roaming" data-mascot="deer" aria-hidden="true"></div>
+      <div class="xmas-label"><h1>Christmas Scores</h1></div>
+      <div class="xmas-cast roaming" data-mascot="snowman" aria-hidden="true"></div>
     </header>
 
     <section id="admin-login" class="xmas-panel">
-      <h2>🔒 Admin login</h2>
+      <h2>Admin login</h2>
       <p class="hint">The password is shown in the server window when it starts.</p>
       <form id="admin-login-form" class="xmas-join-form">
         <label for="admin-password" class="visually-hidden">Admin password</label>
@@ -32,14 +36,14 @@
       <!-- Getting people in: QR for phones, or type names in -->
       <section id="join-panel" class="xmas-panel join-panel">
         <div class="join-qr-box">
-          <h2>📱 Scan to join</h2>
-          <div id="join-qr" class="join-qr" aria-label="QR code for the Christmas page"></div>
+          <h2>Scan to join</h2>
+          <div id="join-qr" class="join-qr" role="img" aria-label="QR code for the Christmas page"></div>
           <p id="join-url" class="join-url" data-no-i18n></p>
           <p id="join-url-others" class="hint join-url-others"></p>
-          <button type="button" id="btn-show-qr" class="xmas-btn">🖥️ Show full screen</button>
+          <button type="button" id="btn-show-qr" class="xmas-btn">Show full screen</button>
         </div>
         <div class="join-add-box">
-          <h2>➕ Add players</h2>
+          <h2>Add players</h2>
           <p class="hint">Type names here to score people without a phone. Separate several names with commas or new lines. If someone later scans and joins with the same name, their phone links to that player and keeps the points.</p>
           <form id="add-players-form">
             <label for="add-players-input" class="visually-hidden">Player names</label>
@@ -52,11 +56,11 @@
 
       <!-- Overall: totals across all games -->
       <section id="tab-overall" class="xmas-panel admin-tab-panel" role="tabpanel">
-        <h2>🏆 Overall <span id="admin-count" class="admin-count"></span></h2>
+        <h2>Overall <span id="admin-count" class="admin-count"></span></h2>
         <div id="scores-visibility" class="scores-visibility">
           <p id="scores-visibility-status"></p>
           <div class="scores-visibility-buttons">
-            <button type="button" id="btn-board-reveal" class="xmas-btn">🖥️ Reveal on the big screen</button>
+            <button type="button" id="btn-board-reveal" class="xmas-btn">Reveal on the big screen</button>
             <button type="button" id="btn-scores-visibility" class="link-btn"></button>
           </div>
         </div>
@@ -93,13 +97,13 @@
       <!-- Find the Imposter song library -->
       <section id="songs-panel" class="xmas-panel" hidden>
         <div class="admin-toolbar">
-          <h2>🎵 Song library</h2>
+          <h2>Song library</h2>
           <div class="row-menu">
-            <button type="button" id="btn-refresh-songs" class="xmas-btn btn-reveal">🔄 Refresh</button>
-            <button type="button" id="btn-toggle-song-names" class="xmas-btn btn-reveal" aria-pressed="false">👁 Show song names</button>
+            <button type="button" id="btn-refresh-songs" class="xmas-btn btn-reveal">Refresh</button>
+            <button type="button" id="btn-toggle-song-names" class="xmas-btn btn-reveal" aria-pressed="false">Show song names</button>
           </div>
         </div>
-        <p class="hint">📁 Songs can also go in the server's music folder: each sub-folder is a category (e.g. music/Fast dance/song.mp3). Press Refresh after copying songs in.</p>
+        <p class="hint">Songs can also go in the server's music folder: each sub-folder is a category (e.g. music/Fast dance/song.mp3). Press Refresh after copying songs in.</p>
         <p class="hint">Sort songs into categories (e.g. fast dance songs, slow songs). In each round the host picks a category, and two different songs from it are drawn at random: one for everyone, one for the imposter. Names stay hidden unless you show them, so you can play too.</p>
 
         <form id="song-form" class="song-form">
@@ -143,26 +147,26 @@
       <!-- Votes (MVP etc.) -->
       <section id="vote-panel" class="xmas-panel admin-tab-panel" role="tabpanel" hidden>
         <div class="admin-toolbar">
-          <h2>🗳️ Vote</h2>
-          <button type="button" id="btn-vote-qr" class="link-btn">📱 Show join QR</button>
+          <h2>Vote</h2>
+          <button type="button" id="btn-vote-qr" class="link-btn">Show join QR</button>
         </div>
         <p class="hint">Guests vote on their phones at the Christmas page (same QR as joining). Nobody can vote for themselves, and the counts stay secret until you reveal them on the big screen.</p>
 
         <form id="vote-start-form" class="vote-start">
           <label for="vote-title" class="visually-hidden">Vote title</label>
           <input id="vote-title" class="xmas-input" maxlength="60" placeholder="e.g. Tonight's MVP" required />
-          <button type="submit" class="xmas-btn">▶ Start voting</button>
+          <button type="submit" class="xmas-btn">Start voting</button>
           <div class="vote-ideas" id="vote-ideas"></div>
         </form>
 
         <div id="vote-live" class="vote-live" hidden>
-          <p class="vote-live-kicker">🔴 Voting now</p>
           <h3 id="vote-live-title" data-no-i18n></h3>
+          <p class="vote-live-kicker">Voting now</p>
           <div class="vote-progress"><div id="vote-progress-bar"></div></div>
           <p id="vote-live-count" class="vote-live-count"></p>
           <p id="vote-live-waiting" class="hint" data-no-i18n></p>
           <div class="vote-live-buttons">
-            <button type="button" id="btn-vote-end" class="xmas-btn">🔒 End voting &amp; reveal</button>
+            <button type="button" id="btn-vote-end" class="xmas-btn">End voting &amp; reveal</button>
             <button type="button" id="btn-vote-cancel" class="link-btn">Cancel this vote</button>
           </div>
         </div>
@@ -175,11 +179,11 @@
       <!-- Find the Imposter group plan -->
       <section id="plan-panel" class="xmas-panel" hidden>
         <div class="admin-toolbar">
-          <h2>🎧 Groups</h2>
+          <h2>Groups</h2>
           <div class="plan-actions">
             <a href="/host/" target="_blank" rel="noopener" class="link-btn">Open host screen ↗</a>
-            <button type="button" id="btn-replay-roll" class="link-btn" hidden>▶ Replay wheel</button>
-            <button type="button" id="btn-generate-plan" class="xmas-btn">🎡 Spin the wheel</button>
+            <button type="button" id="btn-replay-roll" class="link-btn" hidden>Replay wheel</button>
+            <button type="button" id="btn-generate-plan" class="xmas-btn">Spin the wheel</button>
           </div>
         </div>
         <p class="hint">Pick who plays, then spin: the wheel splits them into groups of 4 for 5 rounds. Everyone picked plays all 5 rounds, mixed so they play with as many different people as possible. Each group needs its own host screen; players join with the room code shown there.</p>
@@ -203,7 +207,7 @@
            switch tabs so a running game never reloads. -->
       <section id="host-panel" class="xmas-panel" hidden>
         <div class="admin-toolbar">
-          <h2>🎮 Host screens</h2>
+          <h2>Host screens</h2>
         </div>
         <p class="hint">Run each group's game here like the normal host screen. When a game ends, the result and points are saved automatically.</p>
         <div id="host-tabs" class="plan-round-tabs" role="tablist" aria-label="Host screens"></div>
@@ -211,13 +215,13 @@
       </section>
 
       <section class="xmas-panel">
-        <h2>🧾 Recent changes</h2>
+        <h2>Recent changes</h2>
         <ul id="admin-history" class="admin-history"></ul>
         <p id="admin-history-empty" class="hint">No points given yet.</p>
       </section>
 
       <section class="xmas-panel admin-danger">
-        <h2>⚠️ Reset</h2>
+        <h2>Reset</h2>
         <div class="admin-danger-buttons">
           <button type="button" id="btn-reset-scores" class="admin-btn-danger">Set all points to 0</button>
           <button type="button" id="btn-remove-all" class="admin-btn-danger">Remove all players</button>
@@ -227,9 +231,8 @@
 
     <!-- Full-screen join view for a TV / laptop -->
     <div id="qr-overlay" class="qr-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="qr-overlay-title">
-      <button type="button" id="btn-close-qr" class="qr-overlay-close" aria-label="Close">✕</button>
+      <button type="button" id="btn-close-qr" class="qr-overlay-close" aria-label="Close" data-ico="x"></button>
       <div class="qr-overlay-main">
-        <p class="xmas-kicker">🎄 Merry Christmas 🎄</p>
         <h2 id="qr-overlay-title">Scan to join the Christmas games!</h2>
         <div id="qr-overlay-code" class="qr-overlay-code"></div>
         <p id="qr-overlay-url" class="qr-overlay-url" data-no-i18n></p>
@@ -244,17 +247,17 @@
          the winner gets a drumroll and confetti. Made for a TV. -->
     <div id="reveal-overlay" class="reveal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="reveal-title">
       <canvas id="reveal-confetti" class="reveal-confetti" aria-hidden="true"></canvas>
-      <button type="button" id="btn-reveal-close" class="qr-overlay-close" aria-label="Close">✕</button>
+      <button type="button" id="btn-reveal-close" class="qr-overlay-close" aria-label="Close" data-ico="x"></button>
       <div class="reveal-top">
-        <p id="reveal-kicker" class="reveal-kicker" data-no-i18n></p>
         <h2 id="reveal-title" data-no-i18n></h2>
+        <p id="reveal-kicker" class="reveal-kicker" data-no-i18n></p>
         <p id="reveal-sub" class="reveal-sub" data-no-i18n></p>
       </div>
       <div id="reveal-stage" class="reveal-stage" data-no-i18n></div>
       <ol id="reveal-list" class="reveal-list" data-no-i18n></ol>
       <div class="reveal-controls">
         <button type="button" id="btn-reveal-sound" class="link-btn" data-no-i18n></button>
-        <button type="button" id="btn-reveal-jump" class="link-btn reveal-jump" hidden>⏩ Skip to the top 3</button>
+        <button type="button" id="btn-reveal-jump" class="link-btn reveal-jump" hidden>Skip to the top 3</button>
         <button type="button" id="btn-reveal-next" class="xmas-btn reveal-next"></button>
       </div>
     </div>
@@ -266,13 +269,13 @@
         <h2 id="roll-title" data-no-i18n></h2>
         <div class="roll-top-buttons">
           <button type="button" id="btn-roll-sound" class="link-btn" data-no-i18n></button>
-          <button type="button" id="btn-roll-skip" class="xmas-btn">⏩ Skip</button>
-          <button type="button" id="btn-roll-close" class="qr-overlay-close roll-close" aria-label="Close">✕</button>
+          <button type="button" id="btn-roll-skip" class="xmas-btn">Skip</button>
+          <button type="button" id="btn-roll-close" class="qr-overlay-close roll-close" aria-label="Close" data-ico="x"></button>
         </div>
       </div>
       <div class="roll-body">
         <div class="roll-wheel-wrap">
-          <div class="roll-pointer" aria-hidden="true">▼</div>
+          <div class="roll-pointer" aria-hidden="true"></div>
           <canvas id="roll-wheel" width="640" height="640"></canvas>
           <p id="roll-picked" class="roll-picked" data-no-i18n aria-live="polite"></p>
         </div>
@@ -292,6 +295,7 @@
   <script src="/shared/i18n.js"></script>
   <script src="/shared/i18n/zh-common.js"></script>
   <script src="/shared/i18n/zh-christmas.js"></script>
+  <script src="/shared/cast.js"></script>
   <script src="/christmas/admin/admin.js"></script>
 </body>
 </html>
