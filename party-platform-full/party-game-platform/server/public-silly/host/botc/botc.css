@@ -1,0 +1,44 @@
+/* Blood on the Clocktower, Storyteller side. Dense on purpose: the grimoire
+   is a working tool, so it stays calm. Colours come from /shared/party.css. */
+#screen-botc-grimoire .cast { display: none; }
+.botc-grimoire-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.botc-grimoire-header h2 { margin: 0; }
+.botc-grimoire-header .btn-secondary { width: auto; }
+.botc-panel { margin-bottom: 16px; }
+.botc-panel h3 { margin-top: 0; }
+.botc-panel label { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
+.botc-panel .btn-secondary, .botc-seat-controls .btn-secondary, .botc-manual-deal-row .btn-secondary, .botc-seat-order-list .btn-secondary { width: auto; min-height: 44px; margin: 0; padding: 6px 16px; font-size: 1rem; }
+.botc-panel .input-field, .botc-seat-controls .input-field, .botc-manual-deal-row .input-field { width: auto; min-height: 44px; margin: 0; padding: 6px 12px; font-size: 1rem; }
+.botc-nominate-row, .botc-slayer-row, .botc-vote-controls, .botc-manual-deal-row, .botc-seat-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+#botc-vote-timer-input { width: 5.5em; }
+.botc-prompt { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; margin: 0 0 14px; border-radius: var(--radius-s); background: var(--soft); }
+.botc-prompt p { flex-basis: 100%; margin: 0; font-weight: 600; }
+.botc-prompt .btn-secondary { background: var(--panel); }
+.botc-seat-list { gap: 10px; }
+.botc-seat-row { padding: 14px 16px; border-radius: 20px; background: var(--panel); color: var(--text); }
+.botc-seat-row.dead .botc-seat-nickname { text-decoration: line-through; }
+.botc-seat-row.dead .face { filter: grayscale(1); }
+.botc-seat-row-main { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.botc-seat-id { order: -1; width: 1.6em; font-weight: 700; color: var(--text-dim); }
+.botc-seat-nickname { flex: 1; font-weight: 700; font-size: 1.125rem; }
+.botc-seat-character.evil { color: var(--accent); font-weight: 700; }
+.botc-seat-reminders { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.botc-reminder-tag { display: inline-flex; align-items: center; padding-inline-start: 14px; border-radius: 999px; background: var(--soft); }
+.botc-reminder-tag button { width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 1.125rem; cursor: pointer; }
+.botc-seat-controls { margin: 8px 0 0; }
+.botc-seat-order-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 6px; }
+.botc-seat-order-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 16px; border-radius: 16px; background: var(--panel); color: var(--text); }
+.botc-vote-tally, .botc-candidate-list { display: grid; gap: 6px; margin-bottom: 14px; }
+.botc-candidate-list { max-height: 300px; overflow-y: auto; }
+.botc-vote-row, .botc-candidate-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; border-radius: var(--radius-s); background: var(--soft); }
+.botc-candidate-row .btn-secondary { background: var(--panel); }
+.botc-vote-row.current-voter { background: var(--btn); color: var(--on-btn); }
+.botc-target-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-secondary.botc-picked { background: var(--btn); color: var(--on-btn); }
+.botc-onblock { font-weight: 700; margin-bottom: 12px; }
+.botc-onblock:empty { display: none; }
+.botc-ended-banner { padding: 18px; margin-bottom: 16px; border-radius: var(--radius); background: var(--btn); color: var(--on-btn); font-weight: 700; font-size: 1.25rem; text-align: center; }
+.botc-infolog { margin-top: 20px; }
+.botc-infolog summary { min-height: 44px; font-weight: 600; cursor: pointer; }
+.botc-infolog-group { margin: 10px 0; }
+.botc-cover-screen { position: fixed; inset: 0; z-index: 999; display: grid; place-content: center; gap: 18px; background: var(--ground); color: var(--on-ground); text-align: center; font-size: 1.5rem; }

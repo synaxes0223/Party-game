@@ -1,0 +1,7 @@
+Fonts in this folder are subsets of these families from Google Fonts, all under the SIL Open Font License 1.1 (https://openfontlicense.org):
+- Bagel Fat One
+- Chango
+- Rubik
+- ZCOOL KuaiLe
+
+The icons in ../icons.css come from Lucide (https://lucide.dev), ISC License.

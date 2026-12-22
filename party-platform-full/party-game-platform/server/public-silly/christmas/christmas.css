@@ -1,0 +1,150 @@
+/* Christmas hub (guests' phones). The whole page is gift wrap; text always
+   sits on a solid label or card so the loud paper never fights the words.
+   Reset, fonts, buttons and mascot motion come from /shared/party.css. */
+@font-face { font-family: "Chango"; src: url("/shared/fonts/chango.woff2") format("woff2"); font-display: swap; unicode-range: U+0020-024F, U+2010-2212; }
+
+.xmas-page {
+  --red: #cf2238;
+  --green: #0b6b45;
+  --pine: #07402b;
+  --pink: #ffb3c7;
+  --gold: #ffc72e;
+  --ink: #0c3325;
+  --ground: var(--red);
+  --on-ground: #fff;
+  --panel: #fff3f5;
+  --soft: #ffdde6;
+  --text: var(--ink);
+  --text-dim: #45604f;
+  --accent: #b3172f;
+  --btn: var(--green);
+  --display: "Chango", "KuaiLe", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  background: var(--red) url("/shared/wrap-red.svg") 50% 0 / 250px;
+  overflow-x: hidden;
+}
+html:has(.xmas-page) { background: #cf2238; }
+.xmas-page ::selection { background: var(--gold); color: var(--ink); }
+.xmas-page :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 6px #fff; }
+.xmas-page #app { max-width: 700px; margin-block: 0 auto; padding: 16px 16px 40px; }
+.xmas-page h1, .xmas-page h2 { line-height: 1.15; }
+.xmas-page .lang-toggle { position: absolute; top: 14px; right: 14px; z-index: 200; }
+.xmas-page .hint { color: var(--text-dim); margin: 0 0 14px; }
+
+/* ---- the label on the parcel ---- */
+.xmas-header { position: relative; margin: 0 0 18px; padding-top: 22px; text-align: center; }
+.xmas-cast { width: min(48vw, 210px); margin: 0 auto -14px; position: relative; z-index: 1; pointer-events: none; }
+.xmas-cast svg { display: block; width: 100%; overflow: visible; transform-origin: 50% 100%; animation: cast-in 0.7s var(--squish) both, breathe 3.6s 0.7s ease-in-out infinite; }
+.xmas-label { padding: 30px 22px 24px; border-radius: 30px; background: var(--panel); color: var(--ink); }
+.xmas-label h1 { margin: 0 0 10px; font-size: clamp(2rem, 9vw, 3.25rem); color: var(--red); }
+.xmas-label .subtitle { margin: 0; color: var(--text); }
+.xmas-countdown { display: inline-block; margin: 16px 0 0; padding: 8px 18px; border-radius: 999px; background: var(--gold); color: var(--ink); font-weight: 700; }
+.xmas-countdown:empty { display: none; }
+
+/* ---- cards ---- */
+.xmas-panel { padding: 24px 22px; border-radius: 28px; background: var(--panel); color: var(--text); }
+.xmas-panel + .xmas-panel { margin-top: 18px; }
+.xmas-panel h2 { margin: 0 0 12px; font-size: 1.625rem; }
+
+/* Join: a gift tag with a punched hole and string. */
+#xmas-join { position: relative; padding-top: 58px; background: var(--gold); border-radius: 70px 70px 28px 28px; }
+#xmas-join::before { content: ""; position: absolute; top: 18px; left: 50%; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 7px #fff; }
+#xmas-join h2 { text-align: center; }
+#xmas-join .hint { color: var(--ink); text-align: center; }
+.xmas-join-form { display: grid; gap: 12px; }
+.xmas-input { flex: 1; min-width: 0; min-height: 52px; padding: 10px 16px; border: 2px solid #55705f; border-radius: 16px; background: #fff; color: var(--ink); font: 500 1.0625rem/1.3 var(--body); }
+.xmas-input::placeholder { color: #55705f; opacity: 1; }
+#xmas-join .xmas-input { text-align: center; font-size: 1.375rem; min-height: 60px; }
+.xmas-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px 26px; border: 0; border-radius: 999px; background: var(--green); color: #fff; font: 700 1.0625rem/1.2 var(--body); text-align: center; text-decoration: none; cursor: pointer; transition: transform 0.35s var(--squish), background-color 0.15s; }
+@media (hover: hover) { .xmas-btn:hover:not(:disabled) { background: var(--pine); } }
+.xmas-btn:active:not(:disabled) { transform: scale(1.04, 0.86); }
+.xmas-btn:disabled { background: #c9d5cc; color: #3c5647; cursor: not-allowed; }
+.xmas-error { margin: 10px 0 0; color: #a01228; font-weight: 600; }
+.xmas-error:empty { display: none; }
+
+/* ---- me ---- */
+#xmas-me { background: var(--pine); color: #fff; --text-dim: #cfe6d8; }
+#xmas-me :focus-visible { outline-color: var(--gold); box-shadow: none; }
+.xmas-greeting { display: flex; align-items: center; gap: 10px; margin: 0; font: 400 1.625rem/1.15 var(--display); }
+.xmas-greeting strong { font-weight: 400; overflow-wrap: anywhere; }
+.xmas-greeting .face { width: 56px; height: 56px; }
+.xmas-secret { margin: 14px 0 0; font-weight: 600; font-size: 1.125rem; line-height: 1.4; }
+.xmas-me-stats { display: flex; flex-wrap: wrap; gap: 6px 36px; margin-top: 16px; }
+.xmas-stat-label { display: block; color: var(--text-dim); font-weight: 600; font-size: 1rem; }
+.xmas-stat-value { display: block; color: var(--gold); font: 400 3.25rem/1.1 var(--display); }
+.xmas-breakdown { list-style: none; margin: 14px 0 0; padding: 0; }
+.xmas-breakdown li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.xmas-breakdown li + li { border-top: 1px solid rgb(255 255 255 / 0.2); }
+.xmas-breakdown .pts { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---- games: loose parcels on the paper ---- */
+#xmas-games-panel { padding: 0; background: none; }
+#xmas-games-panel > h2 { display: table; margin: 8px auto 14px; padding: 10px 26px; border-radius: 999px; background: var(--gold); }
+.xmas-games { display: grid; gap: 14px; }
+.xmas-game { padding: 20px 22px; border-radius: 28px; background: var(--panel); color: var(--text); }
+.xmas-game-head { display: flex; align-items: center; gap: 12px; }
+.xmas-game-head .num { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--red); color: #fff; font: 800 1.25rem/1 var(--body); }
+.xmas-game:nth-child(even) .num { background: var(--green); }
+.xmas-game-head h3 { flex: 1; margin: 0; font-size: 1.25rem; line-height: 1.25; }
+.xmas-game-head .my-pts { font-weight: 700; white-space: nowrap; }
+.xmas-game p { margin: 10px 0 0; }
+.xmas-schedule { list-style: none; display: grid; gap: 6px; margin: 14px 0 0; padding: 0; }
+.xmas-schedule li { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; padding: 10px 14px; border-radius: 16px; background: var(--soft); }
+.xmas-schedule li.is-current { background: var(--gold); }
+.xmas-schedule .round { font-weight: 700; white-space: nowrap; }
+.xmas-schedule .outcome { grid-column: 2; }
+.xmas-play-btn { width: 100%; min-height: 64px; margin-top: 16px; background: var(--red); font-size: 1.1875rem; }
+@media (hover: hover) { .xmas-play-btn:hover:not(:disabled) { background: #a51529; } }
+
+/* ---- vote ---- */
+.xmas-vote { background: var(--pink); --text-dim: var(--ink); }
+.xmas-vote h2 { margin-bottom: 8px; }
+.xmas-vote-kicker { display: inline-block; margin: 0 0 12px; padding: 4px 14px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; }
+.xmas-vote.is-open .xmas-vote-kicker { background: #b3172f; }
+.xmas-vote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.xmas-vote-option { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 14px 8px 8px; border: 0; border-radius: 20px; background: #fff; color: var(--ink); font: 600 1.0625rem/1.2 var(--body); text-align: start; overflow-wrap: anywhere; cursor: pointer; transition: transform 0.35s var(--squish); }
+.xmas-vote-option .face { width: 44px; height: 44px; }
+.xmas-vote-option:active { transform: scale(1.05, 0.86); }
+.xmas-vote-option.chosen { background: var(--green); color: #fff; }
+.xmas-vote-option.chosen::after { content: "✓"; margin-inline-start: auto; font-size: 1.375rem; }
+.xmas-vote-wait, .xmas-vote-me-won { margin: 6px 0 12px; font: 400 1.375rem/1.25 var(--display); }
+
+/* ---- ranked rows ---- */
+.xmas-leaderboard, .xmas-vote-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.xmas-leaderboard li, .xmas-vote-results li { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 14px 6px 8px; border-radius: 18px; background: var(--soft); }
+.xmas-vote-results li { background: #fff; }
+.xmas-page .face { order: 1; } .xmas-greeting .face, .xmas-vote-option .face, .qr-overlay-list .face { order: 0; }
+.rank { flex: none; display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 6px; font: 800 1.1875rem/1 var(--body); }
+.rank-1, .rank-2, .rank-3 { border-radius: 50%; padding: 0; width: 40px; color: #2b1c00; }
+.rank-1 { background: #ffc72e; } .rank-2 { background: #cfd8dd; } .rank-3 { background: #e8a266; }
+.xmas-leaderboard .name, .xmas-vote-results .name { order: 2; flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.xmas-leaderboard .score, .xmas-vote-results .score { order: 3; font-weight: 700; font-size: 1.1875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.xmas-leaderboard .detail { display: block; color: var(--text-dim); font-size: 0.9375rem; font-weight: 400; }
+.xmas-leaderboard li.is-me, .xmas-vote-results li.is-me { background: var(--ink); color: #fff; }
+.xmas-leaderboard li.is-me .detail { color: #cfe6d8; }
+
+/* ---- the leaderboard is a present until the host opens it ---- */
+#xmas-board-panel { position: relative; }
+.xmas-board-secret { position: relative; display: grid; place-items: center; min-height: 290px; margin-top: 46px; padding: 30px 20px; border-radius: 22px; background: url("/shared/ribbon.svg") 50% / 100% 100% no-repeat, var(--green) url("/shared/wrap-green.svg") 50% 0 / 200px; }
+.xmas-bow { position: absolute; top: -48px; left: 50%; width: 170px; margin-left: -85px; animation: wiggle 3.2s ease-in-out infinite; transform-origin: 50% 80%; }
+@keyframes wiggle { 0%, 72%, 100% { transform: none; } 78% { transform: rotate(-7deg); } 86% { transform: rotate(7deg); } }
+.xmas-board-secret p { position: relative; max-width: 15em; margin: 0; padding: 16px 22px; border-radius: 18px; background: #fff; color: var(--ink); font-weight: 700; font-size: 1.1875rem; line-height: 1.35; text-align: center; rotate: -2deg; }
+.xmas-board-reveal { margin: 0 0 12px; font: 400 1.25rem/1.3 var(--display); color: #b3172f; }
+/* Reveal: the paper rips down the middle and falls away. */
+.xmas-tear { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.xmas-tear i { position: absolute; inset: 0; border-radius: 28px; background: var(--green) url("/shared/wrap-green.svg") 50% 0 / 200px; }
+.xmas-tear i:first-child { clip-path: polygon(0 0, 52% 0, 47% 12%, 54% 24%, 46% 37%, 53% 50%, 46% 63%, 54% 76%, 47% 88%, 52% 100%, 0 100%); animation: tear-l 1.1s 0.25s cubic-bezier(0.5, 0, 0.75, 0) both; }
+.xmas-tear i:last-child { clip-path: polygon(100% 0, 52% 0, 47% 12%, 54% 24%, 46% 37%, 53% 50%, 46% 63%, 54% 76%, 47% 88%, 52% 100%, 100% 100%); animation: tear-r 1.1s 0.25s cubic-bezier(0.5, 0, 0.75, 0) both; }
+@keyframes tear-l { 25% { transform: translateX(-4%) rotate(-1deg); } 100% { transform: translate(-75%, 40%) rotate(-28deg); opacity: 0; } }
+@keyframes tear-r { 25% { transform: translateX(4%) rotate(1deg); } 100% { transform: translate(75%, 40%) rotate(28deg); opacity: 0; } }
+.xmas-leaderboard li.revealing { animation: row-in 0.55s var(--squish) backwards; }
+@keyframes row-in { from { opacity: 0; transform: translateY(20px) scale(0.92); } }
+.xmas-me-stats.revealing .xmas-stat-value { animation: pop 0.8s var(--squish); }
+
+.xmas-footer { margin: 24px 0 0; text-align: center; }
+.xmas-link { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 22px; border-radius: 999px; background: var(--panel); color: var(--ink); font-weight: 600; text-decoration: none; }
+
+#snow { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.flake { position: absolute; top: -20px; border-radius: 50%; background: #fff; animation: fall linear infinite; }
+@keyframes fall { to { transform: translate(var(--drift, 0), 110vh); } }
+.xmas-page main { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .flake, .xmas-tear { display: none; } }

@@ -1,0 +1,8 @@
+/* Blood on the Clocktower, player side. Colours come from /shared/party.css,
+   which keeps this game dark so a phone never lights up a secret. */
+.botc-role-card { padding: 28px 22px; margin-bottom: 16px; border-radius: var(--radius); background: var(--panel); color: var(--text); }
+.botc-role-name { font-size: 2.25rem; margin-bottom: 6px; }
+.botc-role-alignment { font-weight: 700; margin-bottom: 14px; }
+.botc-role-alignment.evil { color: var(--accent); }
+.botc-role-hint { color: var(--text-dim); font-size: 1.125rem; }
+.botc-nominee-banner, .botc-ended-text { padding: 20px; margin: 0 0 16px; border-radius: var(--radius); background: var(--panel); color: var(--text); font-weight: 700; font-size: 1.25rem; }

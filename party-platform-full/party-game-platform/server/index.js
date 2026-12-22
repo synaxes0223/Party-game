@@ -20,6 +20,7 @@ const wheelLogic = require("./games/wheelLogic");
 const findTheImposter = require("./games/findTheImposter");
 const { createMusicLibrary } = require("./games/musicLibrary");
 const lanInfo = require("./lanInfo");
+const designs = require("./designs");
 const { isValidToken } = require("./sessionToken");
 const { createStore: createChristmasStore } = require("./christmas/eventStore");
 const { attachChristmas } = require("./christmas/socket");
@@ -57,7 +58,12 @@ const christmas = attachChristmas(io, christmasStore, { folderSongs: () => chris
 const UPLOADS_DIR = path.join(__dirname, "uploads");
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-app.use(express.static(path.join(__dirname, "public")));
+app.use(
+  designs.createDesignStatic({
+    classicDir: path.join(__dirname, "public"),
+    sillyDir: path.join(__dirname, "public-silly"),
+  })
+);
 app.use("/audio", express.static(path.join(__dirname, "audio")));
 app.use("/uploads", express.static(UPLOADS_DIR));
 

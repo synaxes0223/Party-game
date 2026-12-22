@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Join Party Game</title>
+<meta name="theme-color" content="#ffb720" />
+<link rel="stylesheet" href="/shared/icons.css" />
+<link rel="stylesheet" href="/shared/party.css" />
+<link rel="stylesheet" href="/player/style.css" />
+<link rel="stylesheet" href="/player/botc/botc.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="lead"></div>
+    <button type="button" id="btn-rules" class="chip" data-ico="circle-help" hidden><span class="chip-label">Rules</span></button>
+    <button type="button" id="btn-wheel-submit-toggle" class="chip" data-ico="loader-pinwheel" style="display:none;"><span class="chip-label">Punishment idea</span></button>
+  </header>
+
+  <main id="app">
+
+    <p id="botc-info-toast" class="toast" role="status" aria-live="polite"></p>
+    <p id="host-offline-banner" class="host-offline-banner" role="status" aria-live="polite" hidden>The host lost connection. Waiting for them to come back…</p>
+
+    <section id="screen-join" class="screen active">
+      <h1>Get in here!</h1>
+      <p class="subtitle">Type the four letters from the big screen.</p>
+      <form id="join-form" class="panel" novalidate>
+      <label class="field-label" for="input-code">Room code</label>
+      <input id="input-code" class="input-field" placeholder="ABCD" aria-describedby="join-error" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" />
+      <label class="field-label" for="input-nickname">Your name</label>
+      <input id="input-nickname" class="input-field" placeholder="What should we shout?" maxlength="20" autocomplete="nickname" />
+      <button type="button" id="btn-join" class="btn-primary">Join Room</button>
+      <p id="join-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="screen-waiting" class="screen">
+      <h1>You made it!</h1>
+      <p class="subtitle">The host is busy looking professional. This screen changes by itself when the game starts.</p>
+      <div class="players-panel">
+        <h2>Who's here</h2>
+        <ul id="player-list" class="player-list" data-no-i18n></ul>
+      </div>
+    </section>
+
+    <section id="screen-audio-ready" class="screen">
+      <h1>Put your earphones in</h1>
+      <p class="subtitle">Tap below when ready — the host will start playback for everyone at the same moment.</p>
+      <button id="btn-ready" class="btn-primary">I'm Ready</button>
+      <p id="ready-status" class="hint" role="status"></p>
+    </section>
+
+    <section id="screen-word-reveal" class="screen">
+      <h1>Your Word</h1>
+      <p class="subtitle">Remember it, but don't say it out loud.</p>
+      <p id="word-reveal-text" class="word-reveal-text"></p>
+      <button id="btn-start-voting" class="btn-primary">I'm Ready to Vote</button>
+    </section>
+
+    <section id="screen-avalon-role-reveal" class="screen">
+      <h1>Your Role</h1>
+      <p id="avalon-role-team" class="subtitle"></p>
+      <p id="avalon-role-detail" class="word-reveal-text"></p>
+      <p class="hint">Waiting for the host to begin the quests…</p>
+    </section>
+
+    <section id="screen-avalon-team-proposal" class="screen">
+      <h2>Propose a Team</h2>
+      <p id="avalon-proposal-status" class="subtitle"></p>
+      <div id="avalon-team-picker" class="entry-checklist" data-no-i18n></div>
+      <button type="button" id="btn-avalon-submit-team" class="btn-primary" disabled>Propose Team</button>
+      <p id="avalon-proposal-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="screen-avalon-team-vote" class="screen">
+      <h2>Vote on the Team</h2>
+      <p id="avalon-vote-team-text" class="subtitle"></p>
+      <div class="vote-btn-row">
+        <button type="button" id="btn-avalon-approve" data-ico="thumbs-up" class="vote-btn">Approve</button>
+        <button type="button" id="btn-avalon-reject" data-ico="thumbs-down" class="vote-btn">Reject</button>
+      </div>
+      <p id="avalon-team-vote-status" class="hint" role="status"></p>
+    </section>
+
+    <section id="screen-avalon-quest" class="screen">
+      <h2>On the Quest</h2>
+      <p id="avalon-quest-text" class="subtitle"></p>
+      <div class="vote-btn-row">
+        <button type="button" id="btn-avalon-success" data-ico="check" class="vote-btn">Success</button>
+        <button type="button" id="btn-avalon-fail" data-ico="skull" class="vote-btn">Fail</button>
+      </div>
+      <p id="avalon-quest-status" class="hint" role="status"></p>
+    </section>
+
+    <section id="screen-avalon-assassin" class="screen">
+      <h2>Assassin's Guess</h2>
+      <p id="avalon-assassin-status" class="subtitle"></p>
+      <div id="avalon-assassin-picker" class="vote-list" data-no-i18n></div>
+      <button type="button" id="btn-avalon-confirm-assassin" class="btn-primary" disabled>Confirm Guess</button>
+    </section>
+
+    <section id="screen-avalon-results" class="screen">
+      <h2 id="avalon-results-title">Game Over</h2>
+      <p id="avalon-results-winner" class="imposter-reveal"></p>
+      <ul id="avalon-results-list" class="results-list"></ul>
+      <p class="hint">Nothing left to press. The host will bring everyone back to the lobby.</p>
+    </section>
+
+    <section id="screen-playing" class="screen">
+      <h1>Who's the odd one out?</h1>
+      <p class="subtitle">Discuss with the group, then vote below whenever you're ready.</p>
+      <button type="button" id="btn-resume-audio" data-ico="volume-2" class="btn-primary" hidden>Tap to resume the music</button>
+      <div id="vote-list" class="vote-list" data-no-i18n></div>
+      <button id="btn-confirm-vote" class="btn-primary" disabled>Confirm Vote</button>
+      <p id="vote-status" class="hint" role="status"></p>
+    </section>
+
+    <section id="screen-round-results" class="screen">
+      <h2>Round Results</h2>
+      <p id="round-elimination-text" class="imposter-reveal"></p>
+      <p class="hint">Waiting for host to start the next round…</p>
+    </section>
+
+    <section id="screen-spectator" class="screen">
+      <h1>You're a ghost now</h1>
+      <p class="subtitle">You've been voted out. Haunt the others. Each round's result still shows up here.</p>
+      <p id="spectator-round-text" class="hint"></p>
+    </section>
+
+    <section id="screen-slipup-play" class="screen">
+      <h2>Slip-Up</h2>
+      <p id="slipup-caught-toast" class="toast" role="status" aria-live="polite">You got caught! New word/action assigned.</p>
+      <p class="subtitle">You can't see your own word or action — everyone else can.</p>
+      <div id="slipup-others-list" class="slipup-others-list"></div>
+
+      <h3>Live Scoreboard</h3>
+      <ul id="slipup-scoreboard-player" class="results-list"></ul>
+    </section>
+
+    <section id="screen-results" class="screen">
+      <h2>Game Over</h2>
+      <p id="imposter-reveal" class="imposter-reveal"></p>
+      <ul id="results-list" class="results-list"></ul>
+      <p class="hint">Nothing left to press. The host will bring everyone back to the lobby.</p>
+    </section>
+
+    <section id="screen-wwt-answering" class="screen">
+      <h1>Be funny. It's anonymous.</h1>
+      <p id="wwt-prompt-text" class="prompt-text"></p>
+      <label for="wwt-answer-input" class="visually-hidden">Your anonymous answer</label>
+      <input id="wwt-answer-input" class="input-field" placeholder="Your anonymous answer…" maxlength="140" />
+      <button id="btn-submit-answer" class="btn-primary">Submit Answer</button>
+      <p id="wwt-answer-status" class="hint" role="status"></p>
+    </section>
+
+    <section id="screen-wwt-guessing" class="screen">
+      <h1>Who on earth wrote this?</h1>
+      <p id="wwt-shown-answer" class="prompt-text" data-no-i18n></p>
+      <div id="wwt-vote-list" class="vote-list" data-no-i18n></div>
+      <button id="btn-wwt-confirm-vote" class="btn-primary" disabled>Confirm Guess</button>
+      <p id="wwt-vote-status" class="hint" role="status"></p>
+    </section>
+
+    <section id="screen-wwt-reveal" class="screen">
+      <h2>Reveal</h2>
+      <p id="wwt-reveal-text" class="prompt-text" data-no-i18n></p>
+      <p id="wwt-reveal-detail" class="hint"></p>
+      <p class="hint">Waiting for the host to continue…</p>
+    </section>
+
+    <section id="screen-wwt-round-results" class="screen">
+      <h2>Scoreboard</h2>
+      <ul id="wwt-round-scoreboard" class="results-list"></ul>
+      <p class="hint">Waiting for the host to continue…</p>
+    </section>
+
+    <section id="screen-wwt-results" class="screen">
+      <h2>Final Scores</h2>
+      <p id="wwt-winner-text" class="imposter-reveal"></p>
+      <ul id="wwt-final-scoreboard" class="results-list"></ul>
+      <p class="hint">Nothing left to press. The host will bring everyone back to the lobby.</p>
+    </section>
+
+    <section id="screen-xp-answering" class="screen">
+      <h1>Be honest. We can't tell.</h1>
+      <p class="subtitle">Your answer is never shown to anyone — only the total count.</p>
+      <p id="xp-prompt-text" class="prompt-text"></p>
+      <div class="yesno-row">
+        <button id="btn-xp-yes" class="yesno-btn" aria-pressed="false">YES</button>
+        <button id="btn-xp-no" class="yesno-btn" aria-pressed="false">NO</button>
+      </div>
+      <label id="xp-prediction-label" class="field-label">How many players (out of <span id="xp-player-count"></span>) do you think said yes?</label>
+      <div class="stepper-row" role="group" aria-labelledby="xp-prediction-label">
+        <button id="btn-xp-dec" aria-label="Decrease prediction" class="btn-secondary stepper-btn">−</button>
+        <span id="xp-prediction-value" aria-live="polite" class="stepper-value">0</span>
+        <button id="btn-xp-inc" aria-label="Increase prediction" class="btn-secondary stepper-btn">+</button>
+      </div>
+      <button id="btn-xp-submit" class="btn-primary" disabled>Submit</button>
+      <p id="xp-answer-status" class="hint" role="status"></p>
+    </section>
+
+    <section id="screen-xp-reveal" class="screen">
+      <h2 id="xp-reveal-title">Reveal</h2>
+      <p id="xp-count-display" class="count-display"></p>
+      <p id="xp-reveal-subtitle" class="hint"></p>
+      <p id="xp-my-result" class="imposter-reveal"></p>
+      <p class="hint">Waiting for the host to continue…</p>
+    </section>
+
+    <section id="screen-xp-results" class="screen">
+      <h2>Final Scores</h2>
+      <p id="xp-winner-text" class="imposter-reveal"></p>
+      <ul id="xp-final-scoreboard" class="results-list"></ul>
+      <p class="hint">Nothing left to press. The host will bring everyone back to the lobby.</p>
+    </section>
+
+    <section id="screen-ptb-ticking" class="screen">
+      <h1 id="ptb-holder-status">Someone has the bomb</h1>
+      <p id="ptb-category" class="prompt-text"></p>
+      <button id="btn-ptb-pass" class="ptb-pass-btn" style="display:none;">PASS!</button>
+    </section>
+
+    <section id="screen-ptb-boom" class="screen">
+      <h2>BOOM!</h2>
+      <p id="ptb-boom-text" class="imposter-reveal"></p>
+      <p class="hint">Waiting for the host to continue…</p>
+    </section>
+
+    <section id="screen-ptb-results" class="screen">
+      <h2>Final Booms</h2>
+      <p id="ptb-winner-text" class="imposter-reveal"></p>
+      <ul id="ptb-final-tally" class="results-list"></ul>
+      <p class="hint">Nothing left to press. The host will bring everyone back to the lobby.</p>
+    </section>
+
+    <section id="screen-sm-missions" class="screen">
+      <h1>Your Missions</h1>
+      <p class="subtitle">Complete these in real life, sneakily. Claim when done.</p>
+      <div id="sm-my-missions" class="sm-my-missions"></div>
+
+      <h2>Accuse Someone</h2>
+      <div class="panel">
+      <label class="field-label" for="sm-accuse-player">Player to accuse</label>
+      <select id="sm-accuse-player" class="input-field" data-no-i18n></select>
+      <label class="field-label" for="sm-accuse-mission" style="margin-top:16px">Mission they completed</label>
+      <select id="sm-accuse-mission" class="input-field"></select>
+      <button id="btn-sm-accuse" class="btn-primary" style="margin-top:16px">Accuse</button>
+      <p class="hint"><span id="sm-accusations-left">3</span> accusations left</p>
+      <p id="sm-accuse-status" class="hint" role="status"></p>
+      </div>
+
+      <h2>Mission Board</h2>
+      <div id="sm-public-board" class="sm-board-list"></div>
+    </section>
+
+    <section id="screen-sm-results" class="screen">
+      <h2>The Reveal</h2>
+      <p id="sm-winner-text" class="imposter-reveal"></p>
+      <div id="sm-reveal-list" class="sm-board-list"></div>
+      <h2>Final Scores</h2>
+      <ul id="sm-final-scoreboard" class="results-list"></ul>
+      <p class="hint">Nothing left to press. The host will bring everyone back to the lobby.</p>
+    </section>
+
+    <section id="screen-botc-role" class="screen">
+      <h1>Your Role</h1>
+      <div class="botc-role-card">
+        <div id="botc-role-name" class="botc-role-name"></div>
+        <div id="botc-role-alignment" class="botc-role-alignment"></div>
+        <div id="botc-role-hint" class="botc-role-hint"></div>
+      </div>
+      <p class="hint">The Storyteller will call on you when it's your turn.</p>
+    </section>
+
+    <section id="screen-botc-night-choice" class="screen">
+      <h1 id="botc-night-choice-title">Your Turn</h1>
+      <p id="botc-night-choice-status" class="subtitle"></p>
+      <div id="botc-night-choice-targets" class="botc-target-grid"></div>
+    </section>
+
+    <section id="screen-botc-vote" class="screen">
+      <h1>Time to Vote</h1>
+      <div id="botc-vote-nominee" class="botc-nominee-banner"></div>
+      <div class="botc-vote-buttons">
+        <button type="button" id="btn-botc-vote-yes" data-ico="check" class="vote-btn">Yes</button>
+        <button type="button" id="btn-botc-vote-no" data-ico="x" class="vote-btn">No</button>
+      </div>
+      <p id="botc-vote-status" class="hint" role="status"></p>
+    </section>
+
+    <section id="screen-botc-ended" class="screen">
+      <h1>Game Over</h1>
+      <p id="botc-ended-text" class="botc-ended-text"></p>
+      <p class="hint">Nothing left to press. The host will bring everyone back to the lobby.</p>
+    </section>
+
+  </main>
+
+  <div id="wwt-submit-widget" class="wwt-submit-widget" style="display:none;">
+    <button id="btn-toggle-submit-prompt" data-ico="pencil" class="btn-secondary">Submit a prompt</button>
+    <div id="wwt-submit-panel" class="wwt-submit-panel" style="display:none;">
+      <label for="wwt-submit-input" class="visually-hidden">Prompt idea</label>
+      <input id="wwt-submit-input" class="input-field" placeholder="Your secret prompt idea…" maxlength="200" />
+      <button id="btn-submit-prompt" class="btn-primary">Send</button>
+      <p id="wwt-submit-status" class="hint" role="status"></p>
+    </div>
+  </div>
+
+  <div id="wheel-submit-panel" class="wheel-panel hidden">
+    <div class="wheel-panel-header">
+      <h2>Suggest a Punishment</h2>
+      <button id="btn-wheel-submit-close" aria-label="Close" class="wheel-close-btn" data-ico="x"></button>
+    </div>
+    <p class="hint">It goes on the wheel for tonight. Choose wisely, it might land on you.</p>
+    <div class="wheel-add-row">
+      <label for="wheel-submit-input" class="visually-hidden">Punishment idea</label>
+      <input id="wheel-submit-input" type="text" placeholder="Your punishment idea..." />
+      <button id="btn-wheel-submit" class="btn-primary">Submit</button>
+    </div>
+    <div id="wheel-submit-status" role="status"></div>
+  </div>
+
+  <dialog id="rules-sheet" class="sheet" aria-labelledby="rules-title">
+    <h2 id="rules-title" data-no-i18n></h2>
+    <ol data-no-i18n></ol>
+    <button type="button" class="btn-primary" data-close>Got it</button>
+  </dialog>
+
+  <audio id="audio-player" preload="auto"></audio>
+  <div id="youtube-player-container" style="position:absolute; left:-9999px; width:1px; height:1px;"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/session.js"></script>
+  <script src="/shared/i18n.js"></script>
+  <script src="/shared/i18n/zh-common.js"></script>
+  <script src="/shared/i18n/zh-server.js"></script>
+  <script src="/shared/i18n/zh-host.js"></script>
+  <script src="/shared/i18n/zh-player.js"></script>
+  <script src="/shared/i18n/zh-botc.js"></script>
+  <script src="/shared/cast.js"></script>
+  <script src="/shared/party-ui.js"></script>
+  <script src="/player/player.js"></script>
+  <script type="module" src="/player/botc/main.js"></script>
+</body>
+</html>

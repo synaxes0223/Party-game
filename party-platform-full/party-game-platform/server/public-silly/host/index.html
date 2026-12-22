@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Party Game Platform — Host</title>
+<meta name="theme-color" content="#ffb720" />
+<link rel="stylesheet" href="/shared/icons.css" />
+<link rel="stylesheet" href="/shared/party.css" />
+<link rel="stylesheet" href="/host/style.css" />
+<link rel="stylesheet" href="/host/botc/botc.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="lead"><span id="topbar-room" class="chip chip-code" hidden><span>Room Code</span> <b id="topbar-code" data-no-i18n></b></span></div>
+    <button type="button" id="btn-rules" class="chip" data-ico="circle-help" hidden><span>Rules</span></button>
+    <button type="button" id="btn-wheel-toggle" class="chip" data-ico="loader-pinwheel"><span>Punishment Wheel</span></button>
+    <button type="button" id="btn-quit-game" class="chip" data-ico="log-out" hidden><span>Quit game</span></button>
+  </header>
+
+  <main id="app">
+
+    <section id="screen-start" class="screen active">
+      <h1>Right, who's playing?</h1>
+      <p class="subtitle">Open a room, put this on the big screen, and let people scan their way in.</p>
+      <button id="btn-create-room" class="btn-primary">Create Room</button>
+    </section>
+
+    <section id="screen-lobby" class="screen">
+      <div id="lobby-game-running" class="game-running-notice" role="status" hidden>
+        <p id="lobby-game-running-text"></p>
+        <button type="button" id="btn-end-running-game" class="btn-secondary">End that game and go back to the lobby</button>
+      </div>
+
+      <div class="lobby-grid">
+        <div class="lobby-side">
+          <div class="room-code-box">
+            <div id="join-qr" class="join-qr"></div>
+            <span class="label">Room Code</span>
+            <span id="room-code" class="room-code" data-no-i18n>----</span>
+            <span id="join-url" class="join-url" data-no-i18n></span>
+            <p id="join-url-alt" class="join-url-alt"></p>
+          </div>
+
+          <div class="players-panel">
+            <h2><span>Players</span> (<span id="player-count">0</span>)</h2>
+            <ul id="player-list" class="player-list" data-no-i18n></ul>
+            <p id="player-empty-hint" class="hint">Nobody yet. Wave that QR code around.</p>
+          </div>
+        </div>
+
+        <div class="lobby-main">
+          <h2>What are we playing?</h2>
+          <div id="game-list" class="game-list"></div>
+          <div class="start-bar">
+            <p id="game-detail" role="status" hidden></p>
+            <button id="btn-start-game" class="btn-primary" disabled>Continue to Round 1</button>
+            <p id="start-btn-hint" class="hint" role="status"></p>
+            <p id="lobby-error" class="error" role="alert"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-track-select" class="screen">
+      <h2 id="round-title">Round 1</h2>
+      <p class="subtitle"><span id="active-count">0</span> players still in</p>
+
+      <div class="panel">
+      <div class="source-tabs">
+        <button type="button" class="tab-btn active" data-tab="builtin">Built-in</button>
+        <button type="button" class="tab-btn" data-tab="youtube">YouTube</button>
+        <button type="button" class="tab-btn" data-tab="upload">Uploaded Files</button>
+      </div>
+
+      <div id="tab-builtin" class="tab-panel active">
+        <div id="pair-list" class="pair-list"></div>
+      </div>
+
+      <div id="tab-youtube" class="tab-panel">
+        <p id="yt-offline-notice" class="offline-notice" hidden>
+          No internet on this network — YouTube tracks cannot load. Use a built-in pair or an uploaded file instead.
+        </p>
+        <label class="field-label">Normal track URL
+          <input id="yt-normal-url" class="input-field" placeholder="https://youtube.com/watch?v=..." />
+        </label>
+        <label class="field-label">Normal start (seconds)
+          <input id="yt-normal-start" class="input-field" type="number" min="0" value="0" />
+        </label>
+        <label class="field-label">Imposter track URL
+          <input id="yt-imposter-url" class="input-field" placeholder="https://youtube.com/watch?v=..." />
+        </label>
+        <label class="field-label">Imposter start (seconds)
+          <input id="yt-imposter-start" class="input-field" type="number" min="0" value="0" />
+        </label>
+        <button type="button" id="btn-select-youtube" class="btn-primary">Use These Tracks</button>
+      </div>
+
+      <div id="tab-upload" class="tab-panel">
+        <button type="button" id="btn-random-music" data-ico="dices" class="btn-primary">Random songs from music folder</button>
+        <p class="hint">Drop MP3s into the server's music folder. Songs already played are skipped.</p>
+        <button type="button" id="btn-reset-music-played" class="btn-secondary">Reset played songs</button>
+        <label for="upload-file-input">Choose an MP3 or MP4 file</label>
+        <input id="upload-file-input" type="file" accept=".mp3,.mp4" />
+        <button type="button" id="btn-upload-file" class="btn-secondary">Upload</button>
+        <p id="upload-status" role="status" class="hint"></p>
+        <div id="upload-file-list" class="upload-file-list"></div>
+        <button type="button" id="btn-select-upload" class="btn-primary">Use Selected Files</button>
+      </div>
+      </div>
+
+      <p id="track-select-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="screen-setup" class="screen">
+      <h2>Set up Slip-Up</h2>
+      <p class="subtitle">Uncheck any built-in entry to leave it out, or add your own.</p>
+
+      <div class="panel">
+      <div id="entry-checklist" class="entry-checklist"></div>
+
+      <div class="custom-entry-form">
+        <label class="field-label">Add a custom entry
+          <input id="custom-entry-text" class="input-field" placeholder="e.g. juggle three oranges" />
+        </label>
+        <select id="custom-entry-type" class="input-field">
+          <option value="word">Word (avoid saying it)</option>
+          <option value="action">Action (avoid doing it)</option>
+        </select>
+        <button type="button" id="btn-add-custom-entry" class="btn-secondary">Add</button>
+      </div>
+      <ul id="custom-entry-list" class="custom-entry-list"></ul>
+      </div>
+
+      <button id="btn-slipup-start" class="btn-primary">Start Game</button>
+      <button type="button" id="btn-slipup-back-to-lobby" class="btn-secondary">Back to Lobby</button>
+      <p id="slipup-setup-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="screen-referee" class="screen">
+      <h2>Slip-Up — Referee</h2>
+      <div id="referee-rows" class="referee-rows"></div>
+
+      <h3>Live Scoreboard</h3>
+      <ul id="slipup-scoreboard" class="results-list"></ul>
+
+      <button id="btn-slipup-end" class="btn-primary">End Game</button>
+      <p id="slipup-referee-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="screen-word-select" class="screen">
+      <h2 id="word-round-title">Round 1</h2>
+      <p class="subtitle"><span id="word-active-count">0</span> players still in</p>
+
+      <div class="panel">
+      <div class="source-tabs">
+        <button type="button" class="tab-btn active" data-tab="auto">Auto</button>
+        <button type="button" class="tab-btn" data-tab="custom">Custom</button>
+      </div>
+
+      <div id="tab-auto" class="tab-panel active">
+        <button type="button" id="btn-select-auto-pair" class="btn-primary">Start Round with Random Pair</button>
+      </div>
+
+      <div id="tab-custom" class="tab-panel">
+        <label class="field-label">Normal word
+          <input id="custom-normal-word" class="input-field" placeholder="e.g. Coffee" />
+        </label>
+        <label class="field-label">Wolf word
+          <input id="custom-imposter-word" class="input-field" placeholder="e.g. Tea" />
+        </label>
+        <button type="button" id="btn-select-custom-pair" class="btn-primary">Start Round</button>
+      </div>
+      </div>
+
+      <p id="word-select-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="screen-avalon-setup" class="screen">
+      <h2>Set up Avalon</h2>
+      <p class="subtitle"><span id="avalon-player-count">0</span> players joined — Avalon needs 5-10.</p>
+      <button type="button" id="btn-avalon-start" class="btn-primary">Start Game</button>
+      <button type="button" id="btn-avalon-back-to-lobby" class="btn-secondary">Back to Lobby</button>
+      <p id="avalon-setup-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="screen-avalon-role-reveal" class="screen">
+      <h2>Avalon</h2>
+      <p class="subtitle">Everyone is reading their secret role and acting natural.</p>
+      <button type="button" id="btn-avalon-begin" class="btn-primary">Begin Quests</button>
+    </section>
+
+    <section id="screen-avalon-progress" class="screen">
+      <h2 id="avalon-progress-title">Avalon</h2>
+      <div class="progress-box">
+        <p id="avalon-progress-status" role="status">Waiting…</p>
+      </div>
+      <p id="avalon-quest-track" class="hint"></p>
+      <ul id="avalon-vote-breakdown" class="results-list"></ul>
+      <button type="button" id="btn-avalon-next-quest" class="btn-primary">Next Quest</button>
+    </section>
+
+    <section id="screen-avalon-results" class="screen">
+      <h2>Avalon — Game Over</h2>
+      <p id="avalon-winner-text" class="imposter-reveal"></p>
+      <ul id="avalon-role-list" class="results-list"></ul>
+      <button type="button" id="btn-avalon-play-again" class="btn-primary">Back to Lobby</button>
+    </section>
+
+    <section id="screen-word-round" class="screen">
+      <h2 id="word-round-title-active"></h2>
+      <div class="progress-box">
+        <p id="word-round-status" role="status">Ready when you are.</p>
+      </div>
+      <button type="button" id="btn-reveal-words" class="btn-primary">Reveal Words</button>
+    </section>
+
+    <section id="screen-wwt-prompt-select" class="screen">
+      <h2 id="wwt-round-title">Round 1</h2>
+
+      <div class="panel">
+      <div class="spice-picker">
+        <span class="field-label">Spice level</span>
+        <div class="spice-tabs">
+          <button type="button" class="spice-btn" data-spice="1">Chill</button>
+          <button type="button" class="spice-btn active" data-spice="2">Spicy</button>
+          <button type="button" class="spice-btn" data-spice="3">玩真的</button>
+        </div>
+      </div>
+      <p class="hint"><span id="wwt-submission-count">0</span> player-submitted prompts waiting</p>
+
+      <div class="source-tabs">
+        <button type="button" class="tab-btn active" data-tab="wwt-draw">Draw</button>
+        <button type="button" class="tab-btn" data-tab="wwt-custom">Custom</button>
+        <button type="button" class="tab-btn" data-tab="wwt-ai">AI Generate</button>
+      </div>
+
+      <div id="tab-wwt-draw" class="tab-panel active">
+        <button type="button" id="btn-draw-prompt" class="btn-primary">Draw Prompt</button>
+      </div>
+
+      <div id="tab-wwt-custom" class="tab-panel">
+        <label class="field-label">Custom prompt
+          <input id="wwt-custom-prompt" class="input-field" placeholder="e.g. Your go-to mamak order" />
+        </label>
+        <button type="button" id="btn-custom-prompt" class="btn-primary">Use This Prompt</button>
+      </div>
+
+      <div id="tab-wwt-ai" class="tab-panel">
+        <p id="wwt-ai-unavailable" class="hint" style="display:none;">AI generation isn't configured on this server.</p>
+        <div id="wwt-ai-controls">
+          <label class="field-label">Topic
+            <input id="wwt-ai-topic" class="input-field" placeholder="e.g. CNY edition" />
+          </label>
+          <button type="button" id="btn-generate-prompts" class="btn-secondary">Generate</button>
+          <div id="wwt-ai-batch" class="ai-batch"></div>
+          <button type="button" id="btn-approve-prompts" class="btn-primary" style="display:none;">Approve Selected</button>
+        </div>
+      </div>
+      </div>
+
+      <p id="wwt-prompt-select-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="screen-wwt-answering" class="screen">
+      <h2 id="wwt-answering-title"></h2>
+      <p id="wwt-answering-prompt" class="prompt-text"></p>
+      <div class="progress-box">
+        <p id="wwt-answer-progress-text" role="status">0 / 0 players answered</p>
+      </div>
+      <button type="button" id="btn-force-answers" class="btn-secondary">Start Guessing Now</button>
+    </section>
+
+    <section id="screen-wwt-guessing" class="screen">
+      <h2 id="wwt-answer-counter"></h2>
+      <p id="wwt-current-answer" class="prompt-text" data-no-i18n></p>
+      <div class="progress-box">
+        <p id="wwt-vote-progress-text" role="status">0 / 0 players voted</p>
+      </div>
+    </section>
+
+    <section id="screen-wwt-reveal" class="screen">
+      <h2>Answer Reveal</h2>
+      <p id="wwt-reveal-text" class="prompt-text" data-no-i18n></p>
+      <p id="wwt-reveal-detail" class="hint"></p>
+      <button type="button" id="btn-next-answer" class="btn-primary">Next Answer</button>
+    </section>
+
+    <section id="screen-wwt-round-results" class="screen">
+      <h2>Scoreboard</h2>
+      <ul id="wwt-round-scoreboard" class="results-list"></ul>
+      <button type="button" id="btn-wwt-next-round" class="btn-primary">Next Round</button>
+      <button type="button" id="btn-wwt-end-game" class="btn-secondary">End Game</button>
+    </section>
+
+    <section id="screen-wwt-results" class="screen">
+      <h2>Final Scores</h2>
+      <p id="wwt-winner-text" class="imposter-reveal"></p>
+      <ul id="wwt-final-scoreboard" class="results-list"></ul>
+      <button type="button" id="btn-wwt-play-again" class="btn-primary">Back to Lobby</button>
+    </section>
+
+    <section id="screen-xp-prompt-select" class="screen">
+      <h2 id="xp-round-title">Round 1</h2>
+
+      <div class="panel">
+      <div class="spice-picker">
+        <span class="field-label">Spice level</span>
+        <div class="spice-tabs">
+          <button type="button" class="spice-btn" data-spice="1">Chill</button>
+          <button type="button" class="spice-btn active" data-spice="2">Spicy</button>
+          <button type="button" class="spice-btn" data-spice="3">玩真的</button>
+        </div>
+      </div>
+      <p class="hint"><span id="xp-submission-count">0</span> player-submitted questions waiting</p>
+
+      <div class="source-tabs">
+        <button type="button" class="tab-btn active" data-tab="xp-draw">Draw</button>
+        <button type="button" class="tab-btn" data-tab="xp-custom">Custom</button>
+        <button type="button" class="tab-btn" data-tab="xp-ai">AI Generate</button>
+      </div>
+
+      <div id="tab-xp-draw" class="tab-panel active">
+        <button type="button" id="btn-xp-draw-prompt" class="btn-primary">Draw Question</button>
+      </div>
+
+      <div id="tab-xp-custom" class="tab-panel">
+        <label class="field-label">Custom yes/no question
+          <input id="xp-custom-prompt" class="input-field" placeholder="e.g. Have you ever ghosted someone?" />
+        </label>
+        <button type="button" id="btn-xp-custom-prompt" class="btn-primary">Use This Question</button>
+      </div>
+
+      <div id="tab-xp-ai" class="tab-panel">
+        <p id="xp-ai-unavailable" class="hint" style="display:none;">AI generation isn't configured on this server.</p>
+        <div id="xp-ai-controls">
+          <label class="field-label">Topic
+            <input id="xp-ai-topic" class="input-field" placeholder="e.g. office life" />
+          </label>
+          <button type="button" id="btn-xp-generate-prompts" class="btn-secondary">Generate</button>
+          <div id="xp-ai-batch" class="ai-batch"></div>
+          <button type="button" id="btn-xp-approve-prompts" class="btn-primary" style="display:none;">Approve Selected</button>
+        </div>
+      </div>
+      </div>
+
+      <p id="xp-prompt-select-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="screen-xp-answering" class="screen">
+      <h2 id="xp-answering-title"></h2>
+      <p id="xp-answering-prompt" class="prompt-text"></p>
+      <div class="progress-box">
+        <p id="xp-answer-progress-text" role="status">0 / 0 players answered</p>
+      </div>
+      <button type="button" id="btn-xp-force-answers" class="btn-secondary">Reveal Now</button>
+    </section>
+
+    <section id="screen-xp-reveal" class="screen">
+      <h2 id="xp-reveal-title"></h2>
+      <p id="xp-count-display" class="count-display"></p>
+      <p id="xp-reveal-subtitle" class="hint"></p>
+      <ul id="xp-prediction-results" class="results-list"></ul>
+      <h2>Scoreboard</h2>
+      <ul id="xp-scoreboard" class="results-list"></ul>
+      <button type="button" id="btn-xp-next-round" class="btn-primary">Next Round</button>
+      <button type="button" id="btn-xp-end-game" class="btn-secondary">End Game</button>
+    </section>
+
+    <section id="screen-xp-results" class="screen">
+      <h2>Final Scores</h2>
+      <p id="xp-winner-text" class="imposter-reveal"></p>
+      <ul id="xp-final-scoreboard" class="results-list"></ul>
+      <button type="button" id="btn-xp-play-again" class="btn-primary">Back to Lobby</button>
+    </section>
+
+    <section id="screen-ptb-prompt-select" class="screen">
+      <h2 id="ptb-round-title">Round 1</h2>
+
+      <div class="panel">
+      <div class="spice-picker">
+        <span class="field-label">Spice level</span>
+        <div class="spice-tabs">
+          <button type="button" class="spice-btn" data-spice="1">Chill</button>
+          <button type="button" class="spice-btn active" data-spice="2">Spicy</button>
+          <button type="button" class="spice-btn" data-spice="3">玩真的</button>
+        </div>
+      </div>
+      <p class="hint"><span id="ptb-submission-count">0</span> player-submitted categories waiting</p>
+
+      <div class="source-tabs">
+        <button type="button" class="tab-btn active" data-tab="ptb-draw">Draw</button>
+        <button type="button" class="tab-btn" data-tab="ptb-custom">Custom</button>
+        <button type="button" class="tab-btn" data-tab="ptb-ai">AI Generate</button>
+      </div>
+
+      <div id="tab-ptb-draw" class="tab-panel active">
+        <button type="button" id="btn-ptb-draw-prompt" class="btn-primary">Draw Category</button>
+      </div>
+
+      <div id="tab-ptb-custom" class="tab-panel">
+        <label class="field-label">Custom category
+          <input id="ptb-custom-prompt" class="input-field" placeholder="e.g. Milo variants" />
+        </label>
+        <button type="button" id="btn-ptb-custom-prompt" class="btn-primary">Use This Category</button>
+      </div>
+
+      <div id="tab-ptb-ai" class="tab-panel">
+        <p id="ptb-ai-unavailable" class="hint" style="display:none;">AI generation isn't configured on this server.</p>
+        <div id="ptb-ai-controls">
+          <label class="field-label">Topic
+            <input id="ptb-ai-topic" class="input-field" placeholder="e.g. office snacks" />
+          </label>
+          <button type="button" id="btn-ptb-generate-prompts" class="btn-secondary">Generate</button>
+          <div id="ptb-ai-batch" class="ai-batch"></div>
+          <button type="button" id="btn-ptb-approve-prompts" class="btn-primary" style="display:none;">Approve Selected</button>
+        </div>
+      </div>
+      </div>
+
+      <p id="ptb-prompt-select-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="screen-ptb-ticking" class="screen">
+      <h2 id="ptb-round-title-active"></h2>
+      <p id="ptb-category" class="prompt-text"></p>
+      <div id="ptb-ring" class="ptb-ring" data-no-i18n></div>
+    </section>
+
+    <section id="screen-ptb-boom" class="screen">
+      <h2>BOOM!</h2>
+      <p id="ptb-boom-text" class="imposter-reveal"></p>
+      <h2>Boom Tally</h2>
+      <ul id="ptb-boom-tally" class="results-list"></ul>
+      <button type="button" id="btn-ptb-next-round" class="btn-primary">Next Round</button>
+      <button type="button" id="btn-ptb-end-game" class="btn-secondary">End Game</button>
+    </section>
+
+    <section id="screen-ptb-results" class="screen">
+      <h2>Final Booms</h2>
+      <p id="ptb-winner-text" class="imposter-reveal"></p>
+      <ul id="ptb-final-tally" class="results-list"></ul>
+      <button type="button" id="btn-ptb-play-again" class="btn-primary">Back to Lobby</button>
+    </section>
+
+    <section id="screen-sm-setup" class="screen">
+      <h2>Secret Mission Bingo — Setup</h2>
+
+      <div class="panel">
+      <div class="spice-picker">
+        <span class="field-label">Spice level</span>
+        <div class="spice-tabs">
+          <button type="button" class="spice-btn" data-spice="1">Chill</button>
+          <button type="button" class="spice-btn" data-spice="2">Spicy</button>
+          <button type="button" class="spice-btn active" data-spice="3">玩真的</button>
+        </div>
+      </div>
+
+      <div id="tab-sm-ai" class="tab-panel active">
+        <p id="sm-ai-unavailable" class="hint" style="display:none;">AI generation isn't configured on this server — the built-in mission pack will be used.</p>
+        <div id="sm-ai-controls">
+          <label class="field-label">Topic
+            <input id="sm-ai-topic" class="input-field" placeholder="e.g. office party" />
+          </label>
+          <button type="button" id="btn-sm-generate-prompts" class="btn-secondary">Generate Extra Missions</button>
+          <div id="sm-ai-batch" class="ai-batch"></div>
+          <button type="button" id="btn-sm-approve-prompts" class="btn-primary" style="display:none;">Approve Selected</button>
+        </div>
+      </div>
+      </div>
+
+      <p id="sm-setup-error" class="error" role="alert"></p>
+      <button type="button" id="btn-sm-start-night" class="btn-primary">Start The Night</button>
+      <button type="button" id="btn-sm-back-to-lobby" class="btn-secondary">Back to Lobby</button>
+    </section>
+
+    <section id="screen-sm-board" class="screen">
+      <h2>Mission Board</h2>
+      <div id="sm-board-list" class="sm-board-list"></div>
+      <h2>Scoreboard</h2>
+      <ul id="sm-scoreboard" class="results-list"></ul>
+      <p id="sm-accusation-toast" class="hint"></p>
+      <button type="button" id="btn-sm-end-game" class="btn-secondary">End The Night</button>
+    </section>
+
+    <section id="screen-sm-results" class="screen">
+      <h2>The Reveal</h2>
+      <p id="sm-winner-text" class="imposter-reveal"></p>
+      <div id="sm-reveal-list" class="sm-board-list"></div>
+      <h2>Final Scores</h2>
+      <ul id="sm-final-scoreboard" class="results-list"></ul>
+      <button type="button" id="btn-sm-play-again" class="btn-primary">Back to Lobby</button>
+    </section>
+
+    <section id="screen-game" class="screen">
+      <h2 id="game-title-active"></h2>
+      <div id="game-progress" class="progress-box">
+        <p id="progress-text" role="status">Loading audio on all devices…</p>
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+      </div>
+      <div id="playback-controls" class="playback-controls">
+        <button id="btn-play" data-ico="play" class="btn-primary">Play</button>
+        <button id="btn-pause" data-ico="pause" class="btn-secondary">Pause</button>
+        <button id="btn-resume" data-ico="play" class="btn-primary">Resume</button>
+        <button id="btn-restart" data-ico="rotate-ccw" class="btn-secondary">Restart</button>
+      </div>
+    </section>
+
+    <section id="screen-round-results" class="screen">
+      <h2 id="round-results-title">Round Results</h2>
+      <p id="round-elimination-text" class="imposter-reveal"></p>
+      <button id="btn-next-round" class="btn-primary">Next Round</button>
+    </section>
+
+    <section id="screen-results" class="screen">
+      <h2>Game Over</h2>
+      <p id="imposter-reveal" class="imposter-reveal"></p>
+      <ul id="results-list" class="results-list"></ul>
+      <button id="btn-play-again" class="btn-primary">Back to Lobby</button>
+    </section>
+
+    <section id="screen-botc-setup" class="screen">
+      <h2>Set up Blood on the Clocktower</h2>
+      <p class="subtitle"><span id="botc-player-count">0</span> players joined.</p>
+      <p id="botc-distribution-hint" class="hint"></p>
+
+      <h3>Seat order (adjacency matters)</h3>
+      <ol id="botc-seat-order-list" class="botc-seat-order-list"></ol>
+
+      <button type="button" id="btn-botc-random-deal" class="btn-primary">Deal Randomly</button>
+
+      <h3>Or assign manually</h3>
+      <div id="botc-manual-deal-rows" class="botc-manual-deal-rows"></div>
+      <button type="button" id="btn-botc-manual-deal" class="btn-secondary">Deal These Characters</button>
+
+      <p id="botc-setup-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="screen-botc-grimoire" class="screen">
+      <div class="botc-grimoire-header">
+        <h2 id="botc-phase-title">Blood on the Clocktower</h2>
+        <button type="button" id="btn-botc-cover" data-ico="eye-off" class="btn-secondary">Cover</button>
+      </div>
+
+      <div id="botc-ended-banner" class="botc-ended-banner" hidden></div>
+
+      <div id="botc-night-panel" class="botc-panel" hidden>
+        <h3 id="botc-night-step-title"></h3>
+        <label><input type="checkbox" id="botc-night-verbal" /> Verbal (don't push to phone)</label>
+        <div id="botc-night-candidate-area" class="botc-candidate-list"></div>
+        <div id="botc-night-choice-area" class="botc-target-grid"></div>
+        <button type="button" id="btn-botc-begin-night" class="btn-primary" hidden>
+          Begin Night <span id="botc-begin-night-number"></span>
+        </button>
+      </div>
+
+      <div id="botc-day-panel" class="botc-panel" hidden>
+        <div class="botc-nominate-row">
+          <select id="botc-nominator-select" class="input-field"></select>
+          <span>nominates</span>
+          <select id="botc-nominee-select" class="input-field"></select>
+          <button type="button" id="btn-botc-nominate" class="btn-secondary">Nominate</button>
+        </div>
+        <div id="botc-virgin-prompt" class="botc-prompt" hidden>
+          <p id="botc-virgin-prompt-text"></p>
+          <button type="button" id="btn-botc-virgin-execute" class="btn-secondary">Execute the nominator</button>
+          <button type="button" id="btn-botc-virgin-spare-vote" class="btn-secondary">Spare — run the vote</button>
+          <button type="button" id="btn-botc-virgin-spare-drop" class="btn-secondary">Spare — drop the nomination</button>
+        </div>
+        <div class="botc-slayer-row">
+          <select id="botc-slayer-shooter-select" class="input-field"></select>
+          <span>shoots</span>
+          <select id="botc-slayer-target-select" class="input-field"></select>
+          <button type="button" id="btn-botc-slayer-shot" class="btn-secondary">Slayer Shot</button>
+        </div>
+        <div id="botc-slayer-prompt" class="botc-prompt" hidden>
+          <p id="botc-slayer-prompt-text"></p>
+          <button type="button" id="btn-botc-slayer-kill" class="btn-secondary">They die</button>
+          <button type="button" id="btn-botc-slayer-nothing" class="btn-secondary">Nothing happens</button>
+        </div>
+        <div id="botc-vote-tally" class="botc-vote-tally"></div>
+        <div class="botc-vote-controls">
+          <label>Vote timer (s):
+            <input type="number" id="botc-vote-timer-input" min="0" step="1" class="input-field" />
+          </label>
+          <button type="button" id="btn-botc-set-vote-timer" class="btn-secondary">Set</button>
+          <button type="button" id="btn-botc-skip-voter" class="btn-secondary">Skip current voter</button>
+          <label><input type="checkbox" id="botc-verbal-global" /> Verbal mode (no phone prompts)</label>
+        </div>
+        <div id="botc-onblock" class="botc-onblock"></div>
+        <button type="button" id="btn-botc-execute" class="btn-primary" hidden>Execute</button>
+      </div>
+
+      <div id="botc-seat-list" class="botc-seat-list"></div>
+
+      <details id="botc-infolog" class="botc-infolog">
+        <summary>Info log — what you've told each seat</summary>
+        <div id="botc-infolog-body"></div>
+      </details>
+
+      <div id="botc-cover-screen" class="botc-cover-screen" hidden>
+        <p>Grimoire hidden.</p>
+        <button type="button" id="btn-botc-uncover" class="btn-primary">Reveal Grimoire</button>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="wheel-panel" class="wheel-panel hidden">
+    <div class="wheel-panel-header">
+      <h2>Punishment Wheel</h2>
+      <button id="btn-wheel-close" class="wheel-close-btn" data-ico="x" aria-label="Close"></button>
+    </div>
+    <div class="wheel-pointer"></div>
+    <canvas id="wheel-canvas" width="280" height="280"></canvas>
+    <button id="btn-wheel-spin" data-ico="loader-pinwheel" class="btn-primary">Spin</button>
+    <div id="wheel-result" role="status"></div>
+    <div class="wheel-add-row">
+      <label for="wheel-add-input" class="visually-hidden">Add a punishment...</label>
+      <input id="wheel-add-input" type="text" placeholder="Add a punishment..." />
+      <button id="btn-wheel-add" class="btn-primary">Add</button>
+    </div>
+    <p id="wheel-add-error" class="error" role="alert"></p>
+    <ul id="wheel-item-list" data-no-i18n></ul>
+  </div>
+
+  <dialog id="rules-sheet" class="sheet" aria-labelledby="rules-title">
+    <h2 id="rules-title" data-no-i18n></h2>
+    <ol data-no-i18n></ol>
+    <button type="button" class="btn-primary" data-close>Got it</button>
+  </dialog>
+
+  <dialog id="quit-sheet" class="sheet" aria-labelledby="quit-title">
+    <h2 id="quit-title">Quit this game?</h2>
+    <p>Everyone goes back to the lobby and stays in the room. This game's scores are lost.</p>
+    <div class="sheet-actions">
+      <button type="button" id="btn-quit-confirm" class="btn-primary">Quit game</button>
+      <button type="button" class="btn-secondary" data-close>Keep playing</button>
+    </div>
+  </dialog>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/session.js"></script>
+  <script src="/shared/i18n.js"></script>
+  <script src="/shared/i18n/zh-common.js"></script>
+  <script src="/shared/i18n/zh-server.js"></script>
+  <script src="/shared/i18n/zh-host.js"></script>
+  <script src="/shared/i18n/zh-player.js"></script>
+  <script src="/shared/i18n/zh-botc.js"></script>
+  <script src="/shared/cast.js"></script>
+  <script src="/shared/party-ui.js"></script>
+  <script src="/host/host.js"></script>
+  <script type="module" src="/host/botc/main.js"></script>
+</body>
+</html>
